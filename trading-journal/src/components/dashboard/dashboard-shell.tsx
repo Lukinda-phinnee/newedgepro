@@ -114,7 +114,7 @@ export function DashboardShell({
       ({ "/profile": "Profile", "/settings": "Settings" }[pathname] ?? "Dashboard");
 
   return (
-    <div className="fixed inset-0 flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
+    <div className="apple-ui fixed inset-0 flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
       {mobileOpen && (
         <button
           aria-label="Close navigation"
@@ -124,14 +124,14 @@ export function DashboardShell({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[252px] flex-col border-r border-border/70 bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 lg:static lg:h-full lg:shrink-0 lg:translate-x-0",
-          collapsed && "lg:w-[76px]",
+          "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 motion-reduce:transition-none lg:static lg:h-full lg:w-[264px] lg:shrink-0 lg:translate-x-0",
+          collapsed && "lg:w-[72px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div
           className={cn(
-            "flex h-[72px] shrink-0 items-center justify-between px-5",
+            "flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-4",
             collapsed && "lg:justify-center lg:px-0",
           )}
         >
@@ -147,9 +147,9 @@ export function DashboardShell({
             <BrandMark className="size-9 shrink-0 object-contain" priority />
             <span className={cn(collapsed && "lg:hidden")}>
               <span className="block text-[15px] font-semibold tracking-tight">
-                Edge<span className="text-violet-400">Pro</span>
+                Edge<span className="text-sidebar-primary">Pro</span>
               </span>
-              <span className="block text-[10px] tracking-[0.16em] text-sidebar-foreground/80 uppercase">
+              <span className="block text-[11px] tracking-wide text-muted-foreground">
                 Trading journal
               </span>
             </span>
@@ -164,12 +164,13 @@ export function DashboardShell({
           <button
             type="button"
             className={cn(
-              "hidden rounded-lg p-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:block",
+              "hidden size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex",
               collapsed &&
                 "absolute -right-3 top-[22px] z-10 border border-border/70 bg-sidebar p-1.5",
             )}
             onClick={() => setCollapsed((value) => !value)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={16} />}
@@ -184,13 +185,13 @@ export function DashboardShell({
             <div key={group.label}>
               <p
                 className={cn(
-                  "mb-2 px-2 text-[10px] font-semibold tracking-[0.15em] text-sidebar-foreground/80 uppercase",
+                  "mb-1.5 px-2 text-[11px] font-medium text-muted-foreground",
                   collapsed && "lg:sr-only",
                 )}
               >
                 {group.label}
               </p>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map(({ label, href, icon: Icon }) => {
                   const active = href === "/trader-notes" ? pathname.startsWith(href) : pathname === href;
                   return (
@@ -206,11 +207,11 @@ export function DashboardShell({
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? label : undefined}
                       className={cn(
-                        "group flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors",
+                        "group flex h-11 items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none lg:h-9",
                         collapsed && "lg:justify-center lg:px-0",
                         active
-                          ? "bg-violet-600 font-medium text-white shadow-sm shadow-violet-950/30"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                          ? "bg-sidebar-primary/10 text-sidebar-foreground"
+                          : "text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
                       )}
                     >
                       <Icon
@@ -218,13 +219,13 @@ export function DashboardShell({
                         strokeWidth={active ? 2.1 : 1.8}
                         className={cn(
                           active
-                            ? "text-white"
+                            ? "text-sidebar-primary"
                             : "text-sidebar-foreground group-hover:text-sidebar-accent-foreground",
                         )}
                       />
                       <span className={cn(collapsed && "lg:hidden")}>{label}</span>
                       {href === "/trade-log" && !collapsed && tradeCount !== null && (
-                        <span className="ml-auto rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[10px] text-sidebar-accent-foreground">
+                        <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
                           {tradeCount}
                         </span>
                       )}
@@ -236,7 +237,7 @@ export function DashboardShell({
           ))}
         </nav>
 
-        <div className="mt-auto shrink-0 p-3">
+        <div className="mt-auto shrink-0 border-t border-sidebar-border/70 p-2">
           <ProfileMenu name={user.name} email={user.email} collapsed={collapsed} />
         </div>
       </aside>
@@ -244,7 +245,7 @@ export function DashboardShell({
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header
           className={cn(
-            "flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-card px-4 backdrop-blur-xl sm:px-6",
+            "flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-background/90 px-3 backdrop-blur-md sm:px-5",
             isNotesWorkspace
               ? cn(
                   "absolute inset-x-0 top-0 z-40 transition-transform duration-200",
@@ -253,24 +254,20 @@ export function DashboardShell({
               : "sticky top-0 z-30",
           )}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               aria-label="Open navigation"
-              className="rounded-lg p-2 text-muted-foreground hover:bg-white/5 lg:hidden"
+              className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
               onClick={() => setMobileOpen(true)}
             >
               <Menu size={19} />
             </button>
-            <div className="hidden items-center gap-2 text-xs text-muted-foreground/60 sm:flex">
-              <span>Workspace</span>
-              <span>/</span>
-            </div>
-            <h1 className="text-sm font-medium text-foreground/90">{title}</h1>
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-foreground">{title}</h1>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <RulesQuickAccess />
             <AccountSelector />
-            <ThemeToggle className="h-8 w-8 rounded-lg border-border/70 bg-white/[0.02]" />
+            <ThemeToggle className="h-10 w-10 rounded-md border-border bg-background/70 backdrop-blur-none lg:h-9 lg:w-9" />
             <Link
               href="/trade-log"
               onClick={(event) => {
@@ -278,10 +275,11 @@ export function DashboardShell({
                   setPendingHref("/trade-log");
                 }
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-600 px-3 text-xs font-medium text-white shadow-sm shadow-violet-950/30 transition hover:bg-violet-500"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none lg:h-9"
             >
               <Plus size={14} />
-              Log a trade
+              <span className="hidden sm:inline">Log a Trade</span>
+              <span className="sr-only sm:hidden">Log a Trade</span>
             </Link>
           </div>
         </header>

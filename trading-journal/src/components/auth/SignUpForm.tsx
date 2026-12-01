@@ -1,71 +1,68 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion, AnimatePresence } from "framer-motion";
-import { Eye, EyeOff, Loader2, CheckCircle2, XCircle, ArrowRight } from "lucide-react";
+import { Check, Circle, Loader2 } from "lucide-react";
 import { signUpWithEmail } from "@/app/(auth)/sign-in/actions";
 import { signUpSchema, type SignUpInput } from "@/lib/validations/auth";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  AuthAlert,
+  AuthFieldError,
+  AuthPasswordToggle,
+  AuthSwitch,
+  authBodyClass,
+  authFieldClass,
+  authLabelClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+} from "@/components/auth/auth-ui";
 
 interface Props {
   onSwitch: () => void;
 }
 
 const passwordRules = [
-  { label: "8+ characters", test: (p: string) => p.length >= 8 },
-  { label: "Uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
-  { label: "Lowercase letter", test: (p: string) => /[a-z]/.test(p) },
-  { label: "Number", test: (p: string) => /\d/.test(p) },
+  { label: "8 characters minimum", test: (password: string) => password.length >= 8 },
+  { label: "Uppercase letter", test: (password: string) => /[A-Z]/.test(password) },
+  { label: "Lowercase letter", test: (password: string) => /[a-z]/.test(password) },
+  { label: "Number", test: (password: string) => /\d/.test(password) },
 ];
 
-function PasswordStrengthBar({ password }: { password: string }) {
-  const score = passwordRules.filter((r) => r.test(password)).length;
-  const colors = [
-    "bg-red-500",
-    "bg-orange-500",
-    "bg-yellow-500",
-    "bg-violet-500",
-    "bg-emerald-500",
-  ];
-
-  if (!password) return null;
-
+function PasswordRequirements({ password }: { password: string }) {
   return (
-    <div className="space-y-2 pt-1">
-      {/* Bar */}
-      <div className="flex gap-1">
-        {[...Array(4)].map((_, i) => (
-          <div
-            key={i}
-            className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-              i < score ? colors[score] : "bg-muted"
-            }`}
-          />
-        ))}
-      </div>
-      {/* Checklist */}
-      <div className="grid grid-cols-2 gap-1">
-        {passwordRules.map((rule) => {
-          const ok = rule.test(password);
-          return (
-            <div key={rule.label} className="flex items-center gap-1.5">
-              {ok ? (
-                <CheckCircle2 className="size-3 text-emerald-500 shrink-0" />
-              ) : (
-                <XCircle className="size-3 text-muted-foreground/30 shrink-0" />
-              )}
-              <span className={`text-xs transition-colors ${ok ? "text-foreground/80 font-medium" : "text-muted-foreground/60"}`}>
-                {rule.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2" aria-label="Password requirements">
+      {passwordRules.map((rule) => {
+        const met = rule.test(password);
+        return (
+          <li key={rule.label} className="flex items-center gap-1.5 text-[12px] leading-[1.4] tracking-[0.005em]">
+            {met ? (
+              <Check
+                size={12}
+                strokeWidth={2.5}
+                className="shrink-0 text-[#1d1d1f] dark:text-[#f5f5f7]"
+                aria-hidden
+              />
+            ) : (
+              <Circle
+                size={12}
+                strokeWidth={1.5}
+                className="shrink-0 text-[#c7c7cc] dark:text-[#48484a]"
+                aria-hidden
+              />
+            )}
+            <span className={met ? "text-[#1d1d1f] dark:text-[#f5f5f7]" : "text-[#86868b] dark:text-[#8e8e93]"}>
+              {rule.label}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -102,181 +99,142 @@ export default function SignUpForm({ onSwitch }: Props) {
       await new Promise((resolve) => window.setTimeout(resolve, 650));
       window.location.assign("/dashboard");
     } catch {
-      setServerError("An unexpected error occurred. Please try again.");
+      setServerError("Something went wrong. Please try again.");
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="w-full"
-    >
-      {/* Header */}
-      <div className="mb-8 space-y-1">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          Create your account
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Start journaling your trades — free forever
-        </p>
-      </div>
+    <div>
+      <header>
+        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#1d1d1f] dark:text-[#f5f5f7]">
+          Create account
+        </h1>
+        <p className={cn("mt-2", authBodyClass)}>Start your trading journal today.</p>
+      </header>
 
-      <form id="sign-up-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        {/* Server error — fixed-height slot so content never shifts */}
-        <div className="min-h-[44px]">
-          <AnimatePresence>
-            {serverError && (
-              <motion.div
-                key="err"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-500 dark:text-red-400">
-                  {serverError}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+      <form id="sign-up-form" onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-3.5">
+        <AuthAlert message={serverError} />
 
-        {/* Name */}
-        <div className="space-y-2">
-          <Label htmlFor="signup-name">Full name</Label>
+        <div>
+          <Label htmlFor="signup-name" className={authLabelClass}>
+            Full name
+          </Label>
           <Input
             id="signup-name"
             type="text"
-            placeholder="John Smith"
+            placeholder="First and last name"
             autoComplete="name"
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? "signup-name-error" : undefined}
             {...register("name")}
-            className={errors.name ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/20" : ""}
+            className={cn(authFieldClass, "mt-1.5")}
           />
-          <p className={`text-xs min-h-[16px] ${errors.name ? "text-red-500 dark:text-red-400" : "text-transparent"}`}>
-            {errors.name?.message ?? "\u00A0"}
-          </p>
+          <AuthFieldError id="signup-name-error" message={errors.name?.message} />
         </div>
 
-        {/* Email */}
-        <div className="space-y-2">
-          <Label htmlFor="signup-email">Email address</Label>
+        <div>
+          <Label htmlFor="signup-email" className={authLabelClass}>
+            Email
+          </Label>
           <Input
             id="signup-email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="name@example.com"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "signup-email-error" : undefined}
             {...register("email")}
-            className={errors.email ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/20" : ""}
+            className={cn(authFieldClass, "mt-1.5")}
           />
-          <p className={`text-xs min-h-[16px] ${errors.email ? "text-red-500 dark:text-red-400" : "text-transparent"}`}>
-            {errors.email?.message ?? "\u00A0"}
-          </p>
+          <AuthFieldError id="signup-email-error" message={errors.email?.message} />
         </div>
 
-        {/* Password */}
-        <div className="space-y-2">
-          <Label htmlFor="signup-password">Password</Label>
-          <div className="relative">
+        <div>
+          <Label htmlFor="signup-password" className={authLabelClass}>
+            Password
+          </Label>
+          <div className="relative mt-1.5">
             <Input
               id="signup-password"
               type={showPassword ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder="Password"
               autoComplete="new-password"
+              aria-invalid={errors.password ? true : undefined}
+              aria-describedby={errors.password ? "signup-password-error" : undefined}
               {...register("password")}
-              className={`pr-10 ${errors.password ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/20" : ""}`}
+              className={cn(authFieldClass, "pr-12")}
             />
-            <button
-              type="button"
-              id="signup-toggle-password"
-              onClick={() => setShowPassword((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
+            <AuthPasswordToggle
+              visible={showPassword}
+              onToggle={() => setShowPassword((value) => !value)}
+            />
           </div>
-          <p className={`text-xs min-h-[16px] ${errors.password ? "text-red-500 dark:text-red-400" : "text-transparent"}`}>
-            {errors.password?.message ?? "\u00A0"}
-          </p>
-          <PasswordStrengthBar password={passwordValue} />
+          <AuthFieldError id="signup-password-error" message={errors.password?.message} />
+          <PasswordRequirements password={passwordValue} />
         </div>
 
-        {/* Confirm password */}
-        <div className="space-y-2">
-          <Label htmlFor="signup-confirm-password">Confirm password</Label>
-          <div className="relative">
+        <div>
+          <Label htmlFor="signup-confirm-password" className={authLabelClass}>
+            Confirm password
+          </Label>
+          <div className="relative mt-1.5">
             <Input
               id="signup-confirm-password"
               type={showConfirm ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder="Password"
               autoComplete="new-password"
+              aria-invalid={errors.confirmPassword ? true : undefined}
+              aria-describedby={errors.confirmPassword ? "signup-confirm-password-error" : undefined}
               {...register("confirmPassword")}
-              className={`pr-10 ${errors.confirmPassword ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/20" : ""}`}
+              className={cn(authFieldClass, "pr-12")}
             />
-            <button
-              type="button"
-              id="signup-toggle-confirm"
-              onClick={() => setShowConfirm((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
-              aria-label={showConfirm ? "Hide password" : "Show password"}
-            >
-              {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
+            <AuthPasswordToggle
+              visible={showConfirm}
+              onToggle={() => setShowConfirm((value) => !value)}
+            />
           </div>
-          <p className={`text-xs min-h-[16px] ${errors.confirmPassword ? "text-red-500 dark:text-red-400" : "text-transparent"}`}>
-            {errors.confirmPassword?.message ?? "\u00A0"}
-          </p>
+          <AuthFieldError id="signup-confirm-password-error" message={errors.confirmPassword?.message} />
         </div>
 
-        {/* Submit */}
         <Button
           id="signup-submit"
           type="submit"
-          size="lg"
           disabled={isSubmitting || isSuccess}
-          className={`w-full mt-2 transition-all ${isSuccess ? "bg-emerald-600 hover:bg-emerald-600 text-white" : ""}`}
+          className={cn(authPrimaryButtonClass, "mt-1")}
         >
           {isSuccess ? (
-            <><CheckCircle2 className="mr-2 size-4" />Account created — Redirecting…</>
+            "Account created"
           ) : isSubmitting ? (
-            <><Loader2 className="mr-2 size-4 animate-spin" />Creating account...</>
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Creating account…
+            </>
           ) : (
-            <>Create account<ArrowRight className="ml-2 size-4" /></>
+            "Create account"
           )}
         </Button>
 
-        {/* Divider */}
-        <div className="relative my-3">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-background px-3 text-xs text-muted-foreground">
-              Already have an account?
-            </span>
-          </div>
-        </div>
-
-        {/* Switch */}
-        <Button
-          type="button"
+        <AuthSwitch
           id="signup-goto-signin"
-          variant="outline"
-          size="lg"
+          prompt="Already have an EdgePro account?"
+          actionLabel="Sign in"
           onClick={onSwitch}
-          className="w-full"
-        >
-          Sign in instead
-        </Button>
+        />
 
-        <p className="text-center text-xs text-muted-foreground/70 pt-1">
-          By signing up you agree to our{" "}
-          <span className="text-violet-600 dark:text-violet-400 hover:underline cursor-pointer transition-colors">Terms</span>{" "}
+        <p className="px-2 pt-1 text-balance text-center text-[12px] leading-[1.45] tracking-[0.005em] text-[#6e6e73] dark:text-[#a1a1a6]">
+          By creating an account you agree to the{" "}
+          <Link href="/legal/terms-of-service" className={authLinkClass}>
+            Terms of Service
+          </Link>{" "}
           and{" "}
-          <span className="text-violet-600 dark:text-violet-400 hover:underline cursor-pointer transition-colors">Privacy Policy</span>
+          <Link href="/legal/privacy-policy" className={authLinkClass}>
+            Privacy Policy
+          </Link>
+          .
         </p>
       </form>
-    </motion.div>
+    </div>
   );
 }

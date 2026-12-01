@@ -13,7 +13,6 @@ import { TradeCalendarView } from "@/components/trade-log/trade-calendar-view";
 import { TradeTableView } from "@/components/trade-log/trade-table-view";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
 import { LogTradeDialog } from "@/components/trade-log/log-trade-dialog";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { Trade } from "@/types/trade";
 
 interface TradeLogViewProps {
@@ -98,11 +97,11 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="apple-ui w-full space-y-7">
       {/* Header Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Trade Log
           </h1>
         </div>
@@ -110,30 +109,30 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
         {/* View Switcher & Action Button */}
         <div className="flex items-center gap-2.5">
           {/* View Toggle */}
-          <div className="relative flex rounded-xl border border-border/80 bg-card p-1 shadow-xs">
+          <div role="group" aria-label="Trade log view" className="flex h-9 items-center rounded-md border border-border bg-background p-0.5">
             <button
               type="button"
+              aria-pressed={activeView === "calendar"}
               onClick={() => setActiveView("calendar")}
-              className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none ${
                 activeView === "calendar"
-                  ? "text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {activeView === "calendar" && <SlidingTabIndicator layoutId="trade-log-view-tabs" />}
               <CalendarIcon size={14} />
               <span>Calendar</span>
             </button>
             <button
               type="button"
+              aria-pressed={activeView === "table"}
               onClick={() => setActiveView("table")}
-              className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none ${
                 activeView === "table"
-                  ? "text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {activeView === "table" && <SlidingTabIndicator layoutId="trade-log-view-tabs" />}
               <TableIcon size={14} />
               <span>Table</span>
             </button>
@@ -142,10 +141,10 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
           {/* Log Trade Button */}
           <Button
             onClick={() => setLogModalOpen(true)}
-            className="h-9 gap-1.5 bg-violet-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-violet-500"
+            className="h-9 gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 motion-reduce:transition-none"
           >
             <Plus size={15} />
-            Log Trade
+            Log a trade
           </Button>
         </div>
       </div>

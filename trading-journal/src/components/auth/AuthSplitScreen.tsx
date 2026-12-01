@@ -1,191 +1,70 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import AuthBranding from "@/components/auth/AuthBranding";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
+import { AuthThemeToggle } from "@/components/auth/auth-ui";
+import { BrandMark } from "@/components/brand-mark";
+import authBackdrop from "@/assets/auth-quantum.jpg";
 
 type AuthMode = "sign-in" | "sign-up";
 
 export default function AuthSplitScreen() {
   const router = useRouter();
   const pathname = usePathname();
-  const [mode, setMode] = useState<AuthMode>(
-    pathname === "/sign-up" ? "sign-up" : "sign-in"
-  );
-  const [direction, setDirection] = useState<"left" | "right">("right");
-
-  useEffect(() => {
-    const newMode = pathname === "/sign-up" ? "sign-up" : "sign-in";
-    if (newMode !== mode) {
-      setDirection(newMode === "sign-up" ? "left" : "right");
-      setMode(newMode);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  const mode: AuthMode = pathname === "/sign-up" ? "sign-up" : "sign-in";
 
   const switchTo = (target: AuthMode) => {
-    if (target === mode) return;
-    setDirection(target === "sign-up" ? "left" : "right");
-    setMode(target);
     router.push(target === "sign-up" ? "/sign-up" : "/sign-in");
   };
 
-  const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number];
-
-  const formVariants = {
-    enter: (dir: "left" | "right") => ({
-      x: dir === "left" ? 30 : -30,
-      opacity: 0,
-    }),
-    center: {
-      x: 0,
-      opacity: 1,
-      transition: { duration: 0.4, ease: EASE },
-    },
-    exit: (dir: "left" | "right") => ({
-      x: dir === "left" ? -30 : 30,
-      opacity: 0,
-      transition: { duration: 0.3, ease: EASE },
-    }),
-  };
-
-  // Branding panel position:
-  // When sign-in: Branding is on LEFT (x: 0%) -> Form is on RIGHT
-  // When sign-up: Branding is on RIGHT (x: 100%) -> Form is on LEFT
-  const panelAnimate =
-    mode === "sign-in"
-      ? { x: "0%", transition: { duration: 0.6, ease: EASE } }
-      : { x: "100%", transition: { duration: 0.6, ease: EASE } };
-
   return (
-    <div className="relative flex min-h-screen w-full overflow-hidden bg-background text-foreground transition-colors duration-300">
-      {/* ── Theme Toggle floating button (Desktop) ── */}
-      <div className="hidden lg:block absolute top-6 right-6 z-30">
-        <ThemeToggle />
-      </div>
-
-      {/* ── Desktop split layout ── */}
-      <div className="hidden lg:flex w-full relative">
-        {/* Branding panel — smoothly slides left↔right with shadow */}
-        <motion.div
-          className="absolute inset-y-0 left-0 w-1/2 z-20 shadow-2xl"
-          animate={panelAnimate}
-        >
-          <AuthBranding mode={mode} onSwitch={switchTo} />
-        </motion.div>
-
-        {/* Form area — two halves */}
-        <div className="relative w-full flex min-h-screen">
-          {/* Left slot (Active when mode === "sign-up", since branding slides to the right) */}
-          <div className="w-1/2 flex items-center justify-center px-12 py-12 z-10">
-            <AnimatePresence mode="wait" custom={direction}>
-              {mode === "sign-up" && (
-                <motion.div
-                  key="sign-up-desktop"
-                  className="w-full max-w-md"
-                  custom={direction}
-                  variants={formVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                >
-                  <SignUpForm onSwitch={() => switchTo("sign-in")} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+    <div className="font-apple min-h-svh bg-white text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
+      <div className="grid min-h-svh lg:grid-cols-2">
+        {/* ── Editorial panel (large screens only) ── */}
+        <aside className="relative hidden overflow-hidden border-r border-white/10 bg-[#05060a] lg:flex lg:flex-col">
+          <Image
+            src={authBackdrop}
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+          />
+          {/* Scrims keep the type legible over the bright parts of the image. */}
+          <div aria-hidden className="absolute inset-0 bg-black/35" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/45" />
+          <div className="relative z-10 flex h-full flex-col px-12 pb-12 xl:px-16 xl:pb-16">
+            <AuthBranding mode={mode} />
           </div>
+        </aside>
 
-          {/* Right slot (Active when mode === "sign-in", since branding sits on the left) */}
-          <div className="w-1/2 flex items-center justify-center px-12 py-12 z-10">
-            <AnimatePresence mode="wait" custom={direction}>
-              {mode === "sign-in" && (
-                <motion.div
-                  key="sign-in-desktop"
-                  className="w-full max-w-md"
-                  custom={direction}
-                  variants={formVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                >
-                  <SignInForm onSwitch={() => switchTo("sign-up")} />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Mobile layout ── */}
-      <div className="flex lg:hidden w-full flex-col min-h-screen">
-        {/* Mobile header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-md shadow-violet-900/30">
-              <span className="text-white text-xs font-bold">EP</span>
+        {/* ── Form panel ── */}
+        <main className="flex min-h-svh flex-col">
+          <header className="flex h-16 shrink-0 items-center justify-between px-6 sm:px-10 lg:justify-end">
+            <div className="flex items-center gap-2 lg:hidden">
+              <BrandMark className="size-7 shrink-0 object-contain" priority />
+              <span className="text-[15px] font-semibold tracking-[-0.01em]">EdgePro</span>
             </div>
-            <span className="font-bold text-sm tracking-tight text-foreground">
-              Edge<span className="text-violet-600 dark:text-violet-400">Pro</span>
-            </span>
-          </div>
+            <AuthThemeToggle />
+          </header>
 
-          {/* Tab switcher + Theme toggle */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex bg-muted/60 dark:bg-white/5 rounded-full p-1 gap-1 border border-border/50">
-              <button
-                id="mobile-signin-tab"
-                onClick={() => switchTo("sign-in")}
-                className={`relative px-3.5 py-1 rounded-full text-xs font-medium transition-all duration-300 cursor-pointer ${
-                  mode === "sign-in"
-                    ? "text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {mode === "sign-in" && <SlidingTabIndicator layoutId="auth-mode-tabs" className="rounded-full" />}
-                <span className="relative">Sign In</span>
-              </button>
-              <button
-                id="mobile-signup-tab"
-                onClick={() => switchTo("sign-up")}
-                className={`relative px-3.5 py-1 rounded-full text-xs font-medium transition-all duration-300 cursor-pointer ${
-                  mode === "sign-up"
-                    ? "text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {mode === "sign-up" && <SlidingTabIndicator layoutId="auth-mode-tabs" className="rounded-full" />}
-                <span className="relative">Sign Up</span>
-              </button>
-            </div>
-            <ThemeToggle />
-          </div>
-        </div>
-
-        {/* Mobile form area */}
-        <div className="flex-1 relative overflow-y-auto px-6 py-8 flex items-start justify-center">
-          <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={mode + "-mobile"}
-              className="w-full max-w-sm"
-              custom={direction}
-              variants={formVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-            >
+          <div className="flex flex-1 items-center justify-center px-6 py-6 sm:px-10">
+            <div className="auth-form-enter w-full max-w-[420px] xl:max-w-[460px]">
               {mode === "sign-in" ? (
                 <SignInForm onSwitch={() => switchTo("sign-up")} />
               ) : (
                 <SignUpForm onSwitch={() => switchTo("sign-in")} />
               )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+            </div>
+          </div>
+
+          <footer className="shrink-0 px-6 pb-8 text-center text-[12px] leading-[1.4] tracking-[0.005em] text-[#6e6e73] dark:text-[#8e8e93]">
+            © {new Date().getFullYear()} EdgePro. All rights reserved.
+          </footer>
+        </main>
       </div>
     </div>
   );

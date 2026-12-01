@@ -222,7 +222,7 @@
   --card-foreground: oklch(0.14 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.14 0 0);
-  --primary: oklch(0.55 0.22 295);
+  --primary: oklch(0.54 0.2 255);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.94 0 0);
   --secondary-foreground: oklch(0.2 0 0);
@@ -233,7 +233,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.89 0 0);
   --input: oklch(0.89 0 0);
-  --ring: oklch(0.55 0.22 295);
+  --ring: var(--primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -242,12 +242,12 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.14 0 0);
-  --sidebar-primary: oklch(0.55 0.22 295);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: oklch(0.94 0 0);
   --sidebar-accent-foreground: oklch(0.2 0 0);
   --sidebar-border: oklch(0.89 0 0);
-  --sidebar-ring: oklch(0.55 0.22 295);
+  --sidebar-ring: var(--ring);
 }
 
 .dark,
@@ -258,7 +258,7 @@ html.dark {
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.21 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.6 0.22 295);
+  --primary: oklch(0.68 0.19 255);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.24 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -269,7 +269,7 @@ html.dark {
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.65 0.2 295);
+  --ring: var(--primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -277,12 +277,12 @@ html.dark {
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.115 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.65 0.2 295);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: oklch(0.2 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.65 0.2 295);
+  --sidebar-ring: var(--ring);
 }
 
 @layer base {
@@ -301,6 +301,45 @@ html.dark {
   html {
     @apply font-sans;
     scroll-behavior: smooth;
+  }
+}
+
+/* Native system UI typography keeps dashboard controls at home on each OS.
+   Apple HIG: SF Pro on Apple platforms; system UI faces elsewhere. */
+.apple-ui {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Apple system typography for the authentication screens.
+   HIG: prefer the platform's system font (SF Pro on Apple devices,
+   the platform UI font elsewhere) instead of a custom face. */
+.font-apple {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Auth form entry. CSS-only so server-rendered content is never hidden behind
+   a JS animation, and the motion is dropped entirely for reduced motion. */
+@keyframes auth-form-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.auth-form-enter {
+  animation: auth-form-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-form-enter {
+    animation: none;
   }
 }
 

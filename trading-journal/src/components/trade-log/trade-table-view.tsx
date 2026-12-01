@@ -142,7 +142,7 @@ export function TradeTableView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search symbol, notes, setup..."
-              className="h-9 pl-9 text-xs"
+              className="h-9 rounded-md pl-9 text-[13px]"
             />
           </div>
 
@@ -150,7 +150,7 @@ export function TradeTableView({
           <select
             value={sideFilter}
             onChange={(e) => setSideFilter(e.target.value as "all" | "long" | "short")}
-            className="flex h-9 rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="all">All Sides</option>
             <option value="long">Longs Only</option>
@@ -161,7 +161,7 @@ export function TradeTableView({
           <select
             value={outcomeFilter}
             onChange={(e) => setOutcomeFilter(e.target.value as "all" | "win" | "loss" | "open")}
-            className="flex h-9 rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="all">All Outcomes</option>
             <option value="win">Winning Trades</option>
@@ -174,7 +174,7 @@ export function TradeTableView({
             <select
               value={strategyFilter}
               onChange={(e) => setStrategyFilter(e.target.value)}
-              className="flex h-9 rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="all">All Setups</option>
               {strategies.map((s) => (
@@ -189,7 +189,7 @@ export function TradeTableView({
           <select
             value={disciplineFilter}
             onChange={(e) => setDisciplineFilter(e.target.value as typeof disciplineFilter)}
-            className="flex h-9 rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="all">All Discipline</option>
             <option value="compliant">100% Compliant</option>
@@ -201,7 +201,7 @@ export function TradeTableView({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="flex h-9 rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="date-desc">Newest First</option>
             <option value="date-asc">Oldest First</option>
@@ -228,10 +228,11 @@ export function TradeTableView({
       </div>
 
       {/* Trades Table */}
-      <div className="overflow-x-auto rounded-2xl border border-border/80 bg-card shadow-sm">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-left text-[13px]">
+          <caption className="sr-only">Trades for the selected account</caption>
           <thead>
-            <tr className="border-b border-border/80 bg-secondary/30 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <tr className="border-b border-border bg-secondary/30 text-xs font-medium text-muted-foreground">
               <th className="py-3 pl-4 pr-3">Date</th>
               <th className="px-3 py-3">Asset</th>
               <th className="px-3 py-3">Img</th>
@@ -257,14 +258,14 @@ export function TradeTableView({
                   className="py-12 text-center text-sm text-muted-foreground"
                 >
                   <div className="flex flex-col items-center justify-center">
-                    <p className="font-medium text-foreground">No trades match your filters</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Try clearing search parameters or record a new trade.
+                    <p className="text-base font-semibold text-foreground">No matching trades</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Adjust the filters or search for another trade.
                     </p>
                     {onLogTradeClick && (
                       <Button
                         onClick={onLogTradeClick}
-                        className="mt-3.5 h-8 gap-1.5 bg-violet-600 px-3 text-xs text-white hover:bg-violet-500"
+                        className="mt-3.5 h-9 gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90"
                       >
                         <Plus size={13} />
                         Log a trade
@@ -304,7 +305,7 @@ export function TradeTableView({
                         setSelectedTrade(trade);
                       }
                     }}
-                    className="cursor-pointer transition-colors hover:bg-secondary/30 focus-visible:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/60"
+                    className="cursor-pointer transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     {/* Date & Time */}
                     <td
@@ -312,7 +313,7 @@ export function TradeTableView({
                       suppressHydrationWarning
                     >
                       <div className="font-medium text-foreground">{dateStr}</div>
-                      <div className="text-[10px] text-muted-foreground">{timeStr}</div>
+                      <div className="text-[11px] text-muted-foreground">{timeStr}</div>
                     </td>
 
                     {/* Symbol */}
@@ -320,7 +321,7 @@ export function TradeTableView({
                       <span className="rounded-lg border border-border/70 bg-secondary/60 px-2 py-1 text-xs font-bold text-foreground">
                         {trade.symbol}
                       </span>
-                      {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-600 dark:text-amber-400">Sample</span>}
+                      {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">Sample</span>}
                     </td>
 
                     {/* Screenshot */}
@@ -328,7 +329,7 @@ export function TradeTableView({
                       {trade.screenshots?.[0] ? (
                         <div className="relative size-9 overflow-hidden rounded-md border border-border/70 bg-secondary/40" title={`${trade.screenshots.length} image${trade.screenshots.length === 1 ? "" : "s"} attached`}>
                           <Image src={trade.screenshots[0]} alt={`${trade.symbol} trade chart`} fill sizes="36px" unoptimized className="object-cover" />
-                          {trade.screenshots.length > 1 && <span className="absolute bottom-0 right-0 rounded-tl bg-black/75 px-1 text-[9px] text-white">+{trade.screenshots.length - 1}</span>}
+                          {trade.screenshots.length > 1 && <span className="absolute bottom-0 right-0 rounded-tl bg-black/75 px-1 text-[11px] text-white">+{trade.screenshots.length - 1}</span>}
                         </div>
                       ) : <span className="flex size-9 items-center justify-center rounded-md border border-dashed border-border/60 text-muted-foreground/50" title="No image attached"><ImageIcon size={14} /></span>}
                     </td>
@@ -336,7 +337,7 @@ export function TradeTableView({
                     {/* Side */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold capitalize ${
                           trade.side === "long"
                             ? "bg-emerald-500/10 text-emerald-400"
                             : "bg-rose-500/10 text-rose-400"
@@ -353,7 +354,7 @@ export function TradeTableView({
 
                     {/* Result */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
-                      <span className={`rounded-md px-2 py-1 text-[10px] font-semibold ${trade.status === "open" ? "bg-amber-500/10 text-amber-400" : isProfitable ? "bg-emerald-500/10 text-emerald-400" : isLosing ? "bg-rose-500/10 text-rose-400" : "bg-secondary text-muted-foreground"}`}>
+                      <span className={`rounded-md px-2 py-1 text-[11px] font-semibold ${trade.status === "open" ? "bg-amber-500/10 text-amber-400" : isProfitable ? "bg-emerald-500/10 text-emerald-400" : isLosing ? "bg-rose-500/10 text-rose-400" : "bg-secondary text-muted-foreground"}`}>
                         {trade.status === "open" ? "Open" : isProfitable ? "Win" : isLosing ? "Loss" : "Breakeven"}
                       </span>
                     </td>
@@ -365,7 +366,7 @@ export function TradeTableView({
 
                     {/* Planning */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
-                      <span className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] font-semibold ${trade.plannedEntry != null ? "bg-blue-500/10 text-blue-700 dark:text-blue-300" : "bg-orange-500/10 text-orange-700 dark:text-orange-300"}`}>
+                      <span className={`inline-flex items-center rounded-md px-2 py-1 text-[11px] font-semibold ${trade.plannedEntry != null ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-700 dark:text-orange-300"}`}>
                         {trade.plannedEntry != null ? "Planned" : "Unplanned"}
                       </span>
                     </td>
@@ -395,7 +396,7 @@ export function TradeTableView({
                           maximumFractionDigits: 2,
                         })}
                       </div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-[11px] text-muted-foreground">
                         {isProfitable ? "+" : ""}
                         {trade.pnlPercentage.toFixed(2)}%
                       </div>
@@ -410,7 +411,7 @@ export function TradeTableView({
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
                         <div
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-300"
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-300"
                           title={
                             trade.ruleEvaluation?.triggeredRules?.map((r) => `${r.ruleName}: ${r.message}`).join("\n") ||
                             "Rule violation detected during trade execution."
@@ -419,14 +420,14 @@ export function TradeTableView({
                           <AlertTriangle size={11} className="text-rose-400" />
                           <span>Violated</span>
                           {trade.ruleViolationsCount ? (
-                            <span className="rounded-full bg-rose-500/20 px-1 text-[9px]">
+                            <span className="rounded-full bg-rose-500/20 px-1 text-[11px]">
                               {trade.ruleViolationsCount}
                             </span>
                           ) : null}
                         </div>
                       ) : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial") ? (
                         <div
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
                           title={
                             trade.ruleEvaluation?.triggeredRules?.map((r) => `${r.ruleName}: ${r.message}`).join("\n") ||
                             "Minor rule deviation or warning threshold triggered."
@@ -437,7 +438,7 @@ export function TradeTableView({
                         </div>
                       ) : (
                         <div
-                          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300"
                           title={
                             trade.ruleEvaluation?.messages?.[0] ||
                             "Conforms 100% to all active rules and safety guardrails."
@@ -452,7 +453,7 @@ export function TradeTableView({
                     {/* Score */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       {trade.executionGrade || trade.reviewRating ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-secondary/60 px-2 py-1 text-[10px] font-bold text-foreground" title={trade.reviewRating ? `Review rating ${trade.reviewRating} out of 5` : "Execution grade"}>
+                        <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-secondary/60 px-2 py-1 text-[11px] font-semibold text-foreground" title={trade.reviewRating ? `Review rating ${trade.reviewRating} out of 5` : "Execution grade"}>
                           {trade.executionGrade || "—"}{trade.reviewRating ? <span className="text-amber-400">· {trade.reviewRating}/5</span> : null}
                         </span>
                       ) : <span className="text-muted-foreground/50">—</span>}
@@ -462,21 +463,21 @@ export function TradeTableView({
                     <td className="px-3 py-3.5 whitespace-nowrap">
                       {trade.reviewStatus === "reviewed" ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
                             Reviewed
                           </span>
                           {trade.executionGrade && (
-                            <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-extrabold text-foreground border border-border/70">
+                            <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[11px] font-semibold text-foreground border border-border/70">
                               {trade.executionGrade}
                             </span>
                           )}
                         </div>
                       ) : trade.reviewStatus === "flagged" ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
                           Flagged
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
                           <span className="size-1 rounded-full bg-amber-400 animate-pulse" />
                           Unreviewed
                         </span>
@@ -486,7 +487,7 @@ export function TradeTableView({
                     {/* Actions */}
                     <td className="py-3.5 pl-3 pr-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
-                        <button type="button" onClick={(event) => { event.stopPropagation(); setSelectedTrade(trade); }} aria-label={`View ${trade.symbol} trade details`} className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-violet-500/10 hover:text-violet-400">
+                        <button type="button" onClick={(event) => { event.stopPropagation(); setSelectedTrade(trade); }} aria-label={`View ${trade.symbol} trade details`} className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           <Eye size={14} />
                         </button>
                         {onDeleteTrade && (
@@ -497,7 +498,7 @@ export function TradeTableView({
                             onDeleteTrade(trade.id);
                           }}
                           aria-label="Delete trade"
-                          className="rounded-lg p-1.5 text-muted-foreground/60 transition hover:bg-rose-500/10 hover:text-rose-400"
+                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Trash2 size={14} />
                         </button>

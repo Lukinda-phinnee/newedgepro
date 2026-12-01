@@ -268,10 +268,10 @@ export function RulesQuickAccess() {
         aria-expanded={open}
         onClick={toggleOpen}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition",
+          "inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none lg:h-9",
           open
             ? "border-primary/50 bg-primary/10 text-primary"
-            : "border-border/70 bg-white/[0.02] text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-foreground",
+            : "border-border bg-background/70 text-muted-foreground hover:bg-accent hover:text-accent-foreground",
         )}
         title="View your trading rules"
       >
@@ -283,10 +283,10 @@ export function RulesQuickAccess() {
         <div
           role="dialog"
           aria-label="Your trading rules"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-border bg-popover shadow-xl shadow-black/30"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl shadow-black/20"
         >
           <div className="border-b border-border/70 px-4 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Your rules</p>
+            <p className="text-xs font-medium text-muted-foreground">Your Rules</p>
             <p className="mt-0.5 truncate text-sm font-semibold text-foreground">{rulesState.ruleSetName}</p>
 
             <label className="mt-3 flex cursor-pointer items-start gap-2.5">
@@ -295,11 +295,11 @@ export function RulesQuickAccess() {
                 checked={checkin.checked}
                 disabled={checkinDisabled}
                 onChange={(event) => void toggleCheckin(event.target.checked)}
-                className="mt-[2px] size-3.5 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-1 size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
               />
               <span className="min-w-0">
-                <span className="block text-xs font-medium text-foreground">I reviewed my rules today</span>
-                <span className="mt-0.5 flex items-center gap-1 text-[10px] leading-snug text-muted-foreground">
+                <span className="block text-[13px] font-medium text-foreground">I reviewed my rules today</span>
+                <span className="mt-0.5 flex items-center gap-1 text-xs leading-snug text-muted-foreground">
                   {checkinHint}
                 </span>
               </span>
@@ -308,18 +308,18 @@ export function RulesQuickAccess() {
 
           <div className="max-h-[min(420px,60vh)] overflow-y-auto px-4">
             {rulesState.status === "loading" ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">Loading your rules…</p>
+              <p className="py-6 text-center text-[13px] text-muted-foreground">Loading your rules…</p>
             ) : rulesState.status === "error" ? (
               <div className="py-6 text-center">
-                <p className="text-xs text-muted-foreground">Couldn’t load your rules.</p>
-                <button type="button" onClick={() => setOpen(false)} className="mt-2 text-xs font-medium text-primary hover:underline">
+                <p className="text-[13px] text-muted-foreground">Couldn’t load your rules.</p>
+                <button type="button" onClick={() => setOpen(false)} className="mt-2 min-h-10 text-[13px] font-medium text-primary hover:underline">
                   Close and try again
                 </button>
               </div>
             ) : activeRules.length === 0 ? (
               <div className="py-6 text-center">
                 <ShieldAlert size={18} className="mx-auto mb-2 text-muted-foreground/60" />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {rulesState.rules.length === 0
                     ? "No rules are set up for this account yet."
                     : "You have no active rules right now."}
@@ -329,8 +329,7 @@ export function RulesQuickAccess() {
               <ul className="divide-y divide-border/60">
                 {activeRules.map((rule) => (
                   <li key={rule.id} className="py-3">
-                    <h3 className="text-xs font-semibold text-foreground">{rule.ruleName}</h3>
-                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="mt-1 text-[14px] leading-relaxed text-foreground">
                       {getTraderReadableRuleCopy(rule)}
                     </p>
                   </li>
@@ -342,7 +341,7 @@ export function RulesQuickAccess() {
           <Link
             href="/rule-engine"
             onClick={() => setOpen(false)}
-            className="flex items-center justify-between border-t border-border/70 px-4 py-3 text-xs font-medium text-primary transition hover:bg-primary/5"
+            className="flex min-h-11 items-center justify-between border-t border-border/70 px-4 py-3 text-[13px] font-medium text-primary transition-colors hover:bg-accent motion-reduce:transition-none"
           >
             Manage rules
             <ChevronRight size={14} />

@@ -19,7 +19,6 @@ import { JournalTradeCard } from "@/components/journal/journal-trade-card";
 import { JournalDetailModal } from "@/components/journal/journal-detail-modal";
 import { LogTradeDialog } from "@/components/trade-log/log-trade-dialog";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { Trade } from "@/types/trade";
 import { cn } from "@/lib/utils";
 
@@ -199,6 +198,9 @@ export function JournalView({ initialTrades }: JournalViewProps) {
     });
   }, [filteredTrades, selectedYear]);
 
+  const hasJournalFilters =
+    Boolean(searchQuery.trim()) || outcomeFilter !== "all" || mediaFilter !== "all";
+
   // Handle modal navigation between trades in current list
   const currentTradeIndex = useMemo(() => {
     if (!selectedTrade) return -1;
@@ -237,26 +239,26 @@ export function JournalView({ initialTrades }: JournalViewProps) {
   };
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <div className="w-full space-y-7 pb-12">
       {/* ─── Page Header & Quick Actions (Clean, no subtitle) ─── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Journal
           </h1>
 
           {/* Year Switcher */}
-          <div className="flex items-center rounded-xl border border-border/80 bg-card p-1 shadow-xs">
+          <div className="flex h-9 items-center rounded-md border border-border bg-background p-0.5">
             <button
               type="button"
               onClick={() => setSelectedYear((y) => y - 1)}
               aria-label="Previous year"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition"
+              className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
             >
               <ChevronLeft size={15} />
             </button>
 
-            <span className="px-2.5 text-xs font-bold text-foreground tabular-nums">
+            <span className="px-2 text-[13px] font-medium text-foreground tabular-nums">
               {selectedYear}
             </span>
 
@@ -264,7 +266,7 @@ export function JournalView({ initialTrades }: JournalViewProps) {
               type="button"
               onClick={() => setSelectedYear((y) => y + 1)}
               aria-label="Next year"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition"
+              className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
             >
               <ChevronRight size={15} />
             </button>
@@ -279,7 +281,7 @@ export function JournalView({ initialTrades }: JournalViewProps) {
                   type="button"
                   onClick={() => setSelectedYear(yr)}
                   className={cn(
-                    "rounded-lg px-2 py-1 text-xs font-medium tabular-nums transition",
+                    "rounded-md px-2 py-1 text-[13px] font-medium tabular-nums transition-colors motion-reduce:transition-none",
                     selectedYear === yr
                       ? "bg-secondary text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
@@ -295,7 +297,7 @@ export function JournalView({ initialTrades }: JournalViewProps) {
         <div className="flex items-center gap-2">
           <Button
             onClick={() => setLogModalOpen(true)}
-            className="h-9 gap-1.5 rounded-lg bg-violet-600 px-3.5 text-xs font-semibold text-white shadow-sm shadow-violet-950/30 transition hover:bg-violet-500"
+            className="h-9 gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 motion-reduce:transition-none"
           >
             <Plus size={15} />
             <span>Log a trade</span>
@@ -307,18 +309,19 @@ export function JournalView({ initialTrades }: JournalViewProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by symbol, notes, lesson, strategy, or tags…"
-            className="h-9 pl-8 text-xs rounded-xl bg-background border-border/70"
+            className="h-9 rounded-md border-border bg-background pl-9 text-[13px]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X size={13} />
             </button>
@@ -328,76 +331,76 @@ export function JournalView({ initialTrades }: JournalViewProps) {
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Outcome Toggle */}
-          <div className="relative flex rounded-lg border border-border/80 bg-background p-0.5 text-xs">
+          <div role="group" aria-label="Filter by outcome" className="relative flex h-9 items-center rounded-md border border-border bg-background p-0.5 text-[13px]">
             <button
               type="button"
+              aria-pressed={outcomeFilter === "all"}
               onClick={() => setOutcomeFilter("all")}
               className={cn(
-                "relative rounded-md px-2.5 py-1 font-medium transition",
+                "relative h-8 rounded-sm px-2.5 font-medium transition-colors motion-reduce:transition-none",
                 outcomeFilter === "all"
-                  ? "text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {outcomeFilter === "all" && <SlidingTabIndicator layoutId="journal-outcome-tabs" />}
               All
             </button>
             <button
               type="button"
+              aria-pressed={outcomeFilter === "win"}
               onClick={() => setOutcomeFilter("win")}
               className={cn(
-                "relative rounded-md px-2.5 py-1 font-medium transition",
+                "relative h-8 rounded-sm px-2.5 font-medium transition-colors motion-reduce:transition-none",
                 outcomeFilter === "win"
-                  ? "text-primary-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {outcomeFilter === "win" && <SlidingTabIndicator layoutId="journal-outcome-tabs" />}
               Wins
             </button>
             <button
               type="button"
+              aria-pressed={outcomeFilter === "loss"}
               onClick={() => setOutcomeFilter("loss")}
               className={cn(
-                "relative rounded-md px-2.5 py-1 font-medium transition",
+                "relative h-8 rounded-sm px-2.5 font-medium transition-colors motion-reduce:transition-none",
                 outcomeFilter === "loss"
-                  ? "text-primary-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {outcomeFilter === "loss" && <SlidingTabIndicator layoutId="journal-outcome-tabs" />}
               Losses
             </button>
           </div>
 
           {/* Media Filter */}
-          <div className="relative flex rounded-lg border border-border/80 bg-background p-0.5 text-xs">
+          <div role="group" aria-label="Filter by chart" className="relative flex h-9 items-center rounded-md border border-border bg-background p-0.5 text-[13px]">
             <button
               type="button"
+              aria-pressed={mediaFilter === "all"}
               onClick={() => setMediaFilter("all")}
               className={cn(
-                "relative rounded-md px-2.5 py-1 font-medium transition",
+                "relative h-8 rounded-sm px-2.5 font-medium transition-colors motion-reduce:transition-none",
                 mediaFilter === "all"
-                  ? "text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {mediaFilter === "all" && <SlidingTabIndicator layoutId="journal-media-tabs" />}
               All Trades
             </button>
             <button
               type="button"
+              aria-pressed={mediaFilter === "with-charts"}
               onClick={() => setMediaFilter("with-charts")}
               className={cn(
-                "relative flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition",
+                "relative flex h-8 items-center gap-1 rounded-sm px-2.5 font-medium transition-colors motion-reduce:transition-none",
                 mediaFilter === "with-charts"
-                  ? "text-primary-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {mediaFilter === "with-charts" && <SlidingTabIndicator layoutId="journal-media-tabs" />}
               <LucideImage size={12} />
-              With Charts
+              With charts
             </button>
           </div>
         </div>
@@ -417,14 +420,14 @@ export function JournalView({ initialTrades }: JournalViewProps) {
                 <div className="flex size-7 items-center justify-center rounded-lg bg-secondary/80 text-foreground border border-border/60">
                   <CalendarIcon size={14} />
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">
+                <h2 className="text-lg font-semibold tracking-tight text-foreground">
                   {group.label}
                 </h2>
 
                 {group.isCurrentMonth && (
-                  <Badge variant="violet" size="sm" className="font-semibold text-[10px]">
-                    <Sparkles size={11} className="mr-1" />
-                    Current Month
+                  <Badge variant="secondary" size="sm" className="font-medium text-[11px]">
+                    <Sparkles size={12} className="mr-1" />
+                    Current month
                   </Badge>
                 )}
               </div>
@@ -450,27 +453,26 @@ export function JournalView({ initialTrades }: JournalViewProps) {
 
         {/* Empty State when no trades exist for selected year or filter match */}
         {monthGroups.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/80 bg-secondary/10 p-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
-              {searchQuery || outcomeFilter !== "all" || mediaFilter !== "all" ? (
-                <Search size={22} />
-              ) : (
-                <CalendarIcon size={22} />
-              )}
+          <section
+            aria-label="Journal entries"
+            className="flex min-h-[240px] flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card/50 px-6 py-10 text-center sm:min-h-[280px]"
+          >
+            <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              {hasJournalFilters ? <Search size={18} /> : <CalendarIcon size={18} />}
             </div>
-            <div>
-              <h3 className="text-base font-semibold text-foreground">
-                {searchQuery || outcomeFilter !== "all" || mediaFilter !== "all"
-                  ? `No trades match your filters in ${selectedYear}`
-                  : `No trades logged in ${selectedYear}`}
+            <div className="max-w-md">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                {hasJournalFilters
+                  ? "No matching trades"
+                  : `No trades in ${selectedYear}`}
               </h3>
-              <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-                {searchQuery || outcomeFilter !== "all" || mediaFilter !== "all"
-                  ? "Try resetting your search query or adjusting the filters above."
-                  : `There are no recorded trade executions for the year ${selectedYear}.`}
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {hasJournalFilters
+                  ? "Try a different search or adjust the filters above."
+                  : "Trades you record for this year will appear here."}
               </p>
             </div>
-            {searchQuery || outcomeFilter !== "all" || mediaFilter !== "all" ? (
+            {hasJournalFilters ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -479,22 +481,21 @@ export function JournalView({ initialTrades }: JournalViewProps) {
                   setOutcomeFilter("all");
                   setMediaFilter("all");
                 }}
-                className="text-xs"
+                className="h-9 rounded-md px-3 text-[13px]"
               >
-                Reset Filters
+                Reset filters
               </Button>
             ) : (
               <Button
                 size="sm"
-                variant="outline"
                 onClick={() => setLogModalOpen(true)}
-                className="h-8 gap-1.5 text-xs"
+                className="h-9 gap-1.5 rounded-md px-3 text-[13px] font-medium"
               >
-                <Plus size={13} />
-                Log Trade in {selectedYear}
+                <Plus size={15} />
+                Log a trade
               </Button>
             )}
-          </div>
+          </section>
         )}
       </div>
 

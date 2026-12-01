@@ -49,10 +49,10 @@ export function AccountSelector() {
         aria-haspopup="listbox"
         aria-label="Select trading account"
         className={cn(
-          "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-all duration-150",
-          "border-border/70 bg-white/[0.03] text-foreground/80",
-          "hover:border-violet-500/40 hover:bg-white/[0.06]",
-          open && "border-violet-500/50 bg-white/[0.06] ring-1 ring-violet-500/20",
+          "flex h-9 items-center gap-2 rounded-md border px-2.5 text-[13px] transition-colors duration-150 motion-reduce:transition-none",
+          "border-border bg-background/70 text-foreground",
+          "hover:bg-accent hover:text-accent-foreground",
+          open && "bg-accent text-accent-foreground ring-2 ring-ring/40",
           isSwitching && "opacity-70 pointer-events-none",
         )}
       >
@@ -61,7 +61,7 @@ export function AccountSelector() {
             "size-2 rounded-full shrink-0",
             activeAccount.accountType === "live"
               ? "bg-emerald-400"
-              : "bg-violet-400",
+              : "bg-primary",
           )}
         />
         <span className="font-medium truncate max-w-[110px]">
@@ -86,13 +86,13 @@ export function AccountSelector() {
           aria-label="Trading accounts"
           className={cn(
             "absolute right-0 top-[calc(100%+6px)] z-50 w-[280px]",
-            "rounded-xl border border-border bg-popover p-1.5 shadow-xl shadow-black/30",
-            "animate-in fade-in slide-in-from-top-1 duration-150",
+            "rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/20",
+            "animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none",
           )}
         >
           {/* Header */}
           <div className="px-2.5 py-2">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/60 uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               Switch account
             </p>
           </div>
@@ -117,10 +117,10 @@ export function AccountSelector() {
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors outline-none",
+                    "flex min-h-[56px] w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left text-foreground outline-none transition-colors hover:bg-accent focus-visible:bg-accent motion-reduce:transition-none",
                     isSelected
-                      ? "bg-violet-500/10 text-foreground"
-                      : "text-foreground/80 hover:bg-white/[0.05]",
+                      ? "bg-accent text-accent-foreground"
+                      : "",
                   )}
                 >
                   {/* Status dot */}
@@ -129,28 +129,28 @@ export function AccountSelector() {
                       "size-2 rounded-full shrink-0",
                       account.accountType === "live"
                         ? "bg-emerald-400"
-                        : "bg-violet-400",
+                        : "bg-primary",
                     )}
                   />
 
                   {/* Info */}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-medium">
+                        <span className="truncate text-[13px] font-medium">
                         {account.name}
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider",
+                          "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold capitalize",
                           account.accountType === "live"
                             ? "bg-emerald-500/10 text-emerald-400"
-                            : "bg-violet-500/10 text-violet-400",
+                            : "bg-primary/10 text-primary",
                         )}
                       >
                         {account.accountType}
                       </span>
                     </span>
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="tabular-nums">
                         {account.currency}{" "}
                         {account.currentBalance.toLocaleString("en-US", {
@@ -178,7 +178,7 @@ export function AccountSelector() {
                   {isSelected && (
                     <Check
                       size={14}
-                      className="shrink-0 text-violet-400"
+                      className="shrink-0 text-primary"
                       strokeWidth={2.5}
                     />
                   )}
@@ -191,7 +191,7 @@ export function AccountSelector() {
           <div className="mt-1 border-t border-border/70 pt-1">
             <a
               href="/portfolio-hub"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] text-muted-foreground/80 transition-colors hover:bg-white/[0.05] hover:text-foreground"
+              className="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-primary transition-colors hover:bg-accent motion-reduce:transition-none"
               onClick={() => setOpen(false)}
             >
               Manage accounts in Portfolio Hub

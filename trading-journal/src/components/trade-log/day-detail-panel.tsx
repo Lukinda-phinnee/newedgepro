@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { DayTradeSummary } from "@/types/trade";
 
 interface DayDetailPanelProps {
@@ -225,7 +224,7 @@ export function DayDetailPanel({
     <aside
       role="region"
       aria-labelledby="day-detail-panel-title"
-      className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card text-foreground shadow-md transition-all duration-250"
+      className="apple-ui flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-sm transition-colors duration-200 motion-reduce:transition-none"
     >
       {/* 1. Header with < > Day Navigation, Date Title, and Close Button */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-4 sm:px-5">
@@ -236,7 +235,7 @@ export function DayDetailPanel({
               type="button"
               onClick={onNavigatePrev}
               aria-label="Previous day"
-              className="rounded-lg p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeft size={16} />
             </button>
@@ -244,7 +243,7 @@ export function DayDetailPanel({
               type="button"
               onClick={onNavigateNext}
               aria-label="Next day"
-              className="rounded-lg p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRight size={16} />
             </button>
@@ -254,7 +253,7 @@ export function DayDetailPanel({
           <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
             <span id="day-detail-panel-title">{formattedDayStr}</span>
             {day.isToday && (
-              <span className="text-xs font-semibold text-blue-500 dark:text-blue-400">
+              <span className="text-xs font-semibold text-primary">
                 · Today
               </span>
             )}
@@ -286,7 +285,7 @@ export function DayDetailPanel({
                 {metrics.netPnl < 0 ? "-" : metrics.netPnl > 0 ? "+" : ""}
                 {money(Math.abs(metrics.netPnl))}
               </div>
-              <div className="mt-1 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
+              <div className="mt-1 text-[11px] font-semibold text-muted-foreground">
                 NET PNL
               </div>
             </div>
@@ -305,7 +304,7 @@ export function DayDetailPanel({
                   >
                     {metrics.winRate.toFixed(1)}%
                   </div>
-                  <div className="mt-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                     WIN RATE
                   </div>
                 </div>
@@ -315,7 +314,7 @@ export function DayDetailPanel({
                   <div className="text-lg font-bold tracking-tight text-foreground">
                     {metrics.averageR}
                   </div>
-                  <div className="mt-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                     AVERAGE R
                   </div>
                 </div>
@@ -328,7 +327,7 @@ export function DayDetailPanel({
                     <div className="text-lg font-bold tracking-tight text-foreground">
                       {metrics.totalTrades}
                     </div>
-                    <div className="mt-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                    <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                       TOTAL TRADES
                     </div>
                   </div>
@@ -339,7 +338,7 @@ export function DayDetailPanel({
                       <div className="text-lg font-bold tracking-tight text-emerald-500 dark:text-emerald-400">
                         {metrics.wins}
                       </div>
-                      <div className="mt-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         WINS
                       </div>
                     </div>
@@ -347,7 +346,7 @@ export function DayDetailPanel({
                       <div className="text-lg font-bold tracking-tight text-rose-500 dark:text-rose-400">
                         {metrics.losses}
                       </div>
-                      <div className="mt-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         LOSSES
                       </div>
                     </div>
@@ -380,10 +379,10 @@ export function DayDetailPanel({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-foreground">Daily Routines</span>
-                    {routinesLoading && <span className="text-[10px] text-muted-foreground">Loading…</span>}
-                    {routinesUnavailable && <span className="text-[10px] text-muted-foreground">Unavailable</span>}
+                    {routinesLoading && <span className="text-[11px] text-muted-foreground">Loading…</span>}
+                    {routinesUnavailable && <span className="text-[11px] text-muted-foreground">Unavailable</span>}
                     {dayRoutines && !routinesLoading && !routinesUnavailable && (
-                      <span className="text-[10px] text-muted-foreground font-mono">
+                      <span className="text-[11px] text-muted-foreground font-mono">
                         ({[dayRoutines.premarket, dayRoutines.intraday, dayRoutines.postmarket].filter((routine) => routine.enabled && routine.completed).length}/{[dayRoutines.premarket, dayRoutines.intraday, dayRoutines.postmarket].filter((routine) => routine.enabled).length} completed)
                       </span>
                     )}
@@ -397,7 +396,7 @@ export function DayDetailPanel({
                     title={routineStateDescription(dayRoutines?.premarket)}
                     className={`rounded-lg border p-2 text-center transition-colors ${routineStateClasses(dayRoutines?.premarket)}`}
                   >
-                    <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground mb-1">
+                    <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground mb-1">
                       <Sun size={11} className={routineStateColor(dayRoutines?.premarket)} />
                       <span>Pre-Market</span>
                     </div>
@@ -410,7 +409,7 @@ export function DayDetailPanel({
                     title={routineStateDescription(dayRoutines?.intraday)}
                     className={`rounded-lg border p-2 text-center transition-colors ${routineStateClasses(dayRoutines?.intraday)}`}
                   >
-                    <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground mb-1">
+                    <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground mb-1">
                       <Zap size={11} className={routineStateColor(dayRoutines?.intraday)} />
                       <span>During</span>
                     </div>
@@ -423,7 +422,7 @@ export function DayDetailPanel({
                     title={routineStateDescription(dayRoutines?.postmarket)}
                     className={`rounded-lg border p-2 text-center transition-colors ${routineStateClasses(dayRoutines?.postmarket)}`}
                   >
-                    <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground mb-1">
+                    <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground mb-1">
                       <Moon size={11} className={routineStateColor(dayRoutines?.postmarket)} />
                       <span>After</span>
                     </div>
@@ -444,53 +443,53 @@ export function DayDetailPanel({
             {/* TRADES SECTION */}
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-bold tracking-wider text-foreground uppercase">
-                  TRADES OPENED ON THIS DATE
+                <div className="text-[13px] font-semibold text-foreground">
+                  Trades on this date
                 </div>
-                <div className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-                  TAP A TRADE TO SEE DETAILS
+                <div className="hidden text-xs text-muted-foreground sm:block">
+                  Select a trade to see details
                 </div>
               </div>
 
               {/* Filters Bar: ALL, WINS, LOSSES + Instrument Search */}
               <div className="flex items-center justify-between gap-2">
                 {/* Outcome Pill tabs */}
-                <div className="relative flex rounded-full border border-border/80 bg-secondary/40 p-1">
+                <div role="group" aria-label="Filter trades by outcome" className="flex h-9 items-center rounded-md border border-border bg-background p-0.5">
                   <button
                     type="button"
+                    aria-pressed={outcomeTab === "all"}
                     onClick={() => setOutcomeTab("all")}
-                    className={`relative rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                    className={`h-9 rounded-sm px-2.5 text-[13px] font-medium transition-colors motion-reduce:transition-none ${
                       outcomeTab === "all"
-                        ? "text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
-                    {outcomeTab === "all" && <SlidingTabIndicator layoutId="day-detail-outcome-tabs" className="rounded-full" />}
-                    ALL
+                    All
                   </button>
                   <button
                     type="button"
+                    aria-pressed={outcomeTab === "wins"}
                     onClick={() => setOutcomeTab("wins")}
-                    className={`relative rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                    className={`h-9 rounded-sm px-2.5 text-[13px] font-medium transition-colors motion-reduce:transition-none ${
                       outcomeTab === "wins"
-                        ? "text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
-                    {outcomeTab === "wins" && <SlidingTabIndicator layoutId="day-detail-outcome-tabs" className="rounded-full" />}
-                    WINS
+                    Wins
                   </button>
                   <button
                     type="button"
+                    aria-pressed={outcomeTab === "losses"}
                     onClick={() => setOutcomeTab("losses")}
-                    className={`relative rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                    className={`h-9 rounded-sm px-2.5 text-[13px] font-medium transition-colors motion-reduce:transition-none ${
                       outcomeTab === "losses"
-                        ? "text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
-                    {outcomeTab === "losses" && <SlidingTabIndicator layoutId="day-detail-outcome-tabs" className="rounded-full" />}
-                    LOSSES
+                    Losses
                   </button>
                 </div>
 
@@ -500,7 +499,7 @@ export function DayDetailPanel({
                     value={instrumentSearch}
                     onChange={(e) => setInstrumentSearch(e.target.value)}
                     placeholder="Instrument"
-                    className="h-8 rounded-xl bg-secondary/40 pr-7 text-xs placeholder:text-muted-foreground/60"
+                  className="h-9 rounded-md bg-background pr-7 text-[13px] placeholder:text-muted-foreground/60"
                   />
                   <Search
                     size={14}
@@ -510,9 +509,9 @@ export function DayDetailPanel({
               </div>
 
               {/* Trades List Table */}
-              <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
+              <div className="overflow-x-auto rounded-xl border border-border bg-card">
                 {/* Table Header */}
-                <div className="grid grid-cols-[80px_60px_80px_1fr_75px] border-b border-border/70 bg-secondary/30 px-3 py-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <div className="grid grid-cols-[80px_60px_80px_1fr_75px] border-b border-border/70 bg-secondary/30 px-3 py-2 text-[11px] font-medium text-muted-foreground">
                   <div>INSTRUMENT</div>
                   <div>TIME</div>
                   <div>DIRECTION</div>
@@ -522,17 +521,17 @@ export function DayDetailPanel({
 
                 {/* Table Rows or Empty State */}
                 {filteredTrades.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-muted-foreground">
+                  <div className="min-w-[360px] py-8 text-center text-[13px] text-muted-foreground">
                     <p>No trades found for this filter.</p>
                     {onLogTradeClick && (
                       <Button
                         type="button"
                         size="sm"
                         onClick={onLogTradeClick}
-                        className="mt-3 h-7 gap-1 bg-violet-600 px-3 text-[11px] text-white hover:bg-violet-500"
+                        className="mt-3 h-9 gap-1 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90"
                       >
                         <Plus size={12} />
-                        Log Trade
+                        Log a trade
                       </Button>
                     )}
                   </div>
@@ -553,10 +552,20 @@ export function DayDetailPanel({
                       return (
                         <div key={t.id}>
                           <div
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={isExpanded}
+                            aria-label={`${isExpanded ? "Collapse" : "Expand"} ${t.symbol} trade details`}
                             onClick={() =>
                               setExpandedTradeId(isExpanded ? null : t.id)
                             }
-                            className="grid cursor-pointer grid-cols-[80px_60px_80px_1fr_75px] items-center px-3 py-2.5 text-xs transition hover:bg-secondary/40"
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                setExpandedTradeId(isExpanded ? null : t.id);
+                              }
+                            }}
+                            className="grid cursor-pointer grid-cols-[80px_60px_80px_1fr_75px] items-center px-3 py-2.5 text-[13px] transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none"
                           >
                             {/* Instrument */}
                             <div className="font-bold text-foreground">
@@ -658,7 +667,7 @@ export function DayDetailPanel({
                                           Reviewed {t.executionGrade ? `(${t.executionGrade})` : ""}
                                         </span>
                                       ) : t.reviewStatus === "flagged" ? (
-                                        <span className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-300">
+                                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
                                           Flagged
                                         </span>
                                       ) : (
@@ -697,7 +706,7 @@ export function DayDetailPanel({
 
                                   <a
                                     href="/trade-review"
-                                    className="text-[11px] font-medium text-violet-400 hover:text-violet-300 hover:underline shrink-0"
+                                    className="text-xs font-medium text-primary hover:underline shrink-0"
                                   >
                                     {t.reviewStatus === "reviewed" ? "Review Studio →" : "Audit Trade →"}
                                   </a>

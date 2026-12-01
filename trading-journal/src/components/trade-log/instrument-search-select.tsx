@@ -194,24 +194,25 @@ export function InstrumentSearchSelect({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex h-9 w-full min-w-0 rounded-lg border border-border/80 bg-background/50 pl-8 pr-16 text-xs uppercase font-medium text-foreground shadow-xs transition-colors",
+            "flex h-9 w-full min-w-0 rounded-md border border-input bg-background pl-8 pr-16 text-[13px] uppercase font-medium text-foreground transition-colors",
             "placeholder:text-muted-foreground/50 placeholder:normal-case placeholder:font-normal",
             "hover:border-border",
-            "focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20",
-            isOpen && "border-violet-500/60 ring-2 ring-violet-500/20"
+            "focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30",
+            isOpen && "border-ring ring-2 ring-ring/30"
           )}
         />
 
         <div className="absolute right-2.5 flex items-center gap-1">
           {loading && (
-            <Loader2 size={13} className="animate-spin text-violet-400" />
+            <Loader2 size={14} className="animate-spin text-primary" />
           )}
 
           {query && (
             <button
               type="button"
               onClick={handleClear}
-              className="rounded p-0.5 text-muted-foreground/60 transition hover:bg-white/10 hover:text-foreground"
+              aria-label="Clear instrument"
+              className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Clear instrument"
             >
               <X size={13} />
@@ -227,7 +228,7 @@ export function InstrumentSearchSelect({
             {selectedMeta.name}
           </span>
           {selectedMeta.exchange && (
-            <span className="shrink-0 text-[10px] text-muted-foreground/60">
+            <span className="shrink-0 text-[11px] text-muted-foreground/70">
               · {selectedMeta.exchange}
             </span>
           )}
@@ -236,23 +237,25 @@ export function InstrumentSearchSelect({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute left-0 top-full z-50 mt-1.5 w-full min-w-[300px] max-w-[420px] rounded-xl border border-border/90 bg-card/95 p-1.5 shadow-2xl backdrop-blur-xl animate-in fade-in-0 zoom-in-95">
-          <ul ref={listRef} className="max-h-56 overflow-y-auto py-1 space-y-0.5">
+        <div className="absolute left-0 top-full z-50 mt-1.5 w-full min-w-[300px] max-w-[420px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none">
+          <ul ref={listRef} role="listbox" aria-label="Market symbols" className="max-h-56 overflow-y-auto py-1 space-y-0.5">
             {results.map((item, idx) => {
               const isSelected = idx === selectedIndex;
               const isCurrent = item.symbol.toUpperCase() === value.toUpperCase();
 
               return (
                 <li
+                  role="option"
+                  aria-selected={isSelected}
                   key={`${item.symbol}-${idx}`}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => handleSelect(item)}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs cursor-pointer transition",
+                    "flex min-h-10 items-center gap-3 rounded-md px-2.5 py-2 text-[13px] cursor-pointer transition-colors motion-reduce:transition-none",
                     isSelected
-                      ? "bg-violet-500/15 text-foreground"
-                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
-                    isCurrent && !isSelected && "bg-white/5"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isCurrent && !isSelected && "bg-muted/60"
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium text-foreground">
@@ -261,7 +264,7 @@ export function InstrumentSearchSelect({
 
                   <div className="flex shrink-0 items-center gap-1.5">
                     {item.exchange && (
-                      <span className="text-[10px] text-muted-foreground/70">
+                    <span className="text-xs text-muted-foreground/70">
                         {item.exchange}
                       </span>
                     )}
@@ -274,7 +277,7 @@ export function InstrumentSearchSelect({
             })}
 
             {results.length === 0 && !loading && (
-              <div className="px-3 py-4 text-center text-xs text-muted-foreground">
+              <div className="px-3 py-4 text-center text-[13px] text-muted-foreground">
                 No market symbols found for &quot;{query}&quot;
               </div>
             )}
@@ -282,22 +285,24 @@ export function InstrumentSearchSelect({
             {/* Custom symbol entry option */}
             {trimmedQuery && !hasExactMatch && (
               <li
+                role="option"
+                aria-selected={selectedIndex === results.length}
                 onMouseEnter={() => setSelectedIndex(results.length)}
                 onClick={handleSelectCustom}
                 className={cn(
-                  "border-t border-border/40 mt-1 pt-1.5 flex items-center justify-between rounded-lg px-2.5 py-2 text-xs cursor-pointer transition",
+                  "border-t border-border mt-1 pt-1.5 flex min-h-10 items-center justify-between rounded-md px-2.5 py-2 text-[13px] cursor-pointer transition-colors motion-reduce:transition-none",
                   selectedIndex === results.length
-                    ? "bg-violet-500/15 text-violet-300"
-                    : "text-muted-foreground hover:bg-white/5"
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px]">Use custom ticker:</span>
-                  <span className="font-bold text-foreground bg-white/10 px-1.5 py-0.5 rounded text-xs">
+                  <span className="text-xs">Use custom ticker:</span>
+                  <span className="font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded text-[13px]">
                     {trimmedQuery}
                   </span>
                 </div>
-                <span className="text-[10px] text-muted-foreground/60">
+                <span className="text-[11px] text-muted-foreground/70">
                   Custom
                 </span>
               </li>

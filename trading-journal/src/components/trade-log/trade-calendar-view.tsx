@@ -143,23 +143,23 @@ export function TradeCalendarView({
       {/* Month Navigation & Performance Quick Stats */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl border border-border/80 bg-card p-1 shadow-xs">
+          <div className="flex h-9 items-center rounded-md border border-border bg-background p-0.5">
             <button
               type="button"
               onClick={onPrevMonth}
               aria-label="Previous month"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="min-w-[140px] text-center text-sm font-bold text-foreground">
+            <span className="min-w-[140px] text-center text-[13px] font-semibold text-foreground">
               {monthSummary.monthName} {monthSummary.year}
             </span>
             <button
               type="button"
               onClick={onNextMonth}
               aria-label="Next month"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRight size={16} />
             </button>
@@ -168,14 +168,14 @@ export function TradeCalendarView({
             variant="outline"
             size="sm"
             onClick={onToday}
-            className="h-9 px-3 text-xs font-medium"
+            className="h-9 rounded-md px-3 text-[13px] font-medium"
           >
             Today
           </Button>
         </div>
 
         {/* Month Summary Bar */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <div
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-bold ${
               monthSummary.totalPnl >= 0
@@ -189,7 +189,7 @@ export function TradeCalendarView({
               <TrendingDown size={13} className="shrink-0" />
             )}
             <span>
-              Month Net: {monthSummary.totalPnl >= 0 ? "+" : ""}
+              Month net: {monthSummary.totalPnl >= 0 ? "+" : ""}
               ${monthSummary.totalPnl.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -198,7 +198,7 @@ export function TradeCalendarView({
           </div>
 
           <div className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-muted-foreground">
-            Win Rate:{" "}
+            Win rate:{" "}
             <span className="font-semibold text-foreground">
               {monthSummary.winRate}%
             </span>
@@ -212,7 +212,7 @@ export function TradeCalendarView({
           </div>
 
           <div className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-muted-foreground">
-            Profit Factor:{" "}
+            Profit factor:{" "}
             <span className="font-semibold text-foreground">
               {monthSummary.profitFactor > 0 ? monthSummary.profitFactor.toFixed(2) : "—"}
             </span>
@@ -222,20 +222,36 @@ export function TradeCalendarView({
           {routineImpact && routineImpact.routineDaysTrades > 0 && (
             <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-400">
               <Flame size={13} className="shrink-0" />
-              <span>Routine Days WR:</span>
+              <span>Routine day win rate:</span>
               <span className="font-bold">{routineImpact.routineWinRate}%</span>
               {routineImpact.skippedWinRate !== null && (
-                <span className="text-[10px] text-muted-foreground/80 font-normal">
+                <span className="text-[11px] text-muted-foreground font-normal">
                   (vs {routineImpact.skippedWinRate}% skipped)
                 </span>
               )}
             </div>
           )}
         </div>
-      </div>      {/* Main Layout: Calendar Grid + Inline Side Detail Panel */}
+      </div>
+
+      {monthSummary.totalTrades === 0 && (
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <CalendarIcon size={17} className="shrink-0 text-muted-foreground" />
+          <div>
+            <p className="text-[13px] font-medium text-foreground">
+              No trades in {monthSummary.monthName} {monthSummary.year}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Trades you log this month will appear in the calendar.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Main Layout: Calendar Grid + Inline Side Detail Panel */}
       <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-stretch">
         {/* Calendar Grid Container (pushes width dynamically) */}
-        <div className="w-full flex-1 min-w-0 overflow-x-auto rounded-2xl border border-border/80 bg-card/40 p-3 shadow-sm transition-all duration-300">
+        <div className="w-full flex-1 min-w-0 overflow-x-auto rounded-xl border border-border bg-card p-3 transition-colors duration-200 motion-reduce:transition-none">
           <div className="min-w-[720px] space-y-2 xl:min-w-[780px]">
             {/* Calendar Header Row: 7 Days + 1 Dedicated Week Column */}
             <div className="grid grid-cols-[repeat(7,1fr)_140px] gap-2 text-xs font-semibold text-muted-foreground">
@@ -248,7 +264,7 @@ export function TradeCalendarView({
                 </div>
               ))}
               <div className="rounded-lg bg-secondary/60 py-2 text-center font-bold text-foreground uppercase tracking-wider">
-                Week Total
+                Week total
               </div>
             </div>
 
@@ -271,24 +287,27 @@ export function TradeCalendarView({
                       const isSelected = dayModalOpen && selectedDay?.date === day.date;
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={day.date}
+                          aria-current={day.isToday ? "date" : undefined}
+                          aria-label={`${day.date}${hasTrades ? `, ${day.tradeCount} trades, net ${day.totalPnl}` : ", no trades"}`}
                           onClick={() => handleDayClick(day)}
-                          className={`group relative flex min-h-[110px] cursor-pointer flex-col justify-between rounded-xl border p-2.5 transition-all sm:min-h-[120px] ${
+                          className={`group relative flex w-full min-h-[110px] cursor-pointer flex-col justify-between rounded-lg border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[120px] motion-reduce:transition-none ${
                             !day.isCurrentMonth
                               ? "border-border/30 bg-secondary/10 opacity-30 hover:border-border/50 hover:opacity-60"
                               : hasTrades
                               ? isProfitable
-                                ? "border-emerald-500/30 bg-emerald-500/[0.08] dark:bg-emerald-950/20 hover:border-emerald-500/50 hover:bg-emerald-500/[0.14] hover:shadow-md hover:shadow-emerald-950/20"
+                                ? "border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-950/20 hover:border-emerald-500/50 hover:bg-emerald-500/[0.1]"
                                 : isLosing
-                                ? "border-rose-500/30 bg-rose-500/[0.08] dark:bg-rose-950/20 hover:border-rose-500/50 hover:bg-rose-500/[0.14] hover:shadow-md hover:shadow-rose-950/20"
+                                ? "border-rose-500/30 bg-rose-500/[0.06] dark:bg-rose-950/20 hover:border-rose-500/50 hover:bg-rose-500/[0.1]"
                                 : "border-border/70 bg-card hover:border-border hover:bg-secondary/40"
                               : "border-border/60 bg-card/60 hover:border-border hover:bg-secondary/30"
                           } ${
                             isSelected
-                              ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-background border-violet-500/80 shadow-md"
+                              ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary"
                               : day.isToday
-                              ? "ring-2 ring-blue-500/60 ring-offset-1 ring-offset-background"
+                              ? "ring-2 ring-primary/60 ring-offset-1 ring-offset-background"
                               : ""
                           }`}
                         >
@@ -297,9 +316,9 @@ export function TradeCalendarView({
                             <span
                               className={`flex size-6 items-center justify-center rounded-md text-xs font-semibold ${
                                 isSelected
-                                  ? "bg-violet-600 font-bold text-white shadow-xs"
+                                  ? "bg-primary font-semibold text-primary-foreground"
                                   : day.isToday
-                                  ? "bg-blue-600 font-bold text-white shadow-xs"
+                                  ? "bg-primary font-semibold text-primary-foreground"
                                   : hasTrades
                                   ? "text-foreground"
                                   : "text-muted-foreground/70"
@@ -327,7 +346,7 @@ export function TradeCalendarView({
 
                               {hasTrades && (
                                 <span
-                                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${
                                     isProfitable
                                       ? "bg-emerald-500/20 text-emerald-400"
                                       : isLosing
@@ -348,9 +367,9 @@ export function TradeCalendarView({
                                 <div
                                   className={`text-sm font-bold tracking-tight sm:text-base ${
                                     isProfitable
-                                      ? "text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.15)]"
+                                      ? "text-emerald-400"
                                       : isLosing
-                                      ? "text-rose-400 drop-shadow-[0_0_8px_rgba(244,63,94,0.15)]"
+                                      ? "text-rose-400"
                                       : "text-foreground/80"
                                   }`}
                                 >
@@ -361,7 +380,7 @@ export function TradeCalendarView({
                                   })}
                                 </div>
 
-                                <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                                   <span>
                                     {day.wins}W · {day.losses}L
                                   </span>
@@ -372,7 +391,7 @@ export function TradeCalendarView({
                               </div>
                             ) : (
                               day.isCurrentMonth && (
-                                <div className="text-[11px] text-muted-foreground/30 group-hover:text-muted-foreground/60">
+                                    <div className="text-[11px] text-muted-foreground/40 group-hover:text-muted-foreground/70">
                                   —
                                 </div>
                               )
@@ -387,13 +406,13 @@ export function TradeCalendarView({
                                 .map((sym) => (
                                   <span
                                     key={sym}
-                                    className="rounded border border-border/60 bg-background/60 px-1 py-0.5 text-[9px] font-semibold text-foreground/80"
+                                    className="rounded border border-border/60 bg-background/60 px-1 py-0.5 text-[10px] font-semibold text-foreground/80"
                                   >
                                     {sym}
                                   </span>
                                 ))}
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
 
@@ -433,9 +452,9 @@ export function TradeCalendarView({
                           <div
                             className={`text-base font-extrabold tracking-tight sm:text-lg ${
                               weekProfitable
-                                ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.2)]"
+                                ? "text-emerald-400"
                                 : weekLosing
-                                ? "text-rose-400 drop-shadow-[0_0_10px_rgba(244,63,94,0.2)]"
+                                ? "text-rose-400"
                                 : "text-muted-foreground"
                             }`}
                           >
