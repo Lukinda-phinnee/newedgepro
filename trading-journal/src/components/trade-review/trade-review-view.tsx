@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+
 import {
   Award,
   Bookmark,
@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+
 import { useActiveAccount } from "@/components/active-account-context";
 import { TradeReviewStats } from "@/components/trade-review/trade-review-stats";
 import { TradeReviewCard } from "@/components/trade-review/trade-review-card";
@@ -221,15 +221,15 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
   ];
 
   return (
-    <div className="w-full space-y-6">
+    <div className="apple-ui w-full space-y-6">
       {!modalOpen && <>
       {/* Header Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Trade Review
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[13px] text-muted-foreground">
             Audit trade execution, track rule adherence, and eliminate behavioral leaks.
           </p>
         </div>
@@ -237,57 +237,45 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
         {/* View Switcher & Start Review Action */}
         <div className="flex items-center gap-2.5">
           {/* iOS-Style Segmented View Toggle */}
-          <div className="relative flex rounded-xl border border-border/80 bg-secondary/50 p-1 shadow-xs">
+          <div role="group" aria-label="Trade display" className="flex rounded-lg border border-border bg-secondary/50 p-0.5">
             <button
               type="button"
+              aria-pressed={viewMode === "cards"}
               onClick={() => setViewMode("cards")}
               className={cn(
-                "relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                "flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 viewMode === "cards"
-                  ? "text-primary-foreground font-semibold"
+                  ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <LayoutGrid size={14} className={viewMode === "cards" ? "text-primary-foreground" : "text-muted-foreground"} />
+              <LayoutGrid size={14} className={viewMode === "cards" ? "text-primary" : "text-muted-foreground"} />
               <span>Cards</span>
-              {viewMode === "cards" && (
-                <motion.div
-                  layoutId="viewModeIndicator"
-                  className="absolute inset-0 z-[-1] rounded-lg bg-primary shadow-xs border border-primary"
-                  transition={{ type: "spring", damping: 25, stiffness: 350 }}
-                />
-              )}
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === "table"}
               onClick={() => setViewMode("table")}
               className={cn(
-                "relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                "flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 viewMode === "table"
-                  ? "text-primary-foreground font-semibold"
+                  ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <TableIcon size={14} className={viewMode === "table" ? "text-primary-foreground" : "text-muted-foreground"} />
+              <TableIcon size={14} className={viewMode === "table" ? "text-primary" : "text-muted-foreground"} />
               <span>Table</span>
-              {viewMode === "table" && (
-                <motion.div
-                  layoutId="viewModeIndicator"
-                  className="absolute inset-0 z-[-1] rounded-lg bg-primary shadow-xs border border-primary"
-                  transition={{ type: "spring", damping: 25, stiffness: 350 }}
-                />
-              )}
             </button>
           </div>
 
           {counts.unreviewed > 0 && (
             <Button
               onClick={handleStartReviewQueue}
-              className="h-9 gap-1.5 px-4 text-xs font-semibold shadow-xs active:scale-[0.98] transition-transform"
+              className="h-9 gap-1.5 px-3.5 text-[13px] font-semibold shadow-none transition-colors"
             >
               <Play size={13} fill="currentColor" />
               <span>Review Next</span>
-              <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[10px] font-bold tabular-nums">
+              <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[12px] font-semibold tabular-nums">
                 {counts.unreviewed}
               </span>
             </Button>
@@ -301,7 +289,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
       {/* Tab Switcher: Unreviewed / Reviewed / Flagged / All */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         {/* iOS-Style Sliding Segmented Control */}
-        <div className="relative flex flex-wrap rounded-xl border border-border/80 bg-secondary/40 p-1 shadow-xs">
+        <div role="group" aria-label="Filter trades by review status" className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -309,41 +297,35 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "relative z-10 flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+                  "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "text-primary-foreground font-semibold"
+                    ? "bg-primary/10 text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon size={13} className={isActive ? "text-primary-foreground" : "text-muted-foreground"} />
+                <Icon size={13} className={isActive ? "text-primary" : "text-muted-foreground"} />
                 <span>{tab.label}</span>
                 <span
                   className={cn(
-                    "rounded-md px-1.5 py-0.2 text-[10px] font-medium tabular-nums transition-colors",
+                    "rounded-md px-1.5 py-0.2 text-[12px] font-medium tabular-nums transition-colors",
                     isActive
-                      ? "bg-primary-foreground/20 text-primary-foreground font-semibold"
+                      ? "bg-primary/10 text-primary font-semibold"
                       : "bg-secondary/60 text-muted-foreground"
                   )}
                 >
                   {tab.count}
                 </span>
 
-                {isActive && (
-                  <motion.div
-                    layoutId="queueTabIndicator"
-                    className="absolute inset-0 z-[-1] rounded-lg bg-primary shadow-xs border border-primary"
-                    transition={{ type: "spring", damping: 25, stiffness: 350 }}
-                  />
-                )}
               </button>
             );
           })}
         </div>
 
         {/* Counter indicator */}
-        <div className="text-xs text-muted-foreground">
+        <div className="text-[13px] text-muted-foreground">
           Showing <span className="font-semibold text-foreground tabular-nums">{filteredTrades.length}</span> of{" "}
           <span className="font-semibold text-foreground tabular-nums">{trades.length}</span> trades
         </div>
@@ -362,7 +344,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter symbol, leak, setup, rule..."
-              className="h-9 pl-9 text-xs rounded-xl border-border/80 bg-background/80"
+              className="h-9 rounded-md border-border bg-background pl-9 text-[13px]"
             />
           </div>
 
@@ -370,7 +352,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
           <select
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
-            className="flex h-9 rounded-xl border border-border/80 bg-background/80 px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="flex h-9 rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="all">All Grades</option>
             <option value="A+">Grade A+</option>
@@ -385,7 +367,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
           <select
             value={ruleFilter}
             onChange={(e) => setRuleFilter(e.target.value)}
-            className="flex h-9 rounded-xl border border-border/80 bg-background/80 px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="flex h-9 rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="all">All Rule Statuses</option>
             <option value="yes">Followed Plan (100%)</option>
@@ -397,7 +379,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
           <select
             value={outcomeFilter}
             onChange={(e) => setOutcomeFilter(e.target.value as "all" | "win" | "loss")}
-            className="flex h-9 rounded-xl border border-border/80 bg-background/80 px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="flex h-9 rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="all">All Outcomes</option>
             <option value="win">Winning Trades</option>
@@ -408,7 +390,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="flex h-9 rounded-xl border border-border/80 bg-background/80 px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="flex h-9 rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <option value="date-desc">Newest First</option>
             <option value="date-asc">Oldest First</option>
@@ -427,8 +409,8 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
           currency={activeAccount?.currency || "USD"}
         />
       ) : filteredTrades.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/40 py-16 text-center backdrop-blur-xs">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+        <div role="status" className="flex flex-col items-center justify-center rounded-xl border border-border bg-card py-16 text-center">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
             <CheckCircle2 size={22} />
           </div>
           <h3 className="mt-4 text-base font-semibold text-foreground">
@@ -436,7 +418,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
               ? "No trades awaiting review"
               : "No trades match current filters"}
           </h3>
-          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
             {activeTab === "unreviewed"
               ? "All trades in your journal have been audited and scored. Solid discipline."
               : "Try adjusting your search criteria or queue filters to see trades."}
@@ -452,7 +434,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
                 setRuleFilter("all");
                 setOutcomeFilter("all");
               }}
-              className="mt-4 text-xs rounded-xl"
+              className="mt-4 h-9 rounded-md px-3 text-[13px]"
             >
               View All Trades
             </Button>

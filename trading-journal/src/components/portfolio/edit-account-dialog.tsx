@@ -118,30 +118,31 @@ export function EditAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto p-0 sm:max-w-xl">
-        <div className="relative border-b border-border/80 bg-gradient-to-b from-card to-card/60 p-5 sm:p-6">
+      <DialogContent className="apple-ui max-h-[90vh] max-w-xl overflow-y-auto p-0 sm:max-w-xl">
+        <div className="relative border-b border-border/80 bg-muted/30 p-5 sm:p-6">
           <button
             type="button"
+            aria-label="Close dialog"
             onClick={() => onOpenChange(false)}
-            className="absolute top-5 right-5 rounded-lg p-1.5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground"
+            className="absolute top-5 right-5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={18} />
           </button>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[12px] font-medium text-primary">
             <Sliders size={12} />
             <span>Account Settings</span>
           </div>
-          <DialogTitle className="mt-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <DialogTitle className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Edit Account & Guardrails
           </DialogTitle>
-          <DialogDescription className="mt-1 text-xs text-muted-foreground">
+          <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
             Adjust limits, status, and details for {account.name}.
           </DialogDescription>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
           {error && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-[13px] text-destructive">
               {error}
             </div>
           )}
@@ -149,7 +150,7 @@ export function EditAccountDialog({
           {/* Account Details */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="edit-account-name" className="text-xs">
+              <Label htmlFor="edit-account-name" className="text-[13px]">
                 Account Name
               </Label>
               <Input
@@ -157,12 +158,12 @@ export function EditAccountDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-9 text-xs"
+                className="h-9 text-[13px]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="edit-broker-name" className="text-xs">
+              <Label htmlFor="edit-broker-name" className="text-[13px]">
                 Broker / Firm Name
               </Label>
               <Input
@@ -170,14 +171,14 @@ export function EditAccountDialog({
                 value={brokerName}
                 onChange={(e) => setBrokerName(e.target.value)}
                 placeholder="e.g. Apex, IBKR"
-                className="h-9 text-xs"
+                className="h-9 text-[13px]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="edit-current-balance" className="text-xs">
+              <Label htmlFor="edit-current-balance" className="text-[13px]">
                 Current Equity / Balance ({account.currency})
               </Label>
               <Input
@@ -187,19 +188,19 @@ export function EditAccountDialog({
                 value={currentBalance}
                 onChange={(e) => setCurrentBalance(e.target.value)}
                 required
-                className="h-9 text-xs font-semibold"
+                className="h-9 text-[13px] font-semibold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="edit-account-status" className="text-xs">
+              <Label htmlFor="edit-account-status" className="text-[13px]">
                 Account Status
               </Label>
               <select
                 id="edit-account-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as AccountStatus)}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="active">Active</option>
                 <option value="paused">Paused</option>
@@ -213,15 +214,15 @@ export function EditAccountDialog({
           {/* Guardrails */}
           <div className="space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
             <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="text-violet-400" />
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <ShieldCheck size={16} className="text-primary" />
+              <h4 className="text-[13px] font-semibold text-foreground">
                 Guardrail Rules
               </h4>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="edit-max-daily-loss" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="edit-max-daily-loss" className="text-[12px] text-muted-foreground">
                   Max Daily Loss (%)
                 </Label>
                 <Input
@@ -232,12 +233,12 @@ export function EditAccountDialog({
                   max="100"
                   value={maxDailyLossPercent}
                   onChange={(e) => setMaxDailyLossPercent(e.target.value)}
-                  className="h-8 text-xs font-medium"
+                  className="h-9 text-[13px] font-medium"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-max-drawdown" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="edit-max-drawdown" className="text-[12px] text-muted-foreground">
                   Max Drawdown (%)
                 </Label>
                 <Input
@@ -248,12 +249,12 @@ export function EditAccountDialog({
                   max="100"
                   value={maxDrawdownPercent}
                   onChange={(e) => setMaxDrawdownPercent(e.target.value)}
-                  className="h-8 text-xs font-medium"
+                  className="h-9 text-[13px] font-medium"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-profit-target" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="edit-profit-target" className="text-[12px] text-muted-foreground">
                   Profit Target (%)
                 </Label>
                 <Input
@@ -264,12 +265,12 @@ export function EditAccountDialog({
                   max="1000"
                   value={profitTargetPercent}
                   onChange={(e) => setProfitTargetPercent(e.target.value)}
-                  className="h-8 text-xs font-medium"
+                  className="h-9 text-[13px] font-medium"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-risk-trade" className="text-[11px] text-muted-foreground">
+                <Label htmlFor="edit-risk-trade" className="text-[12px] text-muted-foreground">
                   Risk Per Trade (%)
                 </Label>
                 <Input
@@ -280,13 +281,13 @@ export function EditAccountDialog({
                   max="100"
                   value={riskPerTradePercent}
                   onChange={(e) => setRiskPerTradePercent(e.target.value)}
-                  className="h-8 text-xs font-medium"
+                  className="h-9 text-[13px] font-medium"
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <Label htmlFor="edit-max-trades" className="text-xs text-foreground/80">
+              <Label htmlFor="edit-max-trades" className="text-[13px] text-foreground/80">
                 Max Trades Per Day
               </Label>
               <Input
@@ -296,7 +297,7 @@ export function EditAccountDialog({
                 max="100"
                 value={maxTradesPerDay}
                 onChange={(e) => setMaxTradesPerDay(e.target.value)}
-                className="h-8 w-20 text-center text-xs font-semibold"
+                className="h-8 w-20 text-center text-[13px] font-semibold"
               />
             </div>
           </div>
@@ -307,14 +308,14 @@ export function EditAccountDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="h-9 px-4 text-xs"
+              className="h-9 px-4 text-[13px]"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="h-9 gap-1.5 bg-violet-600 px-5 text-xs font-medium text-white shadow-sm hover:bg-violet-500"
+              className="h-9 gap-1.5 bg-primary px-5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90"
             >
               {loading ? (
                 <>

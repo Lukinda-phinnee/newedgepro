@@ -45,7 +45,7 @@ const PRESETS: TestPreset[] = [
   {
     name: "Valid Playbook Trade",
     badge: "Pass Intent",
-    badgeColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    badgeColor: "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
     intent: {
       symbol: "EURUSD",
       side: "long",
@@ -62,7 +62,7 @@ const PRESETS: TestPreset[] = [
   {
     name: "Excessive Risk (> 2%)",
     badge: "Risk Breach",
-    badgeColor: "text-rose-400 bg-rose-500/10 border-rose-500/20",
+    badgeColor: "text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
     intent: {
       symbol: "EURUSD",
       side: "long",
@@ -79,7 +79,7 @@ const PRESETS: TestPreset[] = [
   {
     name: "Prohibited Symbol (DOGE)",
     badge: "Eligibility",
-    badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+    badgeColor: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
     intent: {
       symbol: "DOGEUSD",
       side: "long",
@@ -96,7 +96,7 @@ const PRESETS: TestPreset[] = [
   {
     name: "Missing Stop Loss",
     badge: "Checklist Breach",
-    badgeColor: "text-rose-400 bg-rose-500/10 border-rose-500/20",
+    badgeColor: "text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
     intent: {
       symbol: "GBPUSD",
       side: "short",
@@ -113,7 +113,7 @@ const PRESETS: TestPreset[] = [
   {
     name: "Sub-par Risk:Reward (< 1.5)",
     badge: "R:R Rejection",
-    badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+    badgeColor: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
     intent: {
       symbol: "NQ",
       side: "long",
@@ -208,7 +208,7 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
     <div className="space-y-6">
       {/* Preset Buttons */}
       <div className="space-y-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-[13px] font-semibold  text-muted-foreground">
           Quick Test Presets
         </span>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
@@ -217,13 +217,13 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
               key={p.name}
               type="button"
               onClick={() => handleApplyPreset(p)}
-              className="flex flex-col text-left p-3 rounded-xl border border-border/70 bg-card/60 hover:bg-card hover:border-violet-500/40 transition shadow-sm press-scale-sm"
+              className="flex flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-ring/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={cn("text-[10px] font-semibold px-1.5 py-0.5 rounded border self-start", p.badgeColor)}>
+              <span className={cn("text-[12px] font-semibold px-1.5 py-0.5 rounded border self-start", p.badgeColor)}>
                 {p.badge}
               </span>
-              <span className="text-xs font-bold text-foreground mt-2">{p.name}</span>
-              <span className="text-[11px] text-muted-foreground font-mono mt-0.5">
+              <span className="text-[13px] font-semibold text-foreground mt-2">{p.name}</span>
+              <span className="text-[12px] text-muted-foreground font-mono mt-0.5">
                 {p.intent.symbol} • {p.intent.side.toUpperCase()}
               </span>
             </button>
@@ -234,51 +234,53 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
       {/* Main Grid: Parameters on Left, Live Simulation Verdict on Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Trade Parameters (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-border/80 bg-card/60 p-5 shadow-sm space-y-4">
+        <div className="apple-ui lg:col-span-5 space-y-4 rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between pb-3 border-b border-border/60">
             <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-violet-600/15 text-violet-400">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                 <Play size={14} />
               </span>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              <h3 className="text-[13px] font-semibold  text-foreground">
                 Hypothetical Order Intent
               </h3>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground">
+            <span className="text-[12px] font-mono text-muted-foreground">
               Pre-trade Gate
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-medium text-foreground">Symbol / Ticker</Label>
+              <Label className="text-[13px] font-medium text-foreground">Symbol / Ticker</Label>
               <Input
                 value={intent.symbol}
                 onChange={(e) => setIntent({ ...intent, symbol: e.target.value.toUpperCase() })}
                 placeholder="EURUSD"
-                className="mt-1 h-9 text-xs bg-background/50 border-border/70 uppercase font-mono"
+                className="mt-1 h-9 text-[13px] bg-background/50 border-border/70 uppercase font-mono"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Order Direction</Label>
+              <Label className="text-[13px] font-medium text-foreground">Order Direction</Label>
               <div className="mt-1 grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border/70 bg-background/50">
                 <button
                   type="button"
+                  aria-pressed={intent.side === "long"}
                   onClick={() => setIntent({ ...intent, side: "long" })}
                   className={cn(
-                    "py-1 text-xs font-semibold rounded transition press-scale-sm",
-                    intent.side === "long" ? "bg-emerald-600 text-white" : "text-muted-foreground hover:text-foreground",
+                    "h-8 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    intent.side === "long" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   LONG
                 </button>
                 <button
                   type="button"
+                  aria-pressed={intent.side === "short"}
                   onClick={() => setIntent({ ...intent, side: "short" })}
                   className={cn(
-                    "py-1 text-xs font-semibold rounded transition press-scale-sm",
-                    intent.side === "short" ? "bg-rose-600 text-white" : "text-muted-foreground hover:text-foreground",
+                    "h-8 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    intent.side === "short" ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   SHORT
@@ -287,18 +289,18 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Entry Price</Label>
+              <Label className="text-[13px] font-medium text-foreground">Entry Price</Label>
               <Input
                 type="number"
                 step="any"
                 value={intent.entryPrice || ""}
                 onChange={(e) => setIntent({ ...intent, entryPrice: Number(e.target.value) })}
-                className="mt-1 h-9 text-xs bg-background/50 border-border/70 font-mono"
+                className="mt-1 h-9 text-[13px] bg-background/50 border-border/70 font-mono"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Position Size (Lots)</Label>
+              <Label className="text-[13px] font-medium text-foreground">Position Size (Lots)</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -310,12 +312,12 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                     lotSize: Number(e.target.value),
                   })
                 }
-                className="mt-1 h-9 text-xs bg-background/50 border-border/70 font-mono"
+                className="mt-1 h-9 text-[13px] bg-background/50 border-border/70 font-mono"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Stop Loss</Label>
+              <Label className="text-[13px] font-medium text-foreground">Stop Loss</Label>
               <Input
                 type="number"
                 step="any"
@@ -327,12 +329,12 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                   })
                 }
                 placeholder="Optional"
-                className="mt-1 h-9 text-xs bg-background/50 border-border/70 font-mono"
+                className="mt-1 h-9 text-[13px] bg-background/50 border-border/70 font-mono"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Take Profit</Label>
+              <Label className="text-[13px] font-medium text-foreground">Take Profit</Label>
               <Input
                 type="number"
                 step="any"
@@ -344,48 +346,48 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                   })
                 }
                 placeholder="Optional"
-                className="mt-1 h-9 text-xs bg-background/50 border-border/70 font-mono"
+                className="mt-1 h-9 text-[13px] bg-background/50 border-border/70 font-mono"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Market Session</Label>
+              <Label className="text-[13px] font-medium text-foreground">Market Session</Label>
               <select
                 value={intent.marketSession || "London"}
                 onChange={(e) => setIntent({ ...intent, marketSession: e.target.value })}
-                className="mt-1 w-full h-9 rounded-lg border border-border/70 bg-background/50 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="mt-1 w-full h-9 rounded-lg border border-border/70 bg-background/50 px-2.5 text-[13px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="London" className="bg-neutral-900 text-white">London</option>
-                <option value="New York" className="bg-neutral-900 text-white">New York</option>
-                <option value="Asian" className="bg-neutral-900 text-white">Asian</option>
+                <option value="London" className="bg-popover text-popover-foreground">London</option>
+                <option value="New York" className="bg-popover text-popover-foreground">New York</option>
+                <option value="Asian" className="bg-popover text-popover-foreground">Asian</option>
               </select>
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-foreground">Day of Week</Label>
+              <Label className="text-[13px] font-medium text-foreground">Day of Week</Label>
               <select
                 value={intent.dayOfWeek || "Tuesday"}
                 onChange={(e) => setIntent({ ...intent, dayOfWeek: e.target.value })}
-                className="mt-1 w-full h-9 rounded-lg border border-border/70 bg-background/50 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="mt-1 w-full h-9 rounded-lg border border-border/70 bg-background/50 px-2.5 text-[13px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => (
-                  <option key={d} value={d} className="bg-neutral-900 text-white">{d}</option>
+                  <option key={d} value={d} className="bg-popover text-popover-foreground">{d}</option>
                 ))}
               </select>
             </div>
           </div>
 
           {/* Quick Metrics preview */}
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 text-xs">
-            <div className="rounded-xl border border-border/60 bg-black/25 p-2.5">
-              <span className="text-[11px] text-muted-foreground block">Projected R:R</span>
-              <span className={cn("text-base font-bold font-mono mt-0.5 block", calculations.rr >= 1.5 ? "text-emerald-400" : "text-amber-400")}>
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 text-[13px]">
+            <div className="rounded-lg border border-border bg-muted/30 p-2.5">
+              <span className="text-[12px] text-muted-foreground block">Projected R:R</span>
+              <span className={cn("text-base font-semibold font-mono mt-0.5 block", calculations.rr >= 1.5 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
                 {calculations.rr > 0 ? `1 : ${calculations.rr}` : "N/A (No TP/SL)"}
               </span>
             </div>
-            <div className="rounded-xl border border-border/60 bg-black/25 p-2.5">
-              <span className="text-[11px] text-muted-foreground block">Stop Distance</span>
-              <span className="text-base font-bold font-mono text-foreground mt-0.5 block">
+            <div className="rounded-xl border border-border bg-muted/30 p-2.5">
+              <span className="text-[12px] text-muted-foreground block">Stop Distance</span>
+              <span className="text-base font-semibold font-mono text-foreground mt-0.5 block">
                 {calculations.slDist > 0 ? calculations.slDist.toFixed(4) : "None"}
               </span>
             </div>
@@ -395,7 +397,7 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
             type="button"
             onClick={handleRunSimulation}
             disabled={isRunning}
-            className="w-full h-10 text-xs font-bold uppercase tracking-wider bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-950/40 press-scale-sm"
+            className="w-full h-10 text-[13px] font-semibold  bg-primary hover:bg-primary/90 text-primary-foreground shadow-none press-scale-sm"
           >
             {isRunning ? "Simulating Constraints..." : "Run Simulation Check"}
           </Button>
@@ -417,23 +419,23 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                 {/* Verdict Banner */}
               <div
                 className={cn(
-                  "relative overflow-hidden rounded-2xl border p-6 text-center shadow-lg transition-all",
+                  "relative overflow-hidden rounded-xl border p-5 text-center transition-colors",
                   result.verdict === "ACCEPT"
-                    ? "border-emerald-500/40 bg-gradient-to-b from-emerald-500/15 via-emerald-500/5 to-card"
+                    ? "border-emerald-500/30 bg-emerald-500/5"
                     : result.verdict === "WARN"
-                      ? "border-amber-500/40 bg-gradient-to-b from-amber-500/15 via-amber-500/5 to-card"
-                      : "border-rose-500/40 bg-gradient-to-b from-rose-500/15 via-rose-500/5 to-card",
+                      ? "border-amber-500/30 bg-amber-500/5"
+                      : "border-destructive/30 bg-destructive/5",
                 )}
               >
                 <div className="flex flex-col items-center justify-center">
                   <span
                     className={cn(
-                      "flex size-14 items-center justify-center rounded-2xl mb-3 shadow-md",
+                      "flex size-12 items-center justify-center rounded-xl mb-3",
                       result.verdict === "ACCEPT"
-                        ? "bg-emerald-500 text-white shadow-emerald-950/40"
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                         : result.verdict === "WARN"
-                          ? "bg-amber-500 text-white shadow-amber-950/40"
-                          : "bg-rose-500 text-white shadow-rose-950/40",
+                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          : "bg-destructive/10 text-destructive",
                     )}
                   >
                     {result.verdict === "ACCEPT" && <ShieldCheck size={32} />}
@@ -441,25 +443,25 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                     {result.verdict === "BLOCK" && <AlertOctagon size={32} />}
                   </span>
 
-                  <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+                  <span className="text-[13px] font-medium text-muted-foreground">
                     Pre-trade Evaluation Verdict
                   </span>
                   <h3
                     className={cn(
-                      "text-3xl sm:text-4xl font-extrabold tracking-tight mt-1",
+                      "text-3xl sm:text-4xl font-semibold tracking-tight mt-1",
                       result.verdict === "ACCEPT"
-                        ? "text-emerald-400"
+                        ? "text-emerald-700 dark:text-emerald-400"
                         : result.verdict === "WARN"
-                          ? "text-amber-400"
-                          : "text-rose-400",
+                          ? "text-amber-700 dark:text-amber-400"
+                          : "text-rose-700 dark:text-rose-400",
                     )}
                   >
-                    {result.verdict === "ACCEPT" && "TRADE ACCEPTED"}
-                    {result.verdict === "WARN" && "WARNING — PROCEED WITH CAUTION"}
-                    {result.verdict === "BLOCK" && "TRADE BLOCKED"}
+                    {result.verdict === "ACCEPT" && "Trade accepted"}
+                    {result.verdict === "WARN" && "Warning: proceed with caution"}
+                    {result.verdict === "BLOCK" && "Trade blocked"}
                   </h3>
 
-                  <p className="mt-2 text-xs text-muted-foreground/90 max-w-md">
+                  <p className="mt-2 text-[13px] text-muted-foreground/90 max-w-md">
                     {result.verdict === "ACCEPT" &&
                       "Order parameters satisfy all active discipline rules, risk limits, and eligibility constraints."}
                     {result.verdict === "WARN" &&
@@ -472,12 +474,12 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
 
               {/* Triggered Rules List */}
               {result.triggeredRules.length > 0 && (
-                <div className="rounded-2xl border border-rose-500/25 bg-card/60 p-5 space-y-3 shadow-sm">
+                <div className="rounded-xl border border-rose-500/25 bg-card/60 p-5 space-y-3 shadow-sm">
                   <div className="flex items-center gap-2">
-                    <span className="flex size-6 items-center justify-center rounded-md bg-rose-500/15 text-rose-400">
+                    <span className="flex size-6 items-center justify-center rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400">
                       <AlertOctagon size={14} />
                     </span>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-rose-400">
+                    <h4 className="text-[13px] font-semibold  text-rose-700 dark:text-rose-400">
                       Triggered Rules & Breaches ({result.triggeredRules.length})
                     </h4>
                   </div>
@@ -486,20 +488,20 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                     {result.triggeredRules.map((trig, idx) => (
                       <div
                         key={idx}
-                        className="rounded-xl border border-border/70 bg-black/25 p-3.5 space-y-1.5"
+                        className="rounded-lg border border-border bg-muted/30 p-3.5 space-y-1.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-foreground">
+                          <span className="text-[13px] font-semibold text-foreground">
                             {trig.ruleName}
                           </span>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                          <span className="text-[12px] font-mono px-2 py-0.5 rounded font-semibold uppercase bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
                             {trig.consequence}
                           </span>
                         </div>
-                        <p className="text-xs text-rose-300/90">{trig.message}</p>
-                        <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground pt-1 border-t border-border/40">
-                          <span>Metric: <strong className="text-violet-300">{trig.metric}</strong></span>
-                          <span>Actual: <strong className="text-rose-400">{String(trig.actualValue ?? "N/A")}</strong></span>
+                        <p className="text-[13px] text-rose-700 dark:text-rose-300/90">{trig.message}</p>
+                        <div className="flex items-center gap-3 text-[12px] font-mono text-muted-foreground pt-1 border-t border-border/40">
+                          <span>Metric: <strong className="text-primary">{trig.metric}</strong></span>
+                          <span>Actual: <strong className="text-rose-700 dark:text-rose-400">{String(trig.actualValue ?? "N/A")}</strong></span>
                           <span>Threshold: <strong className="text-foreground">{JSON.stringify(trig.threshold)}</strong></span>
                         </div>
                       </div>
@@ -510,22 +512,22 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
 
               {/* Passed Rules Checklist */}
               {result.passedRules.length > 0 && (
-                <div className="rounded-2xl border border-border/80 bg-card/60 p-5 space-y-3 shadow-sm">
+                <div className="rounded-xl border border-border/80 bg-card/60 p-5 space-y-3 shadow-sm">
                   <div className="flex items-center gap-2">
-                    <span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
+                    <span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 size={14} />
                     </span>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    <h4 className="text-[13px] font-semibold  text-emerald-700 dark:text-emerald-400">
                       Passed Guardrails ({result.passedRules.length})
                     </h4>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
                     {result.passedRules.map((pr) => (
                       <div
                         key={pr.ruleId}
-                        className="flex items-center gap-2 p-2 rounded-lg bg-black/20 border border-border/50 text-muted-foreground"
+                        className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50 border border-border/50 text-muted-foreground"
                       >
-                        <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                        <CheckCircle2 size={13} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span className="truncate">{pr.ruleName}</span>
                       </div>
                     ))}
@@ -540,20 +542,20 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="rounded-2xl border border-dashed border-border/80 bg-card/30 p-12 text-center flex flex-col items-center justify-center min-h-[380px]"
+              className="rounded-xl border border-dashed border-border/80 bg-card/30 p-12 text-center flex flex-col items-center justify-center min-h-[380px]"
             >
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-violet-600/10 text-violet-400 mb-4">
+              <span className="flex size-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-4">
                 <Shield size={28} />
               </span>
-              <h3 className="text-base font-bold text-foreground">Simulator Ready</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1 leading-relaxed">
+              <h3 className="text-base font-semibold text-foreground">Simulator Ready</h3>
+              <p className="text-[13px] text-muted-foreground max-w-sm mt-1 leading-relaxed">
                 Configure hypothetical order parameters or click one of the quick test presets above, then click <strong>Run Simulation Check</strong> to test your guardrails.
               </p>
               <div className="mt-5 flex gap-2">
                 <Button
                   size="sm"
                   onClick={() => handleApplyPreset(PRESETS[0])}
-                  className="text-xs bg-violet-600 hover:bg-violet-500 text-white press-scale-sm"
+                  className="text-[13px] bg-primary hover:bg-primary/90 text-primary-foreground press-scale-sm"
                 >
                   Load Valid Setup
                 </Button>
@@ -561,7 +563,7 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
                   size="sm"
                   variant="outline"
                   onClick={() => handleApplyPreset(PRESETS[1])}
-                  className="text-xs border-border/70 press-scale-sm"
+                  className="text-[13px] border-border/70 press-scale-sm"
                 >
                   Test Risk Breach
                 </Button>

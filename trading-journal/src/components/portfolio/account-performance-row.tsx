@@ -126,27 +126,28 @@ export function AccountPerformanceRow({
   return (
     <div className="grid w-full items-stretch gap-4 lg:grid-cols-12">
       {/* CARD 1: Trading Performance & Equity Curve (Takes ~70% width -> 8 cols of 12) */}
-      <div className="flex flex-col rounded-2xl border border-border/80 bg-card p-5 shadow-sm lg:col-span-8">
+      <div className="apple-ui flex flex-col rounded-xl border border-border bg-card p-4 lg:col-span-8">
         <div className="flex min-h-full flex-1 flex-col">
           {/* Header Row: Title, Account Selector, and Timeframe Filter */}
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500 dark:text-violet-400">
+              <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <TrendingUp size={15} />
               </span>
               <h3 className="text-sm font-semibold text-foreground">Trading Performance</h3>
             </div>
 
             {/* Timeframe Filter Buttons */}
-            <div className="inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5 text-xs">
+            <div role="group" aria-label="Performance period" className="inline-flex rounded-lg border border-border bg-secondary/50 p-0.5">
               {(["daily", "weekly", "monthly", "yearly"] as Timeframe[]).map((tf) => (
                 <button
                   key={tf}
                   type="button"
+                  aria-pressed={timeframe === tf}
                   onClick={() => setTimeframe(tf)}
-                  className={`rounded-md px-3 py-1 text-[11px] font-semibold capitalize transition-all ${
+                  className={`h-8 rounded-md px-3 text-[13px] font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     timeframe === tf
-                      ? "bg-violet-600 text-white shadow-xs"
+                      ? "bg-primary/10 text-primary font-semibold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -159,24 +160,24 @@ export function AccountPerformanceRow({
           {/* Quick Metrics Bar */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-border/50 py-3">
             <div>
-              <span className="block text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span className="block text-[12px] font-medium text-muted-foreground">
                 Current Equity
               </span>
-              <span className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+              <span className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {selectedAccount.currency}{" "}
                 {currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </span>
             </div>
 
             <div>
-              <span className="block text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span className="block text-[12px] font-medium text-muted-foreground">
                 Net Period P&L
               </span>
               <span
                 className={`flex items-center text-sm font-semibold sm:text-base ${
                   chartConfig.isUp
-                    ? "text-emerald-500 dark:text-emerald-400"
-                    : "text-rose-500 dark:text-rose-400"
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-rose-700 dark:text-rose-400"
                 }`}
               >
                 {chartConfig.isUp ? (
@@ -189,20 +190,20 @@ export function AccountPerformanceRow({
             </div>
 
             <div>
-              <span className="block text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span className="block text-[12px] font-medium text-muted-foreground">
                 Starting Capital
               </span>
-              <span className="text-xs font-semibold text-foreground/80 sm:text-sm">
+              <span className="text-[13px] font-semibold text-foreground/80 sm:text-sm">
                 {selectedAccount.currency}{" "}
                 {startingBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </span>
             </div>
 
             <div>
-              <span className="block text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span className="block text-[12px] font-medium text-muted-foreground">
                 Max Drawdown Cushion
               </span>
-              <span className="text-xs font-semibold text-violet-500 dark:text-violet-400 sm:text-sm">
+              <span className="text-[13px] font-semibold text-primary sm:text-sm">
                 ${drawdownRemaining.toLocaleString("en-US", { maximumFractionDigits: 0 })} buffer
               </span>
             </div>
@@ -214,7 +215,7 @@ export function AccountPerformanceRow({
             <div className="absolute inset-x-2 inset-y-3 flex flex-col justify-between">
               {chartConfig.yTicks.map((tick, i) => (
                 <div key={i} className="flex items-center gap-3">
-                  <span className="w-9 text-right text-[10px] font-medium text-muted-foreground/70">
+                  <span className="w-9 text-right text-[12px] font-medium text-muted-foreground/70">
                     {tick}
                   </span>
                   <span className="h-px flex-1 border-t border-dashed border-border/60" />
@@ -232,12 +233,12 @@ export function AccountPerformanceRow({
                 <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="0%"
-                    stopColor={chartConfig.isUp ? "#8b5cf6" : "#f43f5e"}
+                    stopColor={chartConfig.isUp ? "#10b981" : "var(--destructive)"}
                     stopOpacity="0.28"
                   />
                   <stop
                     offset="100%"
-                    stopColor={chartConfig.isUp ? "#8b5cf6" : "#f43f5e"}
+                    stopColor={chartConfig.isUp ? "#10b981" : "var(--destructive)"}
                     stopOpacity="0.0"
                   />
                 </linearGradient>
@@ -253,7 +254,7 @@ export function AccountPerformanceRow({
               <path
                 d={linearPath}
                 fill="none"
-                stroke={chartConfig.isUp ? "#8b5cf6" : "#f43f5e"}
+                stroke={chartConfig.isUp ? "#10b981" : "var(--destructive)"}
                 strokeWidth="2.5"
                 vectorEffect="non-scaling-stroke"
               />
@@ -263,13 +264,12 @@ export function AccountPerformanceRow({
                 cx="700"
                 cy={chartConfig.points[chartConfig.points.length - 1].y}
                 r="4.5"
-                fill={chartConfig.isUp ? "#8b5cf6" : "#f43f5e"}
-                className="animate-pulse"
+                fill={chartConfig.isUp ? "#10b981" : "var(--destructive)"}
               />
             </svg>
 
             {/* Timeframe Axis Labels — pinned at bottom of chart */}
-            <div className="mt-auto flex justify-between px-4 pb-2 pl-12 text-[10px] font-medium text-muted-foreground/70">
+            <div className="mt-auto flex justify-between px-4 pb-2 pl-12 text-[12px] font-medium text-muted-foreground/70">
               {chartConfig.labels.map((lbl, idx) => (
                 <span key={idx}>{lbl}</span>
               ))}
@@ -279,27 +279,27 @@ export function AccountPerformanceRow({
       </div>
 
       {/* CARD 2: Account Rules & Limits (~30% width -> 4 cols of 12) */}
-      <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm lg:col-span-4">
+      <div className="apple-ui flex flex-col justify-between rounded-xl border border-border bg-card p-4 lg:col-span-4">
         <div>
           {/* Card Header */}
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-1.5">
-                <ShieldCheck size={16} className="text-violet-500 dark:text-violet-400" />
+                <ShieldCheck size={16} className="text-primary" />
                 <h3 className="text-sm font-semibold text-foreground">Rules & Limits</h3>
               </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
                 Active guardrails for{" "}
                 <span className="font-semibold text-foreground">{selectedAccount.name}</span>
               </p>
             </div>
             <span
-              className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+              className={`rounded-md border px-2 py-0.5 text-[12px] font-semibold  ${
                 drawdownUsedPercent > 70
-                  ? "border-rose-500/30 bg-rose-500/10 text-rose-500"
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400"
                   : dailyLossUsedPercent > 70
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
               }`}
             >
               {drawdownUsedPercent > 70
@@ -314,14 +314,18 @@ export function AccountPerformanceRow({
           <div className="mt-4 space-y-3.5">
             {/* Rule 1: Daily Loss Limit */}
             <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/30 p-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <ShieldAlert size={13} className="text-rose-500" />
+                  <ShieldAlert size={13} className="text-rose-700 dark:text-rose-400" />
                   Daily Loss Limit
                 </span>
                 <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
-                    "border-rose-500/30 bg-rose-500/15 text-rose-500"
+                  className={`rounded-md border px-1.5 py-0.5 text-[12px] font-medium ${
+                    dailyLossUsedPercent > 75
+                      ? "border-destructive/30 bg-destructive/10 text-destructive"
+                      : dailyLossUsedPercent > 45
+                      ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   }`}
                 >
                   {dailyLossUsedPercent > 75
@@ -331,15 +335,19 @@ export function AccountPerformanceRow({
                     : "Safe"}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/[0.08]">
+              <div role="progressbar" aria-label="Daily loss limit used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={dailyLossUsedPercent} className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    "bg-rose-500"
+                  className={`h-full rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                    dailyLossUsedPercent > 75
+                      ? "bg-destructive"
+                      : dailyLossUsedPercent > 45
+                      ? "bg-amber-500"
+                      : "bg-emerald-500"
                   }`}
                   style={{ width: `${dailyLossUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>
                   -${dailyLossUsedAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} used
                 </span>
@@ -352,14 +360,18 @@ export function AccountPerformanceRow({
 
             {/* Rule 2: Max Drawdown Limit */}
             <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/30 p-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <ShieldCheck size={13} className="text-violet-500" />
+                  <ShieldCheck size={13} className="text-primary" />
                   Max Drawdown Buffer
                 </span>
                 <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
-                    "border-rose-500/30 bg-rose-500/15 text-rose-500"
+                  className={`rounded-md border px-1.5 py-0.5 text-[12px] font-medium ${
+                    drawdownUsedPercent > 70
+                      ? "border-destructive/30 bg-destructive/10 text-destructive"
+                      : drawdownUsedPercent > 35
+                      ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   }`}
                 >
                   {drawdownUsedPercent > 70
@@ -369,15 +381,19 @@ export function AccountPerformanceRow({
                     : "Optimal (Safe)"}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/[0.08]">
+              <div role="progressbar" aria-label="Maximum drawdown used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={drawdownUsedPercent} className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    "bg-rose-500"
+                  className={`h-full rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                    drawdownUsedPercent > 70
+                      ? "bg-destructive"
+                      : drawdownUsedPercent > 35
+                      ? "bg-amber-500"
+                      : "bg-emerald-500"
                   }`}
-                  style={{ width: `${Math.max(4, drawdownUsedPercent)}%` }}
+                  style={{ width: `${drawdownUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>
                   ${drawdownRemaining.toLocaleString("en-US", { maximumFractionDigits: 0 })} buffer left
                 </span>
@@ -390,14 +406,14 @@ export function AccountPerformanceRow({
 
             {/* Rule 3: Profit Target Milestone */}
             <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/30 p-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Target size={13} className="text-emerald-500" />
+                  <Target size={13} className="text-emerald-700 dark:text-emerald-400" />
                   Profit Target Milestone
                 </span>
                 <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
-                    "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  className={`rounded-md border px-1.5 py-0.5 text-[12px] font-semibold  ${
+                    "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                   }`}
                 >
                   {profitProgress >= 100
@@ -407,13 +423,13 @@ export function AccountPerformanceRow({
                     : "Building Progress"}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/[0.08]">
+              <div role="progressbar" aria-label="Profit target progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profitProgress} className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-300 motion-reduce:transition-none"
                   style={{ width: `${profitProgress}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>{profitProgress.toFixed(1)}% completed</span>
                 <span className="font-semibold text-foreground/80">
                   +${profitTargetAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} target (
@@ -425,21 +441,21 @@ export function AccountPerformanceRow({
             {/* Rule 4: Risk Per Trade Limit */}
             <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/30 p-2.5">
               <div>
-                <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                  <Sliders size={13} className="text-blue-500" />
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                  <Sliders size={13} className="text-primary" />
                   Risk Per Trade
                 </span>
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
                   ${riskPerTradeAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} maximum per setup
                 </span>
               </div>
               <span
-                className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                className={`rounded-md border px-1.5 py-0.5 text-[12px] font-semibold  ${
                   selectedAccount.riskPerTradePercent <= 1.0
-                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                     : selectedAccount.riskPerTradePercent <= 2.0
-                    ? "border-blue-500/30 bg-blue-500/15 text-blue-500"
-                    : "border-amber-500/30 bg-amber-500/15 text-amber-500"
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
                 }`}
               >
                 {selectedAccount.riskPerTradePercent <= 1.0
@@ -453,16 +469,16 @@ export function AccountPerformanceRow({
             {/* Rule 5: Daily Trades Limit */}
             <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/30 p-2.5">
               <div>
-                <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                  <Clock size={13} className="text-amber-500" />
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                  <Clock size={13} className="text-amber-700 dark:text-amber-400" />
                   Daily Execution Cap
                 </span>
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
                   Prevents overtrading & revenge entries
                 </span>
               </div>
               <div className="text-right">
-                <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[12px] font-semibold  text-emerald-700 dark:text-emerald-400">
                   {selectedAccount.maxTradesPerDay} trades max
                 </span>
               </div>

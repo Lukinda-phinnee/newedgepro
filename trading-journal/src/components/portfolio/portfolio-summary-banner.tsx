@@ -15,15 +15,6 @@ interface PortfolioSummaryBannerProps {
   summary: PortfolioSummary;
 }
 
-const ALLOCATION_COLORS = [
-  "bg-violet-500",
-  "bg-emerald-500",
-  "bg-cyan-500",
-  "bg-amber-500",
-  "bg-indigo-500",
-  "bg-rose-500",
-];
-
 export function PortfolioSummaryBanner({
   accounts,
   summary,
@@ -45,36 +36,36 @@ export function PortfolioSummaryBanner({
       {/* Metric Cards Grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Equity */}
-        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Consolidated Equity</span>
-            <Wallet size={16} className="text-violet-400" />
+            <span className="text-[13px] font-medium text-muted-foreground">Consolidated Equity</span>
+            <Wallet size={16} className="text-primary" />
           </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          <div className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
             {summary.primaryCurrency} {summary.totalEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-[12px] text-muted-foreground">
             Starting: {summary.primaryCurrency} {summary.totalStartingBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </p>
         </div>
 
         {/* Total Net P&L */}
-        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Portfolio Net Return</span>
-            <TrendingUp size={16} className={isProfitable ? "text-emerald-500 dark:text-emerald-400" : "text-rose-500 dark:text-rose-400"} />
+            <span className="text-[13px] font-medium text-muted-foreground">Portfolio Net Return</span>
+            <TrendingUp size={16} className={isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"} />
           </div>
-          <div className={`mt-3 text-2xl font-bold tracking-tight sm:text-[26px] ${isProfitable ? "text-emerald-500 dark:text-emerald-400" : "text-rose-500 dark:text-rose-400"}`}>
+          <div className={`mt-3 text-2xl font-semibold tracking-tight ${isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
             {isProfitable ? "+" : ""}
             {summary.primaryCurrency} {summary.totalPnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <p className="mt-1 flex items-center text-[11px] font-medium text-muted-foreground">
+          <p className="mt-1 flex items-center text-[12px] font-medium text-muted-foreground">
             {isProfitable ? (
-              <ArrowUpRight size={13} className="text-emerald-500 dark:text-emerald-400 mr-0.5" />
+              <ArrowUpRight size={13} className="text-emerald-700 dark:text-emerald-400 mr-0.5" />
             ) : (
-              <ArrowDownRight size={13} className="text-rose-500 dark:text-rose-400 mr-0.5" />
+              <ArrowDownRight size={13} className="text-rose-700 dark:text-rose-400 mr-0.5" />
             )}
-            <span className={isProfitable ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold"}>
+            <span className={isProfitable ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-rose-700 dark:text-rose-400 font-semibold"}>
               {isProfitable ? "+" : ""}
               {summary.totalPnlPercent.toFixed(2)}%
             </span>
@@ -83,32 +74,32 @@ export function PortfolioSummaryBanner({
         </div>
 
         {/* Daily Loss Guardrail Capacity */}
-        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Daily Loss Capacity</span>
-            <Shield size={16} className="text-amber-500 dark:text-amber-400" />
+            <span className="text-[13px] font-medium text-muted-foreground">Daily Loss Capacity</span>
+            <Shield size={16} className="text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          <div className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
             {summary.primaryCurrency} {totalDailyLossAllowance.toLocaleString("en-US", { maximumFractionDigits: 0 })}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-[12px] text-muted-foreground">
             Aggregated max daily loss limits
           </p>
         </div>
 
         {/* Active Accounts Breakdown */}
-        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Monitored Accounts</span>
-            <ShieldCheck size={16} className="text-emerald-500 dark:text-emerald-400" />
+            <span className="text-[13px] font-medium text-muted-foreground">Monitored Accounts</span>
+            <ShieldCheck size={16} className="text-emerald-700 dark:text-emerald-400" />
           </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          <div className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
             {summary.activeAccounts}{" "}
             <span className="text-sm font-normal text-muted-foreground">
               / {summary.totalAccounts} active
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-[12px] text-muted-foreground">
             {summary.demoAccounts} demo · {summary.liveAccounts} live
           </p>
         </div>

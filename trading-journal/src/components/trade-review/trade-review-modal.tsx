@@ -115,9 +115,9 @@ const GRADE_CONFIG: Record<
   "B": {
     label: "B Grade",
     desc: "Valid setup and good execution with minor imperfections or slight slippage.",
-    color: "text-violet-600 dark:text-violet-300",
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
+    color: "text-primary dark:text-primary",
+    bg: "bg-primary/10",
+    border: "border-primary/30",
   },
   "C": {
     label: "C Grade",
@@ -573,10 +573,10 @@ export function TradeReviewModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18 }}
-            className="relative flex h-[calc(100dvh-6rem)] min-h-[520px] w-full flex-col overflow-hidden bg-background text-foreground"
+            className="apple-ui relative flex h-[calc(100dvh-6rem)] min-h-[520px] w-full flex-col overflow-hidden bg-background text-foreground"
           >
             {/* ═══════════════ 1. FIXED GLASS HEADER ═══════════════ */}
-            <div className="shrink-0 border-b border-border/70 pb-4">
+            <div className="shrink-0 border-b border-border pb-4">
               <div className="flex items-center justify-between gap-3">
                 {/* Title & Queue Counter */}
                 <div className="flex items-center gap-2.5">
@@ -584,7 +584,7 @@ export function TradeReviewModal({
                     <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                       {trade.symbol} · {trade.quantity} size · {dateStr}
                     </h3>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       {trade.side === "long" ? "Buy" : "Sell"} · {trade.marketSession || "Session not set"}
                     </p>
                   </div>
@@ -598,14 +598,14 @@ export function TradeReviewModal({
                 {/* Queue Controls & Actions */}
                 <div className="flex items-center gap-1.5">
                   {/* Prev / Next Queue navigation */}
-                  <div className="flex items-center rounded-lg border border-border/80 bg-secondary/50 p-0.5">
+                  <div className="flex items-center rounded-md border border-border bg-secondary/50 p-0.5">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       disabled={!hasPrev || saving}
                       onClick={onNavigatePrev}
-                      className="size-7 rounded-md text-muted-foreground hover:text-foreground"
+                      className="size-8 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       title="Previous trade (Left Arrow)"
                     >
                       <ChevronLeft size={14} />
@@ -616,7 +616,7 @@ export function TradeReviewModal({
                       size="icon"
                       disabled={!hasNext || saving}
                       onClick={onNavigateNext}
-                      className="size-7 rounded-md text-muted-foreground hover:text-foreground"
+                      className="size-8 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       title="Next trade (Right Arrow)"
                     >
                       <ChevronRight size={14} />
@@ -630,8 +630,8 @@ export function TradeReviewModal({
                     size="sm"
                     onClick={() => setIsFlagged((prev) => !prev)}
                     className={cn(
-                      "h-8 gap-1 px-2.5 text-xs font-medium active:scale-95 transition-transform",
-                      isFlagged && "bg-violet-600 text-white"
+                      "h-9 gap-1 px-2.5 text-[13px] font-medium transition-colors",
+                      isFlagged && "bg-primary text-primary-foreground"
                     )}
                     title="Flag trade for weekend deep-dive"
                   >
@@ -639,7 +639,7 @@ export function TradeReviewModal({
                     <span className="hidden sm:inline">{isFlagged ? "Flagged" : "Flag"}</span>
                   </Button>
 
-                  <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="h-9 gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
                     <ArrowLeft size={14} />
                     Back to trades
                   </Button>
@@ -650,7 +650,7 @@ export function TradeReviewModal({
             {/* ═══════════════ 2. SCROLLABLE REVIEW BODY ═══════════════ */}
             <div className="mx-auto grid w-full max-w-[1600px] min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto py-5 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.5fr)] xl:gap-7">
               {error && (
-                <div className="col-span-full rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                <div className="col-span-full rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-[13px] text-destructive">
                   {error}
                 </div>
               )}
@@ -663,46 +663,46 @@ export function TradeReviewModal({
                   </div>
                   <div className={cn("mt-4 text-3xl font-semibold tabular-nums", isProfitable ? "text-emerald-600 dark:text-emerald-400" : isLoss ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
                     {isProfitable ? "+" : ""}${trade.pnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                    <span className="ml-2 text-[10px] font-medium text-muted-foreground">NET P&amp;L</span>
+                    <span className="ml-2 text-[12px] font-medium text-muted-foreground">NET P&amp;L</span>
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 border-b border-border/60 pb-4 text-xs">
+                  <div className="mt-4 grid grid-cols-3 gap-2 border-b border-border/60 pb-4 text-[13px]">
                     <div><p className="text-muted-foreground">Instrument</p><p className="mt-1 font-semibold">{trade.symbol}</p></div>
                     <div><p className="text-muted-foreground">Direction</p><p className="mt-1 font-semibold">{trade.side === "long" ? "↑ Buy" : "↓ Sell"}</p></div>
                     <div><p className="text-muted-foreground">Lot size</p><p className="mt-1 font-semibold tabular-nums">{trade.quantity}</p></div>
                   </div>
 
-                  <div className="divide-y divide-border/60 text-xs">
+                  <div className="divide-y divide-border/60 text-[13px]">
                     <div className="py-3">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Context</p>
+                      <p className="mb-2 text-[12px] font-medium text-muted-foreground">Context</p>
                       <TradeDetailRow label="Date" value={dateStr} />
                       <TradeDetailRow label="Session" value={trade.marketSession || "—"} />
                       <TradeDetailRow label="Duration" value={trade.closedAt ? `${Math.max(1, Math.round((new Date(trade.closedAt).getTime() - new Date(trade.openedAt).getTime()) / 60000))}m` : trade.status === "open" ? "Open" : "—"} />
                       {trade.marketCondition && <TradeDetailRow label="Market condition" value={trade.marketCondition} />}
                     </div>
                     <div className="py-3">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Execution</p>
+                      <p className="mb-2 text-[12px] font-medium text-muted-foreground">Execution</p>
                       <TradeDetailRow label="Avg. entry price" value={trade.entryPrice.toLocaleString("en-US", { maximumFractionDigits: 5 })} />
                       <TradeDetailRow label="Exit price" value={trade.exitPrice?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "Open"} />
                       <TradeDetailRow label="Stop loss" value={trade.stopLoss?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "Not set"} />
                       <TradeDetailRow label="Take profit" value={trade.takeProfit?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "Not set"} />
                       <div className="mt-3 overflow-hidden rounded-lg border border-border/60">
-                        <div className="grid grid-cols-[1fr_1.5fr_0.8fr_0.8fr] gap-2 bg-secondary/40 px-2.5 py-2 text-[10px] font-medium text-muted-foreground"><span>Order</span><span>Entry / Exit</span><span>SL</span><span>TP</span></div>
-                        <div className="grid grid-cols-[1fr_1.5fr_0.8fr_0.8fr] gap-2 px-2.5 py-2.5 text-[10px] tabular-nums"><span>1. Position</span><span>{trade.entryPrice.toLocaleString("en-US", { maximumFractionDigits: 5 })} / {trade.exitPrice?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span><span>{trade.stopLoss?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span><span>{trade.takeProfit?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span></div>
+                        <div className="grid grid-cols-[1fr_1.5fr_0.8fr_0.8fr] gap-2 bg-secondary/40 px-2.5 py-2 text-[12px] font-medium text-muted-foreground"><span>Order</span><span>Entry / Exit</span><span>SL</span><span>TP</span></div>
+                        <div className="grid grid-cols-[1fr_1.5fr_0.8fr_0.8fr] gap-2 px-2.5 py-2.5 text-[12px] tabular-nums"><span>1. Position</span><span>{trade.entryPrice.toLocaleString("en-US", { maximumFractionDigits: 5 })} / {trade.exitPrice?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span><span>{trade.stopLoss?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span><span>{trade.takeProfit?.toLocaleString("en-US", { maximumFractionDigits: 5 }) ?? "—"}</span></div>
                       </div>
                     </div>
                     <div className="py-3">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Performance</p>
+                      <p className="mb-2 text-[12px] font-medium text-muted-foreground">Performance</p>
                       <TradeDetailRow label="Risk (R)" value="—" />
                       <TradeDetailRow label="Return (R)" value={trade.rMultiple !== undefined ? `${trade.rMultiple}R` : "—"} />
                     </div>
                     <div className="py-3">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Costs</p>
+                      <p className="mb-2 text-[12px] font-medium text-muted-foreground">Costs</p>
                       <TradeDetailRow label="Fees" value={trade.fees !== undefined ? `$${trade.fees.toFixed(2)}` : "—"} />
                       <TradeDetailRow label="Swap" value="—" />
                     </div>
                   </div>
                   {(trade.strategy || trade.notes) && (
-                    <div className="space-y-3 border-t border-border/60 pt-3 text-xs">
+                    <div className="space-y-3 border-t border-border/60 pt-3 text-[13px]">
                       {trade.strategy && <div><p className="text-muted-foreground">Strategy</p><p className="mt-1 font-medium">{trade.strategy}</p></div>}
                       {trade.notes && <div><p className="text-muted-foreground">Trade notes</p><p className="mt-1 whitespace-pre-wrap leading-relaxed">{trade.notes}</p></div>}
                     </div>
@@ -716,7 +716,7 @@ export function TradeReviewModal({
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-semibold text-foreground">Charts</h4>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Add screenshots to review context and execution.</p>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">Add screenshots to review context and execution.</p>
                   </div>
                   {screenshots.length > 0 && (
                     <Button
@@ -724,7 +724,7 @@ export function TradeReviewModal({
                       variant="outline"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-7 px-2 text-xs font-medium"
+                      className="h-8 rounded-md px-2.5 text-[13px] font-medium"
                     >
                       <Plus size={12} className="mr-1" /> Add Image
                     </Button>
@@ -741,26 +741,28 @@ export function TradeReviewModal({
                 />
 
                 {screenshots.length === 0 ? (
-                  <div
+                  <button
+                    type="button"
+                    aria-label="Add chart screenshots"
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
                     className={cn(
-                      "group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-secondary/20 p-6 text-center transition-all hover:bg-secondary/40 active:scale-[0.99]",
+                      "group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-secondary/20 p-6 text-center transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isDragging && "border-primary bg-primary/5"
                     )}
                   >
                     <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-muted-foreground transition-colors group-hover:text-foreground">
                       <UploadCloud size={20} />
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-foreground">
+                    <p className="mt-2 text-[13px] font-semibold text-foreground">
                       Drop chart screenshots here, or <span className="underline">browse</span>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Supports PNG, JPG, WebP • Paste anytime with <kbd className="font-mono text-[10px]">Ctrl+V</kbd>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
+                      Supports PNG, JPG, WebP • Paste anytime with <kbd className="font-mono text-[12px]">Ctrl+V</kbd>
                     </p>
-                  </div>
+                  </button>
                 ) : (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -775,7 +777,7 @@ export function TradeReviewModal({
                               alt={screenshotTitles[idx] || `Trade screenshot ${idx + 1}`}
                               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                             />
-                            <div className="absolute top-1 left-1 rounded bg-black/60 px-1.5 py-0.2 text-[9px] font-bold text-white backdrop-blur-xs">
+                            <div className="absolute top-1 left-1 rounded bg-black/60 px-1.5 py-0.2 text-[12px] font-semibold text-white backdrop-blur-xs">
                               #{idx + 1}
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
@@ -797,7 +799,7 @@ export function TradeReviewModal({
                               </button>
                             </div>
                           </div>
-                          <Input value={screenshotTitles[idx] || ""} onChange={(event) => setScreenshotTitles((previous) => previous.map((title, titleIndex) => titleIndex === idx ? event.target.value : title))} onClick={(event) => event.stopPropagation()} aria-label={`Screenshot ${idx + 1} title`} placeholder="Add chart title" className="h-8 rounded-lg border-border/70 bg-background/80 text-xs" />
+                          <Input value={screenshotTitles[idx] || ""} onChange={(event) => setScreenshotTitles((previous) => previous.map((title, titleIndex) => titleIndex === idx ? event.target.value : title))} onClick={(event) => event.stopPropagation()} aria-label={`Screenshot ${idx + 1} title`} placeholder="Add chart title" className="h-8 rounded-lg border-border/70 bg-background/80 text-[13px]" />
                         </div>
                       ))}
                     </div>
@@ -807,7 +809,7 @@ export function TradeReviewModal({
                       onDragLeave={handleDragLeave}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/70 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/20 transition"
+                      className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/70 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-secondary/20 transition"
                     >
                       <Camera size={13} />
                       <span>Drag &amp; drop more charts or paste with Ctrl+V</span>
@@ -821,12 +823,12 @@ export function TradeReviewModal({
               {/* ────── MODULE 1: EXECUTION & PLAN SCORING ────── */}
               <section className="space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h4 className="text-[13px] font-semibold text-foreground">
                     Plan & Execution Quality
                   </h4>
                   {/* Star Rating */}
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-medium text-muted-foreground tabular-nums mr-1">
+                    <span className="text-[13px] font-medium text-muted-foreground tabular-nums mr-1">
                       Score: <span className="font-semibold text-foreground">{reviewRating}/5</span>
                     </span>
                     {[1, 2, 3, 4, 5].map((star) => (
@@ -838,7 +840,7 @@ export function TradeReviewModal({
                           "p-0.5 transition active:scale-90",
                           star <= reviewRating
                             ? "text-amber-400 hover:text-amber-300"
-                            : "text-muted-foreground/30 hover:text-muted-foreground"
+                            : "text-muted-foreground/60 hover:text-muted-foreground"
                         )}
                         title={`${star} Star Score`}
                       >
@@ -852,7 +854,7 @@ export function TradeReviewModal({
                 {trade.ruleEvaluation ? (
                   <div
                     className={cn(
-                      "rounded-xl border p-3 text-xs space-y-2 transition",
+                      "rounded-xl border p-3 text-[13px] space-y-2 transition",
                       trade.ruleVerdict === "BLOCK"
                         ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300"
                         : trade.ruleVerdict === "WARN"
@@ -885,14 +887,14 @@ export function TradeReviewModal({
                           else if (trade.ruleVerdict === "WARN") setFollowedRules("partial");
                           else setFollowedRules("yes");
                         }}
-                        className="text-[11px] font-semibold underline opacity-85 hover:opacity-100 transition"
+                        className="text-[12px] font-semibold underline opacity-85 hover:opacity-100 transition"
                       >
                         Apply Verdict
                       </button>
                     </div>
 
                     {trade.ruleEvaluation.messages && trade.ruleEvaluation.messages.length > 0 && (
-                      <p className="text-[11px] leading-relaxed opacity-90">
+                      <p className="text-[12px] leading-relaxed opacity-90">
                         {trade.ruleEvaluation.messages[0]}
                       </p>
                     )}
@@ -916,9 +918,9 @@ export function TradeReviewModal({
                         size={15}
                         className={followedRules === "yes" ? "text-emerald-500" : "text-muted-foreground"}
                       />
-                      <span className="text-xs font-semibold text-foreground">Followed 100%</span>
+                      <span className="text-[13px] font-semibold text-foreground">Followed 100%</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
+                    <p className="text-[12px] text-muted-foreground leading-snug">
                       Honored setup, plan, stop loss, and size.
                     </p>
                   </button>
@@ -938,9 +940,9 @@ export function TradeReviewModal({
                         size={15}
                         className={followedRules === "partial" ? "text-amber-500" : "text-muted-foreground"}
                       />
-                      <span className="text-xs font-semibold text-foreground">Minor Deviation</span>
+                      <span className="text-[13px] font-semibold text-foreground">Minor Deviation</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
+                    <p className="text-[12px] text-muted-foreground leading-snug">
                       Valid setup with slight hesitation or early exit.
                     </p>
                   </button>
@@ -960,9 +962,9 @@ export function TradeReviewModal({
                         size={15}
                         className={followedRules === "no" ? "text-rose-500" : "text-muted-foreground"}
                       />
-                      <span className="text-xs font-semibold text-foreground">Broke Rules</span>
+                      <span className="text-[13px] font-semibold text-foreground">Broke Rules</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
+                    <p className="text-[12px] text-muted-foreground leading-snug">
                       FOMO, chasing, moving stop loss, or revenge.
                     </p>
                   </button>
@@ -970,26 +972,26 @@ export function TradeReviewModal({
 
                 <div className="grid grid-cols-1 gap-3 pt-1 md:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="review-plan" className="text-xs font-medium text-foreground">Which plan did you intend to follow?</Label>
-                    <select id="review-plan" value={selectedPlan} onChange={(event) => { setSelectedPlan(event.target.value); setSelectedConfluences([]); }} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                    <Label htmlFor="review-plan" className="text-[13px] font-medium text-foreground">Which plan did you intend to follow?</Label>
+                    <select id="review-plan" value={selectedPlan} onChange={(event) => { setSelectedPlan(event.target.value); setSelectedConfluences([]); }} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-[13px] text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring">
                       <option value="">Select a plan</option>
                       {selectedPlan && !strategies.some((strategy) => strategy.name === selectedPlan) && <option value={selectedPlan}>{selectedPlan}</option>}
                       {strategies.map((strategy) => <option key={strategy.id} value={strategy.name}>{strategy.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="trade-management" className="text-xs font-medium text-foreground">Trade Management</Label>
-                    <Input id="trade-management" value={tradeManagement} onChange={(event) => setTradeManagement(event.target.value)} placeholder="e.g. Partial Profits" className="h-9 rounded-lg border-border/70 bg-background/80 text-xs" />
+                    <Label htmlFor="trade-management" className="text-[13px] font-medium text-foreground">Trade Management</Label>
+                    <Input id="trade-management" value={tradeManagement} onChange={(event) => setTradeManagement(event.target.value)} placeholder="e.g. Partial Profits" className="h-9 rounded-lg border-border/70 bg-background/80 text-[13px]" />
                   </div>
                 </div>
 
                 <div className="space-y-2 pt-1">
-                  <Label className="text-xs font-medium text-foreground">Entry Confluences</Label>
+                  <Label className="text-[13px] font-medium text-foreground">Entry Confluences</Label>
                   <div ref={confluencesSelectRef} className="relative">
-                    <div onClick={() => setConfluencesOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-xs hover:bg-secondary/30">
+                    <div onClick={() => setConfluencesOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-[13px] hover:bg-secondary/30">
                       <span className="flex flex-wrap gap-1.5">
                         {selectedConfluences.length ? selectedConfluences.map((confluence) => (
-                          <span key={confluence} className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-1 text-violet-700 dark:text-violet-300">
+                          <span key={confluence} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-primary dark:text-primary">
                             <span>{confluence}</span><button type="button" aria-label={`Remove ${confluence}`} onClick={(event) => { event.stopPropagation(); toggleConfluence(confluence); }} className="leading-none">×</button>
                           </span>
                         )) : <span className="text-muted-foreground">{confluenceOptions.length ? "Select entry confluences" : "Select a plan to load entry confluences"}</span>}
@@ -999,30 +1001,30 @@ export function TradeReviewModal({
                     {confluencesOpen && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
                       {confluenceOptions.length ? confluenceOptions.map((confluence) => {
                         const selected = selectedConfluences.includes(confluence);
-                        return <button key={confluence} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleConfluence(confluence)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs hover:bg-secondary/70"><span>{confluence}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[10px]", selected ? "border-violet-500 bg-violet-500 text-white" : "border-border")}>{selected ? "✓" : ""}</span></button>;
-                      }) : <p className="px-2.5 py-2 text-xs text-muted-foreground">Select a plan to load its entry checklist.</p>}
+                        return <button key={confluence} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleConfluence(confluence)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-secondary/70"><span>{confluence}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[12px]", selected ? "border-primary bg-primary text-primary-foreground" : "border-border")}>{selected ? "✓" : ""}</span></button>;
+                      }) : <p className="px-2.5 py-2 text-[13px] text-muted-foreground">Select a plan to load its entry checklist.</p>}
                     </div>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Input value={customConfluenceInput} onChange={(event) => setCustomConfluenceInput(event.target.value)} placeholder="Add custom confluence" className="h-8 rounded-lg border-border/70 bg-background/80 text-xs" onKeyDown={(event) => { if (event.key === "Enter") handleAddCustomConfluence(event); }} />
-                    <Button type="button" variant="outline" size="sm" onClick={() => handleAddCustomConfluence()} disabled={!customConfluenceInput.trim()} className="h-8 shrink-0 px-2.5 text-xs font-medium"><Plus size={13} className="mr-0.5" />Add</Button>
+                    <Input value={customConfluenceInput} onChange={(event) => setCustomConfluenceInput(event.target.value)} placeholder="Add custom confluence" className="h-8 rounded-lg border-border/70 bg-background/80 text-[13px]" onKeyDown={(event) => { if (event.key === "Enter") handleAddCustomConfluence(event); }} />
+                    <Button type="button" variant="outline" size="sm" onClick={() => handleAddCustomConfluence()} disabled={!customConfluenceInput.trim()} className="h-8 shrink-0 px-2.5 text-[13px] font-medium"><Plus size={13} className="mr-0.5" />Add</Button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="entry-emotion" className="text-xs font-medium text-foreground">Entry Emotion</Label>
-                    <select id="entry-emotion" value={entryEmotion} onChange={(event) => setEntryEmotion(event.target.value)} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="">Select emotion</option>{EMOTION_OPTIONS.map((emotion) => <option key={emotion.value} value={emotion.value}>{emotion.emoji} {emotion.value}</option>)}</select>
+                    <Label htmlFor="entry-emotion" className="text-[13px] font-medium text-foreground">Entry Emotion</Label>
+                    <select id="entry-emotion" value={entryEmotion} onChange={(event) => setEntryEmotion(event.target.value)} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-[13px] text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="">Select emotion</option>{EMOTION_OPTIONS.map((emotion) => <option key={emotion.value} value={emotion.value}>{emotion.emoji} {emotion.value}</option>)}</select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="exit-emotion" className="text-xs font-medium text-foreground">Exit Emotion</Label>
-                    <select id="exit-emotion" value={exitEmotion} onChange={(event) => setExitEmotion(event.target.value)} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="">Select emotion</option>{EMOTION_OPTIONS.map((emotion) => <option key={emotion.value} value={emotion.value}>{emotion.emoji} {emotion.value}</option>)}</select>
+                    <Label htmlFor="exit-emotion" className="text-[13px] font-medium text-foreground">Exit Emotion</Label>
+                    <select id="exit-emotion" value={exitEmotion} onChange={(event) => setExitEmotion(event.target.value)} className="h-9 w-full rounded-lg border border-border/70 bg-background/80 px-3 text-[13px] text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="">Select emotion</option>{EMOTION_OPTIONS.map((emotion) => <option key={emotion.value} value={emotion.value}>{emotion.emoji} {emotion.value}</option>)}</select>
                   </div>
                 </div>
 
                 {/* Grade Selection Row */}
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-[13px]">
                     <span className="font-medium text-foreground">Execution Grade</span>
                     <span className={cn("font-semibold", GRADE_CONFIG[executionGrade].color)}>
                       {GRADE_CONFIG[executionGrade].label}
@@ -1039,7 +1041,7 @@ export function TradeReviewModal({
                           type="button"
                           onClick={() => setExecutionGrade(grade)}
                           className={cn(
-                            "flex h-9 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95",
+                            "flex h-9 items-center justify-center rounded-lg border text-[13px] font-semibold transition active:scale-95",
                             isActive
                               ? cn(config.border, config.bg, config.color, "shadow-xs")
                               : "border-border/70 bg-card hover:bg-secondary text-muted-foreground"
@@ -1051,7 +1053,7 @@ export function TradeReviewModal({
                     })}
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground leading-relaxed pt-0.5">
+                  <p className="text-[12px] text-muted-foreground leading-relaxed pt-0.5">
                     {GRADE_CONFIG[executionGrade].desc}
                   </p>
                 </div>
@@ -1059,7 +1061,7 @@ export function TradeReviewModal({
 
               {/* ────── MODULE 2: TACTICAL & BEHAVIORAL TAGS ────── */}
               <section className="space-y-3.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-[13px] font-semibold text-foreground">
                   Behavioral &amp; Tactical Tags
                 </h4>
                 <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
@@ -1067,12 +1069,12 @@ export function TradeReviewModal({
                 {/* Strengths & Disciplined Habits */}
                 <div className="space-y-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.02] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <div className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
                       <ThumbsUp size={13} />
                       <span>Strengths &amp; Habits</span>
                     </div>
                     {selectedStrengths.length > 0 && (
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                      <span className="text-[12px] text-muted-foreground tabular-nums">
                         {selectedStrengths.length} selected
                       </span>
                     )}
@@ -1080,7 +1082,7 @@ export function TradeReviewModal({
 
                   {/* Multi-select Strengths & Habits */}
                   <div ref={strengthsSelectRef} className="relative pt-0.5">
-                    <div onClick={() => setStrengthsOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-xs hover:bg-secondary/30">
+                    <div onClick={() => setStrengthsOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-[13px] hover:bg-secondary/30">
                       <span className="flex flex-wrap gap-1.5">
                         {selectedStrengths.length ? selectedStrengths.map((tag) => (
                           <span key={tag} className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-300">
@@ -1094,7 +1096,7 @@ export function TradeReviewModal({
                     {strengthsOpen && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
                       {[...POSITIVE_HABIT_TAGS, ...customStrengthsList].map((tag) => {
                         const selected = selectedStrengths.includes(tag);
-                        return <button key={tag} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleStrength(tag)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs hover:bg-secondary/70"><span>{tag}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[10px]", selected ? "border-emerald-500 bg-emerald-500 text-white" : "border-border")}>{selected ? "✓" : ""}</span></button>;
+                        return <button key={tag} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleStrength(tag)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-secondary/70"><span>{tag}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[12px]", selected ? "border-emerald-500 bg-emerald-500 text-white" : "border-border")}>{selected ? "✓" : ""}</span></button>;
                       })}
                     </div>}
                   </div>
@@ -1105,7 +1107,7 @@ export function TradeReviewModal({
                       value={customStrengthInput}
                       onChange={(e) => setCustomStrengthInput(e.target.value)}
                       placeholder="Add habit (e.g. Scaled out at 2R target)..."
-                      className="h-8 text-xs rounded-lg border-border/70 bg-background/80"
+                      className="h-8 text-[13px] rounded-lg border-border/70 bg-background/80"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -1119,7 +1121,7 @@ export function TradeReviewModal({
                       size="sm"
                       onClick={() => handleAddCustomStrength()}
                       disabled={!customStrengthInput.trim()}
-                      className="h-8 shrink-0 px-2.5 text-xs font-medium"
+                      className="h-8 shrink-0 px-2.5 text-[13px] font-medium"
                     >
                       <Plus size={13} className="mr-0.5" />
                       Add
@@ -1130,12 +1132,12 @@ export function TradeReviewModal({
                 {/* Leaks & Traps */}
                 <div className="space-y-2 rounded-xl border border-rose-500/20 bg-rose-500/[0.02] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    <div className="flex items-center gap-1.5 text-[13px] font-semibold text-rose-600 dark:text-rose-400">
                       <Flame size={13} />
                       <span>Execution Leaks</span>
                     </div>
                     {selectedLeaks.length > 0 && (
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                      <span className="text-[12px] text-muted-foreground tabular-nums">
                         {selectedLeaks.length} selected
                       </span>
                     )}
@@ -1143,7 +1145,7 @@ export function TradeReviewModal({
 
                   {/* Multi-select Execution Leaks */}
                   <div ref={leaksSelectRef} className="relative pt-0.5">
-                    <div onClick={() => setLeaksOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-xs hover:bg-secondary/30">
+                    <div onClick={() => setLeaksOpen((value) => !value)} className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-left text-[13px] hover:bg-secondary/30">
                       <span className="flex flex-wrap gap-1.5">
                         {selectedLeaks.length ? selectedLeaks.map((tag) => (
                           <span key={tag} className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-2 py-1 text-rose-700 dark:text-rose-300">
@@ -1157,7 +1159,7 @@ export function TradeReviewModal({
                     {leaksOpen && <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
                       {[...LEAK_TAGS, ...customLeaksList].map((tag) => {
                         const selected = selectedLeaks.includes(tag);
-                        return <button key={tag} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleLeak(tag)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs hover:bg-secondary/70"><span>{tag}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[10px]", selected ? "border-rose-500 bg-rose-500 text-white" : "border-border")}>{selected ? "✓" : ""}</span></button>;
+                        return <button key={tag} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleLeak(tag)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-secondary/70"><span>{tag}</span><span className={cn("flex size-4 items-center justify-center rounded border text-[12px]", selected ? "border-rose-500 bg-rose-500 text-white" : "border-border")}>{selected ? "✓" : ""}</span></button>;
                       })}
                     </div>}
                   </div>
@@ -1167,7 +1169,7 @@ export function TradeReviewModal({
                       value={customLeakInput}
                       onChange={(e) => setCustomLeakInput(e.target.value)}
                       placeholder="Add leak (e.g. Traded into high-impact CPI release)..."
-                      className="h-8 text-xs rounded-lg border-border/70 bg-background/80"
+                      className="h-8 text-[13px] rounded-lg border-border/70 bg-background/80"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -1181,7 +1183,7 @@ export function TradeReviewModal({
                       size="sm"
                       onClick={() => handleAddCustomLeak()}
                       disabled={!customLeakInput.trim()}
-                      className="h-8 shrink-0 px-2.5 text-xs font-medium"
+                      className="h-8 shrink-0 px-2.5 text-[13px] font-medium"
                     >
                       <Plus size={13} className="mr-0.5" />
                       Add
@@ -1193,13 +1195,13 @@ export function TradeReviewModal({
 
               {/* ────── MODULE 4: RETROSPECTIVE REFLECTIONS ────── */}
               <section className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-[13px] font-semibold text-foreground">
                   Retrospective Reflection
                 </h4>
 
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="review-went-well" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="review-went-well" className="text-[13px] font-medium text-foreground">
                       Wins &amp; What Went Well
                     </Label>
                     <textarea
@@ -1208,12 +1210,12 @@ export function TradeReviewModal({
                       onChange={(e) => setWhatWentWell(e.target.value)}
                       placeholder="Waited for 5m candle close confirmation, honored planned stop loss without hesitation..."
                       rows={2}
-                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-xs leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-[13px] leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="review-improve" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="review-improve" className="text-[13px] font-medium text-foreground">
                       Critical Leak or Mistake to Eliminate
                     </Label>
                     <textarea
@@ -1222,12 +1224,12 @@ export function TradeReviewModal({
                       onChange={(e) => setWhatToImprove(e.target.value)}
                       placeholder="Cut winner too early on fear of pullback instead of trailing structural pivot..."
                       rows={2}
-                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-xs leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-[13px] leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="review-lesson" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="review-lesson" className="text-[13px] font-medium text-foreground">
                       Actionable Takeaway Rule for Next Time
                     </Label>
                     <textarea
@@ -1236,7 +1238,7 @@ export function TradeReviewModal({
                       onChange={(e) => setLessonsLearned(e.target.value)}
                       placeholder="Do not enter in the first 5 minutes of NY Open without HTF directional trend confirmation..."
                       rows={2}
-                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-xs leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="w-full rounded-xl border border-input bg-card/60 p-3 text-[13px] leading-relaxed text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
                 </div>
@@ -1253,7 +1255,7 @@ export function TradeReviewModal({
                       type="button"
                       onClick={handleMarkUnreviewed}
                       disabled={saving}
-                      className="text-xs font-medium text-muted-foreground transition hover:text-destructive underline"
+                      className="text-[13px] font-medium text-muted-foreground transition hover:text-destructive underline"
                     >
                       Reset to Unreviewed
                     </button>
@@ -1266,7 +1268,7 @@ export function TradeReviewModal({
                     variant="outline"
                     onClick={() => onOpenChange(false)}
                     disabled={saving}
-                    className="h-9 px-4 text-xs font-medium"
+                    className="h-9 px-4 text-[13px] font-medium"
                   >
                     Cancel
                   </Button>
@@ -1275,7 +1277,7 @@ export function TradeReviewModal({
                     type="button"
                     onClick={() => handleSave(true)}
                     disabled={saving}
-                    className="h-9 gap-1.5 px-5 text-xs font-semibold shadow-xs active:scale-[0.98] transition-transform"
+                    className="h-9 gap-1.5 px-5 text-[13px] font-semibold shadow-xs active:scale-[0.98] transition-transform"
                   >
                     {saving ? (
                       <>
@@ -1311,10 +1313,10 @@ export function TradeReviewModal({
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium tabular-nums">
+                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[13px] font-medium tabular-nums">
                     {screenshotTitles[lightboxIndex] || `Chart ${lightboxIndex + 1}`} · {lightboxIndex + 1} of {screenshots.length}
                   </span>
-                  <span className="text-xs text-white/70">
+                  <span className="text-[13px] text-white/70">
                     {trade.symbol} • QuickLook
                   </span>
                 </div>
@@ -1325,7 +1327,7 @@ export function TradeReviewModal({
                     variant="outline"
                     size="sm"
                     onClick={() => handleRemoveScreenshot(lightboxIndex)}
-                    className="h-7 border-destructive/40 bg-destructive/15 text-xs text-destructive hover:bg-destructive/30 hover:text-white"
+                    className="h-7 border-destructive/40 bg-destructive/15 text-[13px] text-destructive hover:bg-destructive/30 hover:text-white"
                   >
                     <Trash2 size={12} className="mr-1" />
                     Delete

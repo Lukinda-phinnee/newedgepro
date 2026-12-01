@@ -19,7 +19,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { Rule, RuleCategory, RuleSet } from "@/types/rules";
 import type { TradingAccount } from "@/types/account";
 import { cn } from "@/lib/utils";
@@ -168,30 +167,30 @@ export function RuleSetsTab({
   return (
     <div className="space-y-6">
       {/* Rule Set Header & Selector Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-border/80 bg-card shadow-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-bold text-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               {ruleSet?.name || "System Global Guardrails"}
             </h2>
             <span
               className={cn(
-                "px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider",
+                "px-2 py-0.5 rounded-full text-[12px] font-semibold ",
                 ruleSet?.isActive
-                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                  : "bg-neutral-800 text-neutral-400 border border-neutral-700",
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
+                  : "bg-secondary text-muted-foreground border border-border",
               )}
             >
               v{ruleSet?.version || 1} • {ruleSet?.isActive ? "Active" : "Draft"}
             </span>
             {!ruleSet?.accountId && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30">
+              <span className="px-2 py-0.5 rounded-full text-[12px] font-semibold bg-primary/15 text-primary border border-primary/30">
                 System Default
               </span>
             )}
           </div>
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <span className="inline-block size-1.5 rounded-full bg-violet-400" />
+          <p className="text-[13px] text-muted-foreground flex items-center gap-1.5">
+            <span className="inline-block size-1.5 rounded-full bg-primary" />
             {accountScopeName}
           </p>
         </div>
@@ -202,10 +201,10 @@ export function RuleSetsTab({
             <select
               value={ruleSet?.id || ""}
               onChange={(e) => onSelectRuleSet(e.target.value)}
-              className="h-8.5 rounded-lg border border-border/70 bg-background/50 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="h-9 rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {ruleSets.map((rs) => (
-                <option key={rs.id} value={rs.id} className="bg-neutral-900 text-white">
+                <option key={rs.id} value={rs.id} className="bg-popover text-popover-foreground">
                   {rs.name} {!rs.accountId ? "(Global)" : "(Account)"}
                 </option>
               ))}
@@ -217,7 +216,7 @@ export function RuleSetsTab({
             variant="outline"
             size="sm"
             onClick={onOpenCopyModal}
-            className="h-8.5 text-xs border-border/70 bg-white/[0.02] hover:bg-white/[0.06] text-foreground press-scale"
+            className="h-9 rounded-md border-border bg-background text-[13px] text-foreground hover:bg-accent"
           >
             <Copy size={13} className="mr-1.5 text-muted-foreground" />
             Connect to Account
@@ -227,7 +226,7 @@ export function RuleSetsTab({
             type="button"
             size="sm"
             onClick={onOpenCreateRule}
-            className="h-8.5 text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30 press-scale"
+            className="h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90"
           >
             <Plus size={14} className="mr-1.5" />
             New Rule
@@ -238,7 +237,7 @@ export function RuleSetsTab({
       {/* Category & Status Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Category Pills */}
-        <div className="relative flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+        <div role="group" aria-label="Filter rules by category" className="flex max-w-full items-center gap-1 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => {
             const isSel = activeCategory === cat;
             const count = categoryCounts[cat] ?? 0;
@@ -246,20 +245,20 @@ export function RuleSetsTab({
               <button
                 key={cat}
                 type="button"
+                aria-pressed={isSel}
                 onClick={() => setActiveCategory(cat)}
                 className={cn(
-                  "relative px-3 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap flex items-center gap-1.5",
+                  "h-9 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring flex items-center gap-1.5",
                   isSel
-                    ? "text-primary-foreground shadow-sm font-semibold"
+                    ? "bg-primary/10 text-primary font-semibold"
                     : "bg-card text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-border/60",
                 )}
               >
-                {isSel && <SlidingTabIndicator layoutId="rule-category-tabs" />}
                 <span>{cat}</span>
                 <span
                   className={cn(
-                    "px-1.5 py-0.2 rounded-full text-[10px] font-mono",
-                    isSel ? "bg-primary-foreground/20 text-primary-foreground" : "bg-white/[0.05] text-muted-foreground",
+                    "px-1.5 py-0.2 rounded-full text-[12px] font-mono",
+                    isSel ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
                   )}
                 >
                   {count}
@@ -270,7 +269,7 @@ export function RuleSetsTab({
         </div>
 
         {/* Active / Inactive Status Filter */}
-        <div className="relative flex items-center gap-1 rounded-xl border border-border/70 bg-card/70 p-1 shrink-0 self-start md:self-auto text-xs shadow-sm">
+        <div role="group" aria-label="Filter rules by activation status" className="flex shrink-0 self-start items-center gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5 text-[13px] md:self-auto">
           {(["ALL", "ACTIVE", "INACTIVE"] as const).map((status) => {
             const isSelected = statusFilter === status;
             const count =
@@ -285,20 +284,20 @@ export function RuleSetsTab({
               <button
                 key={status}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setStatusFilter(status)}
                 className={cn(
-                  "relative flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all press-scale-sm",
+                  "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "text-primary-foreground shadow-sm"
+                    ? "bg-primary/10 text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {isSelected && <SlidingTabIndicator layoutId="rule-status-tabs" />}
                 <span>{labels[status]}</span>
                 <span
                   className={cn(
-                    "text-[10px] font-mono px-1.5 py-0.2 rounded-full",
-                    isSelected ? "bg-primary-foreground/20 text-primary-foreground" : "bg-white/[0.06] text-muted-foreground",
+                    "text-[12px] font-mono px-1.5 py-0.2 rounded-full",
+                    isSelected ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
                   )}
                 >
                   {count}
@@ -312,16 +311,16 @@ export function RuleSetsTab({
       {/* Rules list */}
       <div className="space-y-6">
         {Object.keys(groupedRules).length === 0 ? (
-          <div className="rounded-2xl border border-border/70 bg-card p-12 text-center">
+          <div className="rounded-xl border border-border/70 bg-card p-12 text-center">
             <Shield size={32} className="mx-auto text-muted-foreground/40 mb-3" />
-            <h3 className="text-sm font-bold text-foreground">
+            <h3 className="text-sm font-semibold text-foreground">
               {statusFilter === "INACTIVE"
                 ? "No deactivated rules found"
                 : statusFilter === "ACTIVE"
                   ? "No active rules found"
                   : "No rules found in this category"}
             </h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+            <p className="text-[13px] text-muted-foreground mt-1 max-w-sm mx-auto">
               {statusFilter === "INACTIVE"
                 ? "All guardrails in this view are currently active and enforcing discipline."
                 : "Add your first rule to define constraints for this category and protect your process."}
@@ -331,7 +330,7 @@ export function RuleSetsTab({
                 size="sm"
                 variant="outline"
                 onClick={() => setStatusFilter("ALL")}
-                className="mt-4 text-xs border-border/70"
+                className="mt-4 text-[13px] border-border/70"
               >
                 View All Rules
               </Button>
@@ -339,7 +338,7 @@ export function RuleSetsTab({
               <Button
                 size="sm"
                 onClick={onOpenCreateRule}
-                className="mt-4 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                className="mt-4 text-[13px] bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 <Plus size={13} className="mr-1.5" /> Create Rule
               </Button>
@@ -352,10 +351,10 @@ export function RuleSetsTab({
               <div key={cat} className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[13px] font-semibold  text-muted-foreground">
                       {cat} Guardrails
                     </span>
-                    <span className="text-[11px] font-mono text-muted-foreground/70">
+                    <span className="text-[12px] font-mono text-muted-foreground/70">
                       ({catRules.length})
                     </span>
                   </div>
@@ -367,9 +366,9 @@ export function RuleSetsTab({
                       <div
                         key={rule.id}
                         className={cn(
-                          "group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border transition-all",
+                          "group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border transition-colors",
                           rule.isActive
-                            ? "border-border/80 bg-card hover:border-violet-500/40 shadow-sm"
+                            ? "border-border bg-card hover:border-ring/50"
                             : "border-border/40 bg-card/60 opacity-75 hover:opacity-100",
                         )}
                       >
@@ -388,25 +387,25 @@ export function RuleSetsTab({
                               }}
                               title={rule.isActive ? "Click to deactivate rule" : "Click to activate rule"}
                               className={cn(
-                                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-violet-500/50 press-scale-sm",
+                                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring press-scale-sm",
                                 rule.isActive
-                                  ? "bg-emerald-500 shadow-sm shadow-emerald-950/20"
-                                  : "bg-neutral-800 border border-neutral-700/70",
+                                  ? "bg-primary"
+                                  : "bg-secondary border border-border",
                               )}
                             >
                               <motion.span
                                 layout
                                 transition={springToggle}
                                 className={cn(
-                                  "pointer-events-none inline-block size-5 rounded-full bg-white shadow-md ring-0",
+                                  "pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-0",
                                   rule.isActive ? "translate-x-5" : "translate-x-0",
                                 )}
                               />
                             </button>
                             <span
                               className={cn(
-                                "text-[10px] font-bold tracking-wider uppercase select-none transition-colors",
-                                rule.isActive ? "text-emerald-400" : "text-muted-foreground/60",
+                                "text-[12px] font-medium select-none transition-colors",
+                                rule.isActive ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground/60",
                               )}
                             >
                               {rule.isActive ? "Active" : "Off"}
@@ -417,7 +416,7 @@ export function RuleSetsTab({
                             <div className="flex items-center gap-2 flex-wrap">
                               <h4
                                 className={cn(
-                                  "text-xs font-bold truncate transition-colors",
+                                  "text-[13px] font-semibold truncate transition-colors",
                                   rule.isActive ? "text-foreground" : "text-muted-foreground",
                                 )}
                               >
@@ -427,10 +426,10 @@ export function RuleSetsTab({
                               {/* Active Status Badge */}
                               <span
                                 className={cn(
-                                  "px-2 py-0.2 rounded text-[10px] font-semibold uppercase tracking-wider",
+                                  "px-2 py-0.2 rounded text-[12px] font-semibold ",
                                   rule.isActive
-                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/25"
-                                    : "bg-neutral-800 text-neutral-400 border border-neutral-700",
+                                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25"
+                                    : "bg-secondary text-muted-foreground border border-border",
                                 )}
                               >
                                 {rule.isActive ? "Active" : "Deactivated"}
@@ -439,29 +438,29 @@ export function RuleSetsTab({
                               {/* Severity Badge */}
                               <span
                                 className={cn(
-                                  "px-2 py-0.2 rounded text-[10px] font-bold uppercase tracking-wider",
+                                  "px-2 py-0.2 rounded text-[12px] font-semibold ",
                                   rule.severity === "CRITICAL"
-                                    ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30"
                                     : rule.severity === "HIGH"
-                                      ? "bg-orange-500/15 text-orange-400 border border-orange-500/30"
-                                      : "bg-amber-500/15 text-amber-300 border border-amber-500/30",
+                                      ? "bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/30"
+                                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30",
                                 )}
                               >
                                 {rule.severity.charAt(0) + rule.severity.slice(1).toLowerCase()}
                               </span>
 
                               {/* Consequence Badge */}
-                              <span className="px-2 py-0.2 rounded text-[10px] font-mono font-medium bg-white/[0.06] text-foreground">
+                              <span className="px-2 py-0.2 rounded text-[12px] font-mono font-medium bg-secondary text-foreground">
                                 {getTraderReadableConsequence(rule.consequence)}
                               </span>
 
                               {/* Scope */}
-                              <span className="text-[10px] text-muted-foreground/70">
+                              <span className="text-[12px] text-muted-foreground/70">
                                 {getTraderReadableScope(rule.evaluationScope)}
                               </span>
                             </div>
 
-                            <p className="text-xs leading-relaxed text-muted-foreground">
+                            <p className="text-[13px] leading-relaxed text-muted-foreground">
                               {getTraderReadableRuleCopy(rule)}
                             </p>
                           </div>
@@ -475,7 +474,7 @@ export function RuleSetsTab({
                             size="sm"
                             onClick={() => onOpenInspectRule(rule)}
                             title="Inspect Rule Details"
-                            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground press-scale-sm"
+                            className="h-8 px-2 text-[13px] text-muted-foreground hover:text-foreground press-scale-sm"
                           >
                             <Eye size={14} className="mr-1" />
                             Inspect
@@ -487,7 +486,7 @@ export function RuleSetsTab({
                             size="sm"
                             onClick={() => onOpenEditRule(rule)}
                             title="Edit Rule Parameters"
-                            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground press-scale-sm"
+                            className="h-8 px-2 text-[13px] text-muted-foreground hover:text-foreground press-scale-sm"
                           >
                             <Edit2 size={13} className="mr-1" />
                             Edit
@@ -500,7 +499,7 @@ export function RuleSetsTab({
                             disabled={deletingId === rule.id}
                             onClick={() => handleDelete(rule)}
                             title="Delete Rule"
-                            className="h-8 px-2 text-xs text-muted-foreground hover:text-rose-400 press-scale-sm"
+                            className="h-8 px-2 text-[13px] text-muted-foreground hover:text-rose-400 press-scale-sm"
                           >
                             <Trash2 size={13} />
                           </Button>

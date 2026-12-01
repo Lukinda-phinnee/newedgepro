@@ -84,11 +84,11 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
   }, [trades]);
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="apple-ui grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {/* 1. Review Queue Progress */}
-      <Card className="group relative overflow-hidden rounded-2xl border-border/70 bg-card/80 p-4.5 backdrop-blur-sm transition-all duration-200 hover:border-border hover:shadow-xs">
+      <Card className="group relative overflow-hidden rounded-xl border-border bg-card p-4 transition-all duration-200 hover:border-border hover:shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-[12px] font-medium text-muted-foreground">
             Audit Progress
           </span>
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-hover:text-foreground">
@@ -100,7 +100,7 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
           <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {stats.reviewRate}%
           </span>
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="text-[13px] text-muted-foreground tabular-nums">
             {stats.reviewedCount} of {stats.total} trades
           </span>
         </div>
@@ -113,7 +113,7 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
           />
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between text-[11px]">
+        <div className="mt-2.5 flex items-center justify-between text-[12px]">
           {stats.unreviewedCount > 0 ? (
             <Badge variant="warning" size="sm">
               {stats.unreviewedCount} awaiting review
@@ -132,9 +132,9 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
       </Card>
 
       {/* 2. Rule Adherence */}
-      <Card className="group relative overflow-hidden rounded-2xl border-border/70 bg-card/80 p-4.5 backdrop-blur-sm transition-all duration-200 hover:border-border hover:shadow-xs">
+      <Card className="group relative overflow-hidden rounded-xl border-border bg-card p-4 transition-all duration-200 hover:border-border hover:shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-[12px] font-medium text-muted-foreground">
             Plan Adherence
           </span>
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-hover:text-foreground">
@@ -146,10 +146,10 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
           <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {stats.ruleAdherenceRate}%
           </span>
-          <span className="text-xs text-muted-foreground">followed rules</span>
+          <span className="text-[13px] text-muted-foreground">followed rules</span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-1 text-[11px]">
+        <div className="mt-3 flex items-center justify-between gap-1 text-[12px]">
           <Badge
             variant={
               stats.ruleAdherenceRate >= 80
@@ -189,9 +189,9 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
       </Card>
 
       {/* 3. Execution Quality */}
-      <Card className="group relative overflow-hidden rounded-2xl border-border/70 bg-card/80 p-4.5 backdrop-blur-sm transition-all duration-200 hover:border-border hover:shadow-xs">
+      <Card className="group relative overflow-hidden rounded-xl border-border bg-card p-4 transition-all duration-200 hover:border-border hover:shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-[12px] font-medium text-muted-foreground">
             Execution Quality
           </span>
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-hover:text-foreground">
@@ -204,12 +204,12 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
             {stats.avgRating ? `${stats.avgRating}` : "—"}
           </span>
           {stats.avgRating && (
-            <span className="text-xs text-muted-foreground">/ 5.0 rating</span>
+            <span className="text-[13px] text-muted-foreground">/ 5.0 rating</span>
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px]">
-          <Badge variant="violet" size="sm">
+        <div className="mt-3 flex items-center justify-between text-[12px]">
+          <Badge variant="success" size="sm">
             {stats.gradeACount} Grade A Setups
           </Badge>
           <span className="text-muted-foreground">playbook benchmark</span>
@@ -217,9 +217,9 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
       </Card>
 
       {/* 4. Primary Leak */}
-      <Card className="group relative overflow-hidden rounded-2xl border-border/70 bg-card/80 p-4.5 backdrop-blur-sm transition-all duration-200 hover:border-border hover:shadow-xs">
+      <Card className="group relative overflow-hidden rounded-xl border-border bg-card p-4 transition-all duration-200 hover:border-border hover:shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-[12px] font-medium text-muted-foreground">
             Top Execution Leak
           </span>
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-hover:text-foreground">
@@ -239,7 +239,7 @@ export function TradeReviewStats({ trades, currency = "USD" }: TradeReviewStatsP
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px]">
+        <div className="mt-3 flex items-center justify-between text-[12px]">
           {stats.topLeaks.length > 0 ? (
             <>
               <Badge variant="destructive" size="sm">

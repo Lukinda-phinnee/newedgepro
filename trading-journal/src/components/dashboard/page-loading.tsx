@@ -19,7 +19,26 @@ export function TradeReviewPageLoading() {
 }
 
 export function PortfolioHubPageLoading() {
-  return <div className="space-y-5"><Block className="h-40 w-full" /><div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Block key={i} className="h-52" />)}</div></div>;
+  return (
+    <div role="status" aria-label="Loading portfolio overview" className="apple-ui space-y-5">
+      <span className="sr-only">Loading portfolio overview</span>
+      <Metrics />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Block className="h-[300px] lg:col-span-8" />
+        <Block className="h-[300px] lg:col-span-4" />
+      </div>
+      <div className="flex flex-col gap-3 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between">
+        <Block className="h-10 w-full max-w-[420px]" />
+        <div className="flex gap-2">
+          <Block className="h-9 w-52" />
+          <Block className="h-9 w-32" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => <Block key={index} className="h-60" />)}
+      </div>
+    </div>
+  );
 }
 
 export function EdgePageLoading() {

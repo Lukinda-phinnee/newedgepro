@@ -171,16 +171,17 @@ export function CreateAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto p-0 sm:max-w-2xl">
-        <div className="relative border-b border-border/80 bg-gradient-to-b from-card to-card/60 p-5 sm:p-6">
+      <DialogContent className="apple-ui max-h-[90vh] max-w-2xl overflow-y-auto p-0 sm:max-w-2xl">
+        <div className="relative border-b border-border/80 bg-muted/30 p-5 sm:p-6">
           <button
             type="button"
+            aria-label="Close dialog"
             onClick={handleClose}
-            className="absolute top-5 right-5 rounded-lg p-1.5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground"
+            className="absolute top-5 right-5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={18} />
           </button>
-          <DialogTitle className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <DialogTitle className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Add New Account
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -191,13 +192,14 @@ export function CreateAccountDialog({
           <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-background/50 p-1.5">
             <button
               type="button"
+              aria-pressed={accountType === "demo"}
               onClick={() => {
                 setAccountType("demo");
                 setBrokerName("EdgePro Simulated");
               }}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all ${
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 accountType === "demo"
-                  ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
+                  ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -206,13 +208,14 @@ export function CreateAccountDialog({
             </button>
             <button
               type="button"
+              aria-pressed={accountType === "live"}
               onClick={() => {
                 setAccountType("live");
                 setBrokerName("Interactive Brokers");
               }}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all ${
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 accountType === "live"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-950/40"
+                  ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -224,20 +227,20 @@ export function CreateAccountDialog({
 
         <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-6">
           {error && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
-              <ShieldAlert size={16} className="shrink-0 text-rose-400" />
+            <div className="flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-[13px] text-destructive">
+              <ShieldAlert size={16} className="shrink-0 text-rose-700 dark:text-rose-400" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Core Info */}
           <div className="space-y-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-[13px] font-semibold text-foreground">
               1. Account Identity & Broker
             </h4>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="create-account-name" className="text-xs">
+                <Label htmlFor="create-account-name" className="text-[13px]">
                   Account Name <span className="text-muted-foreground">(optional)</span>
                 </Label>
                 <Input
@@ -246,19 +249,19 @@ export function CreateAccountDialog({
                   onChange={(e) => setName(e.target.value)}
                   placeholder={accountType === "demo" ? "e.g. Apex 50k Combine 1" : "e.g. IBKR Main Futures"}
                   maxLength={100}
-                  className="h-9 text-xs"
+                  className="h-9 text-[13px]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="create-account-broker" className="text-xs">
+                <Label htmlFor="create-account-broker" className="text-[13px]">
                   Broker / Prop Firm
                 </Label>
                 <select
                   id="create-account-broker"
                   value={brokerName}
                   onChange={(e) => setBrokerName(e.target.value)}
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {POPULAR_BROKERS.map((b) => (
                     <option key={b} value={b}>
@@ -272,7 +275,7 @@ export function CreateAccountDialog({
 
             {brokerName === "Custom" && (
               <div className="space-y-1.5">
-                <Label htmlFor="create-account-custom-broker" className="text-xs">
+                <Label htmlFor="create-account-custom-broker" className="text-[13px]">
                   Specify Broker / Firm Name
                 </Label>
                 <Input
@@ -280,14 +283,14 @@ export function CreateAccountDialog({
                   value={customBroker}
                   onChange={(e) => setCustomBroker(e.target.value)}
                   placeholder="e.g. Tradovate, FTMO, Bybit"
-                  className="h-9 text-xs"
+                  className="h-9 text-[13px]"
                 />
               </div>
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="create-account-balance" className="text-xs">
+                <Label htmlFor="create-account-balance" className="text-[13px]">
                   Starting Capital / Balance
                 </Label>
                 <div className="relative">
@@ -300,23 +303,23 @@ export function CreateAccountDialog({
                     onChange={(e) => setStartingBalance(e.target.value)}
                     placeholder="50000"
                     required
-                    className="h-9 pr-14 text-xs font-semibold"
+                    className="h-9 pr-14 text-[13px] font-semibold"
                   />
-                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-muted-foreground">
                     {currency}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="create-account-currency" className="text-xs">
+                <Label htmlFor="create-account-currency" className="text-[13px]">
                   Base Currency
                 </Label>
                 <select
                   id="create-account-currency"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>
@@ -332,14 +335,14 @@ export function CreateAccountDialog({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-[13px] font-semibold text-foreground">
                   2. Risk Guardrails & Targets
                 </h4>
-                <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+                <p className="mt-0.5 text-[12px] text-muted-foreground/80">
                   Rules enforced by EdgePro to keep your drawdown and emotional capital secure.
                 </p>
               </div>
-              <span className="rounded-md border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+              <span className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary">
                 Active Protection
               </span>
             </div>
@@ -347,11 +350,11 @@ export function CreateAccountDialog({
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Daily Loss */}
               <div className="rounded-lg border border-border/70 bg-background/50 p-3">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <Label htmlFor="max-daily-loss" className="text-xs text-foreground/90">
+                <div className="flex items-center justify-between text-[13px] font-medium">
+                  <Label htmlFor="max-daily-loss" className="text-[13px] text-foreground">
                     Max Daily Loss (%)
                   </Label>
-                  <span className="text-[11px] font-semibold text-rose-400">
+                  <span className="text-[12px] font-semibold text-rose-700 dark:text-rose-400">
                     -${dailyLossNum.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                   </span>
                 </div>
@@ -363,20 +366,20 @@ export function CreateAccountDialog({
                   max="100"
                   value={maxDailyLossPercent}
                   onChange={(e) => setMaxDailyLossPercent(e.target.value)}
-                  className="mt-2 h-8 text-xs font-medium"
+                  className="mt-2 h-9 text-[13px] font-medium"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[12px] text-muted-foreground">
                   Lock trading if daily losses exceed this threshold.
                 </p>
               </div>
 
               {/* Max Drawdown */}
               <div className="rounded-lg border border-border/70 bg-background/50 p-3">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <Label htmlFor="max-drawdown" className="text-xs text-foreground/90">
+                <div className="flex items-center justify-between text-[13px] font-medium">
+                  <Label htmlFor="max-drawdown" className="text-[13px] text-foreground">
                     Max Drawdown (%)
                   </Label>
-                  <span className="text-[11px] font-semibold text-amber-400">
+                  <span className="text-[12px] font-semibold text-amber-700 dark:text-amber-400">
                     -${drawdownNum.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                   </span>
                 </div>
@@ -388,20 +391,20 @@ export function CreateAccountDialog({
                   max="100"
                   value={maxDrawdownPercent}
                   onChange={(e) => setMaxDrawdownPercent(e.target.value)}
-                  className="mt-2 h-8 text-xs font-medium"
+                  className="mt-2 h-9 text-[13px] font-medium"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[12px] text-muted-foreground">
                   Total account drop before breach warning / stop.
                 </p>
               </div>
 
               {/* Profit Target */}
               <div className="rounded-lg border border-border/70 bg-background/50 p-3">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <Label htmlFor="profit-target" className="text-xs text-foreground/90">
+                <div className="flex items-center justify-between text-[13px] font-medium">
+                  <Label htmlFor="profit-target" className="text-[13px] text-foreground">
                     Profit Target (%)
                   </Label>
-                  <span className="text-[11px] font-semibold text-emerald-400">
+                  <span className="text-[12px] font-semibold text-emerald-700 dark:text-emerald-400">
                     +${profitTargetNum.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                   </span>
                 </div>
@@ -413,20 +416,20 @@ export function CreateAccountDialog({
                   max="1000"
                   value={profitTargetPercent}
                   onChange={(e) => setProfitTargetPercent(e.target.value)}
-                  className="mt-2 h-8 text-xs font-medium"
+                  className="mt-2 h-9 text-[13px] font-medium"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[12px] text-muted-foreground">
                   Milestone goal (e.g. combine pass target or monthly goal).
                 </p>
               </div>
 
               {/* Risk per trade */}
               <div className="rounded-lg border border-border/70 bg-background/50 p-3">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <Label htmlFor="risk-per-trade" className="text-xs text-foreground/90">
+                <div className="flex items-center justify-between text-[13px] font-medium">
+                  <Label htmlFor="risk-per-trade" className="text-[13px] text-foreground">
                     Risk Per Trade (%)
                   </Label>
-                  <span className="text-[11px] font-semibold text-violet-300">
+                  <span className="text-[12px] font-semibold text-primary">
                     ${riskTradeNum.toLocaleString("en-US", { maximumFractionDigits: 0 })} / trade
                   </span>
                 </div>
@@ -438,9 +441,9 @@ export function CreateAccountDialog({
                   max="100"
                   value={riskPerTradePercent}
                   onChange={(e) => setRiskPerTradePercent(e.target.value)}
-                  className="mt-2 h-8 text-xs font-medium"
+                  className="mt-2 h-9 text-[13px] font-medium"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[12px] text-muted-foreground">
                   Maximum permitted loss size per setup.
                 </p>
               </div>
@@ -449,10 +452,10 @@ export function CreateAccountDialog({
             {/* Max trades per day */}
             <div className="flex items-center justify-between rounded-lg border border-border/70 bg-background/50 p-3">
               <div>
-                <Label htmlFor="max-trades-day" className="text-xs font-medium text-foreground/90">
+                <Label htmlFor="max-trades-day" className="text-[13px] font-medium text-foreground">
                   Daily Execution Cap
                 </Label>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[12px] text-muted-foreground">
                   Maximum executions per day to curb overtrading.
                 </p>
               </div>
@@ -464,9 +467,9 @@ export function CreateAccountDialog({
                   max="100"
                   value={maxTradesPerDay}
                   onChange={(e) => setMaxTradesPerDay(e.target.value)}
-                  className="h-8 w-20 text-center text-xs font-semibold"
+                  className="h-8 w-20 text-center text-[13px] font-semibold"
                 />
-                <span className="text-xs text-muted-foreground">trades</span>
+                <span className="text-[13px] text-muted-foreground">trades</span>
               </div>
             </div>
           </div>
@@ -477,14 +480,14 @@ export function CreateAccountDialog({
               variant="outline"
               onClick={handleClose}
               disabled={loading}
-              className="h-9 px-4 text-xs"
+              className="h-9 px-4 text-[13px]"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="h-9 gap-1.5 bg-violet-600 px-5 text-xs font-medium text-white shadow-sm hover:bg-violet-500"
+              className="h-9 gap-1.5 bg-primary px-5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90"
             >
               {loading ? (
                 <>

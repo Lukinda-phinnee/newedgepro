@@ -16,7 +16,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import { OverviewTab } from "@/components/rule-engine/overview-tab";
 import { RuleSetsTab } from "@/components/rule-engine/rule-sets-tab";
 import { SimulationTab } from "@/components/rule-engine/simulation-tab";
@@ -250,33 +249,33 @@ export function RuleEngineView({
   };
 
   return (
-    <div className="w-full space-y-5">
+    <div className="apple-ui w-full space-y-5">
       {/* 
         TITLE SECTION:
         100% width, no max-width, 1rem padding in main wrapper.
         NO upper badge, NO subtitle, as explicitly requested!
       */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Rule Engine
         </h1>
 
         {/* Top Controls: Scope Selector & New Rule */}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Scope Selector: Global vs Specific Account */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/70 px-2.5 py-1 text-xs shadow-sm">
-            <Globe size={13} className="text-violet-400 shrink-0" />
-            <span className="text-[11px] text-muted-foreground font-medium">Scope:</span>
+          <div className="flex h-9 items-center gap-2 rounded-md border border-border bg-background px-2.5">
+            <Globe size={14} className="text-muted-foreground shrink-0" />
+            <span className="text-[13px] text-muted-foreground font-medium">Scope</span>
             <select
               value={selectedScope}
               onChange={(e) => setSelectedScope(e.target.value)}
-              className="bg-transparent font-semibold text-foreground text-xs focus:outline-none cursor-pointer"
+              className="max-w-56 bg-transparent text-[13px] font-medium text-foreground outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="global" className="bg-neutral-900 text-white">
+              <option value="global" className="bg-popover text-popover-foreground">
                 Global System (All Accounts)
               </option>
               {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id} className="bg-neutral-900 text-white">
+                <option key={acc.id} value={acc.id} className="bg-popover text-popover-foreground">
                   Account: {acc.name} ({acc.currency})
                 </option>
               ))}
@@ -290,7 +289,7 @@ export function RuleEngineView({
               setEditingRule(null);
               setEditorOpen(true);
             }}
-            className="h-8 text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30 press-scale"
+            className="h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus size={13} className="mr-1.5" />
             New Rule
@@ -299,8 +298,26 @@ export function RuleEngineView({
       </div>
 
       {/* Navigation Tabs Bar — Apple §12: translucent material on tab chrome */}
-      <div className="flex items-center justify-between border-b border-border/70 pb-px relative">
-        <div className="flex items-center gap-1 relative">
+      <div className="flex flex-col gap-3 border-b border-border pb-2 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="Rule engine sections"
+          onKeyDown={(event) => {
+            if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+            const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
+            if (currentIndex < 0) return;
+            event.preventDefault();
+            const nextIndex = event.key === "Home"
+              ? 0
+              : event.key === "End"
+              ? tabs.length - 1
+              : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            tabs[nextIndex].focus();
+            switchTab(TAB_ORDER[nextIndex]);
+          }}
+          className="inline-flex w-fit items-center gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5"
+        >
           {(["overview", "rulesets", "simulation"] as TabKey[]).map((tab) => {
             const isActive = activeTab === tab;
             const icons = { overview: LayoutDashboard, rulesets: Layers, simulation: Zap };
@@ -311,19 +328,23 @@ export function RuleEngineView({
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                id={`rule-engine-tab-${tab}`}
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                aria-controls={`rule-engine-panel-${tab}`}
                 onClick={() => switchTab(tab)}
                 className={cn(
-                  "relative flex items-center gap-2 px-4 py-2.5 text-xs font-semibold -mb-px press-scale-sm",
+                  "flex h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "text-primary-foreground"
+                    ? "bg-primary/10 text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {isActive && <SlidingTabIndicator layoutId="rule-engine-tab-indicator" />}
-                <Icon size={14} className={isActive ? "text-primary-foreground" : "text-muted-foreground"} />
+                <Icon size={14} className={isActive ? "text-primary" : "text-muted-foreground"} />
                 {labels[tab]}
                 {tab === "rulesets" && (
-                  <span className="ml-0.5 rounded-full bg-white/[0.08] px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground">
+                  <span className={cn("ml-0.5 rounded px-1.5 py-0.5 text-[12px] font-medium tabular-nums", isActive ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground")}>
                     {activeRuleSet.rules?.length || 0}
                   </span>
                 )}
@@ -333,8 +354,8 @@ export function RuleEngineView({
         </div>
 
         {/* Scope Pill */}
-        <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span className="size-2 rounded-full bg-emerald-400" />
+        <div className="hidden sm:flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <span className="size-2 rounded-full bg-emerald-700 dark:bg-emerald-400" />
           <span>
             {selectedScope === "global"
               ? "System Default Guardrails (Active on all accounts)"
@@ -347,6 +368,10 @@ export function RuleEngineView({
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={activeTab}
+          id={`rule-engine-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`rule-engine-tab-${activeTab}`}
+          tabIndex={0}
           custom={direction}
           initial={{ opacity: 0, x: direction * 30 }}
           animate={{ opacity: 1, x: 0 }}

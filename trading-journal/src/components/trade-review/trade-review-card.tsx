@@ -52,9 +52,9 @@ export function TradeReviewCard({
   return (
     <Card
       className={cn(
-        "group relative flex flex-col justify-between rounded-2xl border-border/70 bg-card/80 p-4.5 backdrop-blur-sm transition-all duration-200 hover:border-border hover:shadow-xs",
-        isUnreviewed && "border-amber-500/25 bg-amber-500/[0.015]",
-        isFlagged && "border-violet-500/30 bg-violet-500/[0.015]"
+        "group relative flex flex-col justify-between rounded-xl border border-border bg-card p-4 transition-colors duration-200 hover:border-ring/50",
+        isUnreviewed && "border-amber-500/30",
+        isFlagged && "border-primary/30"
       )}
     >
       <div>
@@ -67,7 +67,7 @@ export function TradeReviewCard({
                 Awaiting Review
               </Badge>
             ) : isFlagged ? (
-              <Badge variant="violet" size="sm">
+              <Badge variant="muted" size="sm" className="border-primary/25 bg-primary/10 text-primary text-[12px] tracking-normal">
                 <Bookmark size={10} fill="currentColor" />
                 Flagged for Study
               </Badge>
@@ -82,11 +82,11 @@ export function TradeReviewCard({
             {trade.executionGrade && (
               <span
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tabular-nums tracking-wide border",
+                  "rounded-md px-1.5 py-0.5 text-[12px] font-semibold uppercase tabular-nums tracking-wide border",
                   trade.executionGrade === "A+" || trade.executionGrade === "A"
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                     : trade.executionGrade === "B"
-                    ? "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-300"
+                    ? "border-primary/30 bg-primary/10 text-primary dark:text-primary"
                     : trade.executionGrade === "C"
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                     : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -111,12 +111,13 @@ export function TradeReviewCard({
             type="button"
             onClick={() => onToggleFlag(trade)}
             className={cn(
-              "flex size-7 items-center justify-center rounded-lg text-xs transition active:scale-95",
+              "inline-flex size-8 items-center justify-center rounded-md text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isFlagged
-                ? "bg-violet-500/15 text-violet-500 dark:text-violet-300"
-                : "text-muted-foreground/60 hover:bg-secondary hover:text-foreground"
+                ? "bg-primary/15 text-primary dark:text-primary"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
             )}
             title={isFlagged ? "Remove study flag" : "Flag for weekend study"}
+            aria-label={isFlagged ? "Remove study flag" : "Flag for study"}
           >
             <Bookmark size={13} fill={isFlagged ? "currentColor" : "none"} />
           </button>
@@ -126,14 +127,14 @@ export function TradeReviewCard({
         <div className="mt-3.5 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-base font-bold tracking-tight text-foreground">
+              <span className="text-base font-semibold tracking-tight text-foreground">
                 {trade.symbol}
               </span>
-              {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-600 dark:text-amber-400">Sample</span>}
+              {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[12px] font-semibold uppercase text-amber-600 dark:text-amber-400">Sample</span>}
 
               <span
                 className={cn(
-                  "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                  "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold uppercase",
                   trade.side === "long"
                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                     : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -144,14 +145,14 @@ export function TradeReviewCard({
               </span>
 
               {trade.strategy && (
-                <span className="text-[11px] font-medium text-muted-foreground">
+                <span className="text-[12px] font-medium text-muted-foreground">
                   • {trade.strategy}
                 </span>
               )}
 
               {trade.screenshots && trade.screenshots.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-md bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                  className="inline-flex items-center gap-1 rounded-md bg-secondary/80 px-1.5 py-0.5 text-[12px] font-medium text-muted-foreground"
                   title={`${trade.screenshots.length} chart screenshot${trade.screenshots.length === 1 ? "" : "s"}`}
                 >
                   <LucideImage size={10} />
@@ -161,7 +162,7 @@ export function TradeReviewCard({
             </div>
 
             <div
-              className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"
+              className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground"
               suppressHydrationWarning
             >
               <Clock size={11} className="text-muted-foreground/70" />
@@ -181,7 +182,7 @@ export function TradeReviewCard({
           <div className="text-right">
             <div
               className={cn(
-                "text-lg font-bold tracking-tight tabular-nums",
+                "text-lg font-semibold tracking-tight tabular-nums",
                 isProfitable
                   ? "text-emerald-600 dark:text-emerald-400"
                   : isLoss
@@ -192,7 +193,7 @@ export function TradeReviewCard({
               {isProfitable ? "+" : ""}
               ${trade.pnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
-            <div className="text-xs text-muted-foreground tabular-nums">
+            <div className="text-[13px] text-muted-foreground tabular-nums">
               {isProfitable ? "+" : ""}
               {trade.pnlPercentage.toFixed(2)}%
               {trade.rMultiple !== undefined && ` (${trade.rMultiple >= 0 ? "+" : ""}${trade.rMultiple}R)`}
@@ -205,7 +206,7 @@ export function TradeReviewCard({
           <div className="mt-2.5">
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-[11px] font-medium",
+                "inline-flex items-center gap-1 text-[12px] font-medium",
                 trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                   ? "text-rose-600 dark:text-rose-400"
                   : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
@@ -239,13 +240,13 @@ export function TradeReviewCard({
             {trade.mistakeTags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-md border border-border/50 bg-secondary/40 px-2 py-0.5 text-[10px] font-medium text-foreground/80"
+                className="rounded-md border border-border/50 bg-secondary/40 px-2 py-0.5 text-[12px] font-medium text-foreground/80"
               >
                 {tag}
               </span>
             ))}
             {trade.mistakeTags.length > 3 && (
-              <span className="rounded-md bg-secondary/30 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded-md bg-secondary/30 px-1.5 py-0.5 text-[12px] text-muted-foreground">
                 +{trade.mistakeTags.length - 3}
               </span>
             )}
@@ -253,7 +254,7 @@ export function TradeReviewCard({
         )}
 
         {/* Refined Reflection / Notes Quote */}
-        <div className="mt-3 border-l-2 border-border/80 pl-2.5 text-xs text-foreground/80">
+        <div className="mt-3 border-l-2 border-border/80 pl-2.5 text-[13px] text-foreground/80">
           {trade.lessonsLearned ? (
             <p className="line-clamp-2 leading-relaxed">
               <span className="font-semibold text-foreground">Rule: </span>
@@ -274,14 +275,14 @@ export function TradeReviewCard({
               {trade.notes}
             </p>
           ) : (
-            <p className="italic text-muted-foreground/50">No review notes recorded yet</p>
+            <p className="italic text-muted-foreground/70">No review notes recorded yet</p>
           )}
         </div>
       </div>
 
       {/* Card Action Footer */}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/50 pt-3">
-        <div className="text-[11px] text-muted-foreground" suppressHydrationWarning>
+        <div className="text-[12px] text-muted-foreground" suppressHydrationWarning>
           {trade.reviewedAt ? (
             <span>Audited {new Date(trade.reviewedAt).toLocaleDateString()}</span>
           ) : (
@@ -297,7 +298,7 @@ export function TradeReviewCard({
           variant={isUnreviewed ? "default" : "outline"}
           onClick={() => onReviewClick(trade)}
           className={cn(
-            "h-8 gap-1.5 text-xs font-medium active:scale-[0.98] transition-transform",
+            "h-9 gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
             isUnreviewed && "shadow-xs"
           )}
         >

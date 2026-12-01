@@ -3,17 +3,11 @@
 import { useMemo, useState } from "react";
 import {
   BriefcaseBusiness,
-  DollarSign,
-  Filter,
   Plus,
-  RotateCcw,
   Search,
-  ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { TradingAccount, PortfolioSummary } from "@/types/account";
 import { useActiveAccount } from "@/components/active-account-context";
 import { PortfolioSummaryBanner } from "./portfolio-summary-banner";
@@ -157,7 +151,7 @@ export function PortfolioHubView({
   }, [accounts, search, filterTab, sortBy]);
 
   return (
-    <div className="space-y-3">
+    <div className="apple-ui space-y-5">
       {/* Aggregated Portfolio Banner */}
       <PortfolioSummaryBanner
         accounts={accounts}
@@ -175,53 +169,53 @@ export function PortfolioHubView({
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-3 border-y border-border/70 py-3.5 sm:flex-row sm:items-center">
           {/* Tabs */}
-          <div className="relative flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label="Filter accounts" className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5">
             <button
               type="button"
+              aria-pressed={filterTab === "all"}
               onClick={() => setFilterTab("all")}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`h-9 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 filterTab === "all"
-                  ? "text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {filterTab === "all" && <SlidingTabIndicator layoutId="portfolio-filter-tabs" />}
               All Accounts ({accounts.length})
             </button>
             <button
               type="button"
+              aria-pressed={filterTab === "demo"}
               onClick={() => setFilterTab("demo")}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`h-9 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 filterTab === "demo"
-                  ? "text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {filterTab === "demo" && <SlidingTabIndicator layoutId="portfolio-filter-tabs" />}
               Demo / Paper ({accounts.filter((a) => a.accountType === "demo").length})
             </button>
             <button
               type="button"
+              aria-pressed={filterTab === "live"}
               onClick={() => setFilterTab("live")}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`h-9 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 filterTab === "live"
-                  ? "text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {filterTab === "live" && <SlidingTabIndicator layoutId="portfolio-filter-tabs" />}
               Live Brokers ({accounts.filter((a) => a.accountType === "live").length})
             </button>
             <button
               type="button"
+              aria-pressed={filterTab === "active"}
               onClick={() => setFilterTab("active")}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`h-9 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 filterTab === "active"
-                  ? "text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              {filterTab === "active" && <SlidingTabIndicator layoutId="portfolio-filter-tabs" />}
               Active Only ({accounts.filter((a) => a.status === "active").length})
             </button>
           </div>
@@ -238,7 +232,7 @@ export function PortfolioHubView({
                 placeholder="Search accounts or brokers..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8.5 pl-8 text-xs"
+                className="h-9 rounded-md border-border bg-background pl-8 text-[13px]"
               />
             </div>
 
@@ -247,7 +241,7 @@ export function PortfolioHubView({
               onChange={(e) =>
                 setSortBy(e.target.value as "balance-desc" | "pnl-desc" | "newest")
               }
-              className="h-8.5 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="balance-desc">Sort: Highest Balance</option>
               <option value="pnl-desc">Sort: Highest Return</option>
@@ -257,7 +251,7 @@ export function PortfolioHubView({
             <Button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="h-8.5 gap-1.5 bg-violet-600 px-3.5 text-xs font-medium text-white shadow-sm hover:bg-violet-500 shrink-0"
+              className="h-9 shrink-0 gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90"
             >
               <Plus size={14} />
               <span>Add Account</span>
@@ -280,14 +274,14 @@ export function PortfolioHubView({
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card/40 py-16 px-4 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-400">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-card/40 py-16 px-4 text-center">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <BriefcaseBusiness size={22} />
             </div>
             <h3 className="mt-4 text-base font-semibold text-foreground">
               No accounts match your criteria
             </h3>
-            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
               {search
                 ? `No accounts found for "${search}". Try clearing your search term.`
                 : "No accounts found in this category. Add a new demo or live trading account to get started."}
@@ -298,7 +292,7 @@ export function PortfolioHubView({
                   type="button"
                   variant="outline"
                   onClick={() => setSearch("")}
-                  className="h-8.5 text-xs"
+                  className="h-9 text-[13px]"
                 >
                   Clear search
                 </Button>
@@ -306,7 +300,7 @@ export function PortfolioHubView({
               <Button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="h-8.5 gap-1.5 bg-violet-600 px-4 text-xs font-medium text-white shadow-sm hover:bg-violet-500"
+                className="h-9 gap-1.5 bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
               >
                 <Plus size={14} />
                 Create New Account

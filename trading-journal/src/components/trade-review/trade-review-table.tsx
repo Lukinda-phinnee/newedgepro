@@ -57,10 +57,11 @@ export function TradeReviewTable({
   return (
     <div className="space-y-3">
       {/* Table Container */}
-      <div className="w-full overflow-x-auto rounded-2xl border border-border/70 bg-card/80 backdrop-blur-sm shadow-xs">
-        <table className="w-full text-left text-xs">
+      <div className="w-full overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-left text-[13px]">
+          <caption className="sr-only">Trade review queue</caption>
           <thead>
-            <tr className="border-b border-border/70 bg-secondary/30 text-[11px] font-medium text-muted-foreground">
+            <tr className="border-b border-border bg-secondary/50 text-[12px] font-medium text-muted-foreground">
               <th className="py-3 pl-4 pr-3 whitespace-nowrap">Date & Time</th>
               <th className="px-3 py-3 whitespace-nowrap">Symbol</th>
               <th className="px-3 py-3 whitespace-nowrap">Side</th>
@@ -83,7 +84,7 @@ export function TradeReviewTable({
                 >
                   <div className="flex flex-col items-center justify-center">
                     <p className="font-semibold text-foreground">No trades found</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-[13px] text-muted-foreground">
                       Try adjusting your search criteria or review queue filters.
                     </p>
                   </div>
@@ -119,7 +120,7 @@ export function TradeReviewTable({
                       suppressHydrationWarning
                     >
                       <div className="font-medium text-foreground">{dateStr}</div>
-                      <div className="text-[10px] text-muted-foreground">{timeStr}</div>
+                      <div className="text-[12px] text-muted-foreground">{timeStr}</div>
                     </td>
 
                     {/* Symbol */}
@@ -128,10 +129,10 @@ export function TradeReviewTable({
                         <span className="font-semibold tracking-tight text-foreground">
                           {trade.symbol}
                         </span>
-                        {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-600 dark:text-amber-400">Sample</span>}
+                        {trade.isDemo && <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[12px] font-semibold uppercase text-amber-600 dark:text-amber-400">Sample</span>}
                         {trade.screenshots && trade.screenshots.length > 0 && (
                           <span
-                            className="inline-flex items-center gap-0.5 rounded bg-secondary/80 px-1.5 py-0.2 text-[10px] font-medium text-muted-foreground"
+                            className="inline-flex items-center gap-0.5 rounded bg-secondary/80 px-1.5 py-0.2 text-[12px] font-medium text-muted-foreground"
                             title={`${trade.screenshots.length} screenshot${trade.screenshots.length === 1 ? "" : "s"} attached`}
                           >
                             <LucideImage size={10} />
@@ -145,7 +146,7 @@ export function TradeReviewTable({
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                          "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold uppercase",
                           trade.side === "long"
                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                             : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -161,11 +162,11 @@ export function TradeReviewTable({
                     </td>
 
                     {/* Entry / Exit */}
-                    <td className="px-3 py-3 whitespace-nowrap text-xs tabular-nums">
+                    <td className="px-3 py-3 whitespace-nowrap text-[13px] tabular-nums">
                       <div className="font-medium text-foreground">
                         ${trade.entryPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-[12px] text-muted-foreground">
                         {trade.exitPrice !== null ? (
                           `Exit: $${trade.exitPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
                         ) : (
@@ -192,7 +193,7 @@ export function TradeReviewTable({
                           maximumFractionDigits: 2,
                         })}
                       </div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-[12px] text-muted-foreground">
                         {isProfitable ? "+" : ""}
                         {trade.pnlPercentage.toFixed(2)}%
                         {trade.rMultiple !== undefined && ` (${trade.rMultiple >= 0 ? "+" : ""}${trade.rMultiple}R)`}
@@ -202,11 +203,11 @@ export function TradeReviewTable({
                     {/* Strategy */}
                     <td className="px-3 py-3 whitespace-nowrap">
                       {trade.strategy ? (
-                        <span className="text-[11px] font-medium text-muted-foreground">
+                        <span className="text-[12px] font-medium text-muted-foreground">
                           {trade.strategy}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/40">—</span>
+                        <span className="text-muted-foreground/70">—</span>
                       )}
                     </td>
 
@@ -215,7 +216,7 @@ export function TradeReviewTable({
                       {trade.ruleVerdict || trade.followedRules ? (
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1 text-[11px] font-medium",
+                            "inline-flex items-center gap-1 text-[12px] font-medium",
                             trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                               ? "text-rose-600 dark:text-rose-400"
                               : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
@@ -237,7 +238,7 @@ export function TradeReviewTable({
                             : "Compliant"}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/40 text-[11px]">—</span>
+                        <span className="text-muted-foreground/70 text-[12px]">—</span>
                       )}
                     </td>
 
@@ -247,11 +248,11 @@ export function TradeReviewTable({
                         {trade.executionGrade ? (
                           <span
                             className={cn(
-                              "rounded-md px-1.5 py-0.2 text-[10px] font-bold uppercase border tabular-nums",
+                              "rounded-md px-1.5 py-0.2 text-[12px] font-semibold uppercase border tabular-nums",
                               trade.executionGrade === "A+" || trade.executionGrade === "A"
                                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                 : trade.executionGrade === "B"
-                                ? "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-300"
+                                ? "border-primary/30 bg-primary/10 text-primary dark:text-primary"
                                 : trade.executionGrade === "C"
                                 ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                                 : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -260,7 +261,7 @@ export function TradeReviewTable({
                             {trade.executionGrade}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground/40 text-[10px]">—</span>
+                          <span className="text-muted-foreground/70 text-[12px]">—</span>
                         )}
 
                         {trade.reviewRating && trade.reviewRating > 0 && (
@@ -280,19 +281,19 @@ export function TradeReviewTable({
                           {trade.mistakeTags.slice(0, 2).map((tag) => (
                             <span
                               key={tag}
-                              className="truncate rounded border border-border/50 bg-secondary/40 px-1.5 py-0.2 text-[9px] text-foreground/80"
+                              className="truncate rounded border border-border/50 bg-secondary/40 px-1.5 py-0.2 text-[12px] text-foreground/80"
                             >
                               {tag}
                             </span>
                           ))}
                           {trade.mistakeTags.length > 2 && (
-                            <span className="rounded bg-secondary/30 px-1 py-0.2 text-[9px] text-muted-foreground">
+                            <span className="rounded bg-secondary/30 px-1 py-0.2 text-[12px] text-muted-foreground">
                               +{trade.mistakeTags.length - 2}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-muted-foreground/40 text-[11px]">—</span>
+                        <span className="text-muted-foreground/70 text-[12px]">—</span>
                       )}
                     </td>
 
@@ -304,7 +305,7 @@ export function TradeReviewTable({
                           Reviewed
                         </Badge>
                       ) : isFlagged ? (
-                        <Badge variant="violet" size="sm">
+                        <Badge variant="muted" size="sm" className="border-primary/25 bg-primary/10 text-primary text-[12px] tracking-normal">
                           <Bookmark size={10} fill="currentColor" />
                           Flagged
                         </Badge>
@@ -323,12 +324,13 @@ export function TradeReviewTable({
                           type="button"
                           onClick={() => onToggleFlag(trade)}
                           className={cn(
-                            "flex size-7 items-center justify-center rounded-lg transition active:scale-95",
+                            "inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             isFlagged
-                              ? "bg-violet-500/15 text-violet-500 dark:text-violet-300"
-                              : "text-muted-foreground/60 hover:bg-secondary hover:text-foreground"
+                              ? "bg-primary/15 text-primary dark:text-primary"
+                              : "text-muted-foreground hover:bg-accent hover:text-foreground"
                           )}
                           title={isFlagged ? "Remove study flag" : "Flag for study"}
+                          aria-label={isFlagged ? "Remove study flag" : "Flag for study"}
                         >
                           <Bookmark size={13} fill={isFlagged ? "currentColor" : "none"} />
                         </button>
@@ -337,7 +339,7 @@ export function TradeReviewTable({
                           size="sm"
                           variant={isUnreviewed ? "default" : "outline"}
                           onClick={() => onReviewClick(trade)}
-                          className="h-7 gap-1 px-2.5 text-[11px] font-medium"
+                          className="h-9 gap-1 rounded-md px-3 text-[13px] font-medium"
                         >
                           <Edit3 size={11} />
                           {isUnreviewed ? "Review" : "Edit"}
@@ -354,7 +356,7 @@ export function TradeReviewTable({
 
       {/* Pagination Footer */}
       {trades.length > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-1 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-1 text-[13px] text-muted-foreground">
           {/* Summary */}
           <div>
             Showing <span className="font-semibold text-foreground tabular-nums">{startIndex}</span> to{" "}
@@ -372,7 +374,7 @@ export function TradeReviewTable({
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="h-8 rounded-lg border border-border/80 bg-background px-2 text-xs text-foreground shadow-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-9 rounded-md border border-border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>

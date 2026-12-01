@@ -77,55 +77,56 @@ export function CopyRulesModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full max-w-md overflow-y-auto p-0 sm:max-w-md">
+      <DialogContent className="apple-ui max-h-[90vh] w-full max-w-md overflow-y-auto p-0 sm:max-w-md">
         {/* Header - Unified system gradient and borders */}
-        <div className="relative border-b border-border/80 bg-gradient-to-b from-card to-card/60 p-5 sm:p-6">
+        <div className="relative border-b border-border bg-muted/30 p-5 sm:p-6">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="absolute top-5 right-5 rounded-lg p-1.5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground transition press-scale-sm"
+            aria-label="Close dialog"
+            className="absolute top-5 right-5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={18} />
           </button>
 
-          <DialogTitle className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
             Connect Rules to Account
           </DialogTitle>
-          <DialogDescription className="mt-1 text-xs text-muted-foreground">
+          <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
             Copy this rule set into dedicated guardrails for a specific account.
           </DialogDescription>
         </div>
 
         {/* Content - System unified background surfaces */}
         <div className="space-y-4 p-5 sm:p-6">
-          <div className="rounded-xl border border-border/70 bg-card/60 p-3.5 space-y-1 text-xs">
-            <span className="text-[11px] text-muted-foreground block font-medium">Source Rule Set:</span>
+          <div className="rounded-xl border border-border/70 bg-card/60 p-3.5 space-y-1 text-[13px]">
+            <span className="text-[12px] text-muted-foreground block font-medium">Source Rule Set:</span>
             <span className="font-semibold text-foreground block text-sm">
               {sourceRuleSet.name}
             </span>
-            <span className="text-muted-foreground block text-[11px]">
+            <span className="text-muted-foreground block text-[12px]">
               {sourceRuleSet.rules?.length || sourceRuleSet.ruleCount || 0} active rules will be duplicated.
             </span>
           </div>
 
           <div>
-            <Label className="text-xs font-medium text-foreground">
+            <Label className="text-[13px] font-medium text-foreground">
               Select Target Trading Account
             </Label>
             <select
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
-              className="mt-1.5 w-full h-10 rounded-xl border border-border/70 bg-background/50 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="mt-1.5 h-10 w-full rounded-md border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id} className="bg-neutral-900 text-white">
+                <option key={acc.id} value={acc.id} className="bg-popover text-popover-foreground">
                   {acc.name} ({acc.currency} {acc.startingBalance.toLocaleString()} — {acc.accountType})
                 </option>
               ))}
             </select>
           </div>
 
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-[12px] text-muted-foreground leading-relaxed">
             By default, the Rule Engine applies system-wide. Connecting rules to an account creates an account-specific rule set so that this account enforces custom constraints independently of global rules.
           </p>
         </div>
@@ -136,7 +137,7 @@ export function CopyRulesModal({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground hover:text-foreground press-scale-sm"
+            className="text-[13px] text-muted-foreground hover:text-foreground press-scale-sm"
           >
             Cancel
           </Button>
@@ -144,7 +145,7 @@ export function CopyRulesModal({
             type="button"
             onClick={handleCopy}
             disabled={isSubmitting}
-            className="text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30 press-scale-sm"
+            className="h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
           >
             {isSubmitting ? "Connecting..." : "Duplicate to Account"}
           </Button>

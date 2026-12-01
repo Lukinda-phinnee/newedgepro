@@ -57,35 +57,36 @@ export function DeleteAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-0">
-        <div className="relative border-b border-border/80 p-5 sm:p-6">
+      <DialogContent className="apple-ui max-w-md p-0">
+        <div className="relative border-b border-border bg-muted/30 p-5 sm:p-6">
           <button
             type="button"
+            aria-label="Close dialog"
             onClick={() => onOpenChange(false)}
-            className="absolute top-5 right-5 rounded-lg p-1.5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground"
+            className="absolute top-5 right-5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={18} />
           </button>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-destructive/20 bg-destructive/10 px-2.5 py-1 text-[12px] font-medium text-destructive">
             <AlertCircle size={12} />
             <span>Danger Zone</span>
           </div>
-          <DialogTitle className="mt-2 text-lg font-bold tracking-tight text-foreground sm:text-xl">
+          <DialogTitle className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
             Delete Trading Account
           </DialogTitle>
-          <DialogDescription className="mt-1 text-xs text-muted-foreground">
+          <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
             Are you sure you want to delete <span className="font-semibold text-foreground">{account.name}</span>?
           </DialogDescription>
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
           {error && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-[13px] text-destructive">
               {error}
             </div>
           )}
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
             This will permanently remove this account from your portfolio hub. If this was your active default account, EdgePro will automatically assign your next account as primary.
           </p>
 
@@ -95,7 +96,7 @@ export function DeleteAccountDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="h-9 px-4 text-xs"
+              className="h-9 px-4 text-[13px]"
             >
               Cancel
             </Button>
@@ -103,7 +104,7 @@ export function DeleteAccountDialog({
               type="button"
               onClick={handleDelete}
               disabled={loading}
-              className="h-9 gap-1.5 bg-rose-600 px-4 text-xs font-medium text-white shadow-sm hover:bg-rose-500"
+              className="h-9 gap-1.5 bg-destructive px-4 text-[13px] font-medium text-primary-foreground shadow-sm hover:bg-destructive/90"
             >
               {loading ? (
                 <>
