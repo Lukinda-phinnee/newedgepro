@@ -32,6 +32,7 @@ import type {
   RuleSet,
 } from "@/types/rules";
 import { cn } from "@/lib/utils";
+import { notifyRulesChanged } from "@/lib/rules/status-cache";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
 
 // Apple §7: Tab order for directional transitions
@@ -160,6 +161,7 @@ export function RuleEngineView({
         });
       }
     }
+    notifyRulesChanged();
   };
 
   // Handle rule active toggle
@@ -214,6 +216,7 @@ export function RuleEngineView({
       if (!res.ok) {
         throw new Error("Failed to toggle rule active state");
       }
+      notifyRulesChanged();
       showFeedback({ kind: "success", title: "Rule status updated", description: `Rule is now ${nextActive ? "active" : "inactive"}.` });
     } catch (err) {
       console.error("Failed to toggle rule:", err);
@@ -228,6 +231,7 @@ export function RuleEngineView({
       const updatedRules = (prev.rules || []).filter((r) => r.id !== ruleId);
       return { ...prev, rules: updatedRules, ruleCount: updatedRules.length };
     });
+    notifyRulesChanged();
   };
 
   // Handle rule set copied to account
@@ -237,6 +241,7 @@ export function RuleEngineView({
     if (newSet.accountId) {
       setSelectedScope(newSet.accountId);
     }
+    notifyRulesChanged();
   };
 
   const handleSelectCategoryFromOverview = (cat: RuleCategory) => {

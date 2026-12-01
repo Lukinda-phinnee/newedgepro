@@ -138,3 +138,17 @@ export function getCurrentRoutinePhase(
     return "premarket";
   }
 }
+
+/**
+ * Fired after the daily rules-review check-in changes so views that show the
+ * habit (e.g. the dashboard activity calendar) update without refetching.
+ */
+export const ROUTINE_CHECKIN_EVENT = "edgepro:routine-checkin";
+
+export type RoutineCheckinEventDetail = { date: string; checked: boolean };
+
+export function notifyRoutineCheckin(detail: RoutineCheckinEventDetail): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<RoutineCheckinEventDetail>(ROUTINE_CHECKIN_EVENT, { detail }));
+  }
+}

@@ -11,7 +11,9 @@ import {
 
 const bodySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  routineType: z.enum(["premarket", "intraday", "duringmarket", "postmarket"]),
+  // "rules" is the daily rules-review check-in shown in the header; it is a
+  // single-step habit stored alongside the trading routines.
+  routineType: z.enum(["premarket", "intraday", "duringmarket", "postmarket", "rules"]),
   stepId: z.string().min(1).max(60),
   completed: z.boolean(),
 });
@@ -103,10 +105,8 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
 
-  let { date, routineType, stepId, completed } = parsed.data;
-  if (routineType === "duringmarket") {
-    routineType = "intraday";
-  }
+  const { date, stepId, completed, routineType: requestedType } = parsed.data;
+  const routineType = requestedType === "duringmarket" ? "intraday" : requestedType;
   const userId = session.user.id;
 
   // Get current completion row
@@ -118,24 +118,30 @@ export async function POST(request: Request) {
   const current = existing[0];
   const currentSteps: string[] = Array.isArray(current?.completed_steps) ? current.completed_steps : [];
 
-  // Get routine config to know total steps
-  const profileRows = await sql`
-    SELECT pre_market_routine, during_market_routine, post_market_routine
-    FROM user_profile_settings
-    WHERE user_id = ${userId}
-    LIMIT 1
-  `;
-
-  let routine: Routine;
-  if (routineType === "premarket") {
-    routine = (profileRows[0]?.pre_market_routine as Routine) ?? DEFAULT_PRE_MARKET_ROUTINE;
-  } else if (routineType === "intraday") {
-    routine = (profileRows[0]?.during_market_routine as Routine) ?? DEFAULT_DURING_MARKET_ROUTINE;
+  // The daily rules-review check-in has exactly one step and no user-configured
+  // routine; every other type reads its step count from the saved routine.
+  let totalSteps: number;
+  if (routineType === "rules") {
+    totalSteps = 1;
   } else {
-    routine = (profileRows[0]?.post_market_routine as Routine) ?? DEFAULT_POST_MARKET_ROUTINE;
-  }
+    const profileRows = await sql`
+      SELECT pre_market_routine, during_market_routine, post_market_routine
+      FROM user_profile_settings
+      WHERE user_id = ${userId}
+      LIMIT 1
+    `;
 
-  const totalSteps = Array.isArray(routine?.steps) ? routine.steps.length : 0;
+    let routine: Routine;
+    if (routineType === "premarket") {
+      routine = (profileRows[0]?.pre_market_routine as Routine) ?? DEFAULT_PRE_MARKET_ROUTINE;
+    } else if (routineType === "intraday") {
+      routine = (profileRows[0]?.during_market_routine as Routine) ?? DEFAULT_DURING_MARKET_ROUTINE;
+    } else {
+      routine = (profileRows[0]?.post_market_routine as Routine) ?? DEFAULT_POST_MARKET_ROUTINE;
+    }
+
+    totalSteps = Array.isArray(routine?.steps) ? routine.steps.length : 0;
+  }
 
   let newSteps: string[];
   if (completed) {

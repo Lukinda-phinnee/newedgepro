@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import {
@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  BookOpenCheck,
   CheckCircle2,
   CalendarDays,
   ChevronRight,
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import { buildMonthCalendar, DAYS_OF_WEEK, formatDateKey } from "@/lib/trade-calendar";
 import { RoutineBanner } from "@/components/dashboard/routine-banner";
+import { ROUTINE_CHECKIN_EVENT, type RoutineCheckinEventDetail } from "@/lib/routines";
 
 // Apple §4: Spring configs
 const springCard = { type: "spring" as const, damping: 26, stiffness: 260 };
@@ -482,8 +484,55 @@ export function DashboardView({
 }: DashboardViewProps) {
   const [activityView, setActivityView] = useState<"weekly" | "monthly">("weekly");
   const [selectedTradingYear, setSelectedTradingYear] = useState<number | null>(null);
+  const [rulesReadDays, setRulesReadDays] = useState<Set<string>>(() => new Set());
   const today = new Date();
   const todayKey = formatDateKey(today);
+  const activityYear = today.getFullYear();
+  const activityMonthIndex = today.getMonth();
+  const activityMonthKey = `${activityYear}-${String(activityMonthIndex + 1).padStart(2, "0")}`;
+
+  // Days in the displayed month where the trader completed the rules review.
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/routines/completions?month=${activityMonthKey}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        (
+          data: {
+            completions?: Array<{ date: string; routine_type?: string; all_completed?: boolean }>;
+          } | null,
+        ) => {
+          if (!active || !data) return;
+          setRulesReadDays(
+            new Set(
+              (data.completions ?? [])
+                .filter((entry) => entry.routine_type === "rules" && entry.all_completed)
+                .map((entry) => String(entry.date).slice(0, 10)),
+            ),
+          );
+        },
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activityMonthKey]);
+
+  // Keep the calendar in sync when the header check-in is ticked on this page.
+  useEffect(() => {
+    const handleCheckinChange = (event: Event) => {
+      const detail = (event as CustomEvent<RoutineCheckinEventDetail>).detail;
+      if (!detail?.date) return;
+      setRulesReadDays((previous) => {
+        const next = new Set(previous);
+        if (detail.checked) next.add(detail.date);
+        else next.delete(detail.date);
+        return next;
+      });
+    };
+    window.addEventListener(ROUTINE_CHECKIN_EVENT, handleCheckinChange);
+    return () => window.removeEventListener(ROUTINE_CHECKIN_EVENT, handleCheckinChange);
+  }, []);
 
   // ─── Compute Portfolio Value ───
   const portfolioMetrics = useMemo(() => {
@@ -729,10 +778,7 @@ export function DashboardView({
       .slice(0, 5);
   }, [trades]);
 
-  const activityMonth = useMemo(
-    () => buildMonthCalendar(trades, today.getFullYear(), today.getMonth()),
-    [trades, today.getFullYear(), today.getMonth()],
-  );
+  const activityMonth = buildMonthCalendar(trades, activityYear, activityMonthIndex);
   const activityWeek = activityMonth.weeks.find((week) =>
     week.days.some((day) => day.date === todayKey),
   ) ?? activityMonth.weeks[0];
@@ -753,6 +799,9 @@ export function DashboardView({
     : activityMonth.losingTrades;
   const activityProfitDays = activityDays.filter((day) => day.isCurrentMonth && day.totalPnl > 0).length;
   const activityLossDays = activityDays.filter((day) => day.isCurrentMonth && day.totalPnl < 0).length;
+  const rulesReadInPeriod = activityDays.filter(
+    (day) => (activityView === "weekly" || day.isCurrentMonth) && rulesReadDays.has(day.date),
+  ).length;
   const daysInPeriod = activityView === "weekly"
     ? 7
     : new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
@@ -1353,6 +1402,10 @@ export function DashboardView({
                   <span className="relative">{view}</span>
                 </button>)}
               </div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground" title="Days you completed reading your trading rules">
+                <BookOpenCheck size={11} className="text-amber-500" aria-hidden />
+                Rules read
+              </span>
             </div>
             <div className={cn("relative isolate overflow-hidden rounded-full border px-3 py-1.5 text-[10px] font-semibold tabular-nums", activityPnl >= 0 ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300")} aria-label={`${periodLabel}, ${Math.round(progressInPeriod * 100)}% through period, ${fmtCurrency(activityPnl)} profit and loss`}>
               <motion.span aria-hidden="true" className={cn("absolute inset-y-0 left-0 z-0", activityPnl >= 0 ? "bg-emerald-500/45" : "bg-rose-500/45")} initial={{ width: 0 }} animate={{ width: `${Math.min(100, Math.max(0, progressInPeriod * 100))}%` }} transition={{ duration: 0.45, ease: "easeOut" }} />
@@ -1380,7 +1433,7 @@ export function DashboardView({
                       const positive = day.totalPnl > 0;
                       const negative = day.totalPnl < 0;
                       return <div key={day.date} className={cn("group flex min-h-[94px] flex-col justify-between rounded-lg border p-2 transition-colors sm:min-h-[104px]", !visible ? "border-border/20 bg-secondary/5 opacity-20" : hasTrades ? positive ? "border-emerald-500/30 bg-emerald-500/[0.08] dark:bg-emerald-950/20 hover:border-emerald-500/50" : negative ? "border-rose-500/30 bg-rose-500/[0.08] dark:bg-rose-950/20 hover:border-rose-500/50" : "border-border/70 bg-card" : "border-border/50 bg-card/60 hover:bg-secondary/30", day.isToday && "ring-2 ring-blue-500/60 ring-offset-1 ring-offset-background")}>
-                        <div className="flex items-center justify-between gap-1"><span className={cn("flex size-5 items-center justify-center rounded text-[10px] font-semibold", day.isToday ? "bg-blue-600 text-white" : "text-muted-foreground")}>{day.dayOfMonth}</span>{hasTrades && <span className={cn("rounded-full px-1 py-0.5 text-[8px] font-bold", positive ? "bg-emerald-500/20 text-emerald-400" : negative ? "bg-rose-500/20 text-rose-400" : "bg-secondary text-muted-foreground")}>{day.tradeCount}T</span>}</div>
+                        <div className="flex items-center justify-between gap-1"><span className={cn("flex size-5 items-center justify-center rounded text-[10px] font-semibold", day.isToday ? "bg-blue-600 text-white" : "text-muted-foreground")}>{day.dayOfMonth}</span><span className="flex items-center gap-1">{visible && rulesReadDays.has(day.date) && <span title="Trading rules reviewed" aria-label="Trading rules reviewed" className="flex items-center text-amber-500 dark:text-amber-400"><BookOpenCheck size={11} /></span>}{hasTrades && <span className={cn("rounded-full px-1 py-0.5 text-[8px] font-bold", positive ? "bg-emerald-500/20 text-emerald-400" : negative ? "bg-rose-500/20 text-rose-400" : "bg-secondary text-muted-foreground")}>{day.tradeCount}T</span>}</span></div>
                         <div className="my-auto">{hasTrades ? <><div className={cn("truncate text-xs font-bold tabular-nums", positive ? "text-emerald-400" : negative ? "text-rose-400" : "text-foreground/80")}>{positive ? "+" : negative ? "−" : ""}{fmtCurrency(Math.abs(day.totalPnl))}</div><div className="mt-0.5 text-[9px] text-muted-foreground">{day.wins}W · {day.losses}L</div></> : <span className="text-[10px] text-muted-foreground/30">—</span>}</div>
                         <div className="flex flex-wrap gap-1">{hasTrades && Array.from(new Set(day.trades.map((trade) => trade.symbol))).slice(0, 2).map((symbol) => <span key={symbol} className="max-w-full truncate rounded border border-border/60 bg-background/60 px-1 py-0.5 text-[8px] font-medium text-foreground/75">{symbol}</span>)}</div>
                       </div>;
@@ -1406,7 +1459,7 @@ export function DashboardView({
           </div>
           <div className="mt-4"><p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Net P&amp;L</p><p className={cn("mt-1 text-3xl font-semibold tracking-tight tabular-nums", activityPnl > 0 ? "text-emerald-400" : activityPnl < 0 ? "text-rose-400" : "text-foreground")}>{activityPnl > 0 ? "+" : activityPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(activityPnl))}</p></div>
           <div className="mt-4 grid grid-cols-2 gap-2 text-[11px]"><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Trades</p><p className="mt-1 font-semibold">{activityTradeCount}</p></div><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Win rate</p><p className="mt-1 font-semibold">{activityTradeCount ? Math.round(activityWins / activityTradeCount * 100) : 0}%</p></div></div>
-          <div className="mt-4 space-y-3 border-t border-border/50 pt-3 text-[11px]"><div className="flex items-center justify-between"><span className="text-muted-foreground">Record</span><b>{activityWins}W · {activityLosses}L</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Profitable days</span><b className="text-emerald-400">{activityProfitDays}</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Losing days</span><b className="text-rose-400">{activityLossDays}</b></div></div>
+          <div className="mt-4 space-y-3 border-t border-border/50 pt-3 text-[11px]"><div className="flex items-center justify-between"><span className="text-muted-foreground">Record</span><b>{activityWins}W · {activityLosses}L</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Profitable days</span><b className="text-emerald-400">{activityProfitDays}</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Losing days</span><b className="text-rose-400">{activityLossDays}</b></div><div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-muted-foreground"><BookOpenCheck size={11} className="text-amber-500" aria-hidden />Rules read</span><b className="text-amber-500 dark:text-amber-400">{rulesReadInPeriod} {rulesReadInPeriod === 1 ? "day" : "days"}</b></div></div>
           {activityView === "monthly" && <div className="mt-4 border-t border-border/50 pt-3">
             <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Weekly P&amp;L</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -23,6 +23,7 @@ import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import type { Rule, RuleCategory, RuleSet } from "@/types/rules";
 import type { TradingAccount } from "@/types/account";
 import { cn } from "@/lib/utils";
+import { notifyRulesChanged } from "@/lib/rules/status-cache";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
 import {
   getTraderReadableConsequence,
@@ -154,6 +155,7 @@ export function RuleSetsTab({
       showFeedback({ kind: "failure", title: "Rule status wasn’t changed", description: "The server couldn’t update this rule. Please try again." });
       return;
     }
+    notifyRulesChanged();
     showFeedback({ kind: "success", title: "Rule status updated", description: `“${rule.ruleName}” is now ${nextState ? "active" : "inactive"}.` });
   };
 

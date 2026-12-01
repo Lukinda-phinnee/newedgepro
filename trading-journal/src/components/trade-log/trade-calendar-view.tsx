@@ -46,10 +46,14 @@ export function TradeCalendarView({
         const data = await res.json();
         const completions = (data.completions ?? []) as Array<{
           date: string;
+          routine_type?: string;
           all_completed: boolean;
         }>;
         const map = new Map<string, { allDone: boolean; count: number }>();
         for (const c of completions) {
+          // The daily rules-review check-in lives in the same table but is a
+          // separate habit; it must not count as a trading routine day here.
+          if (c.routine_type === "rules") continue;
           const d = String(c.date).slice(0, 10);
           const existing = map.get(d) ?? { allDone: true, count: 0 };
           if (c.all_completed) {
