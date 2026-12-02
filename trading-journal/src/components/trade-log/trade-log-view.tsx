@@ -29,6 +29,16 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
     setTrades(initialTrades);
   }, [initialTrades]);
 
+  useEffect(() => {
+    const handleTradeCreated = (event: Event) => {
+      const trade = (event as CustomEvent<Trade>).detail;
+      if (!trade) return;
+      setTrades((current) => [trade, ...current.filter((item) => item.id !== trade.id)]);
+    };
+    window.addEventListener("trade-log:created", handleTradeCreated);
+    return () => window.removeEventListener("trade-log:created", handleTradeCreated);
+  }, []);
+
   // Active view: 'calendar' or 'table'
   const [activeView, setActiveView] = useState<"calendar" | "table">("calendar");
 
@@ -39,6 +49,7 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
 
   // Modals state
   const [logModalOpen, setLogModalOpen] = useState(false);
+
 
   // Month navigation handlers
   const handlePrevMonth = () => {

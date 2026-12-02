@@ -171,14 +171,14 @@ export function SettingsPage({ name: initialName, email }: SettingsPageProps) {
   const preferencesChanged = draft.timezone !== settings.timezone || draft.timeFormat !== settings.timeFormat || draft.currencyDisplay !== settings.currencyDisplay;
   const handle = (name.trim() || email.split("@")[0] || "trader").split(/[\s._-]+/)[0].toLowerCase();
 
-  return <main className="w-full p-4 sm:p-5">
-    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-5">
+  return <main className="apple-ui w-full px-4 py-5 text-foreground sm:px-6 sm:py-6">
+    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-6">
       <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">Settings</h1>
       <p className="text-sm text-muted-foreground">Set your rules, risk limits, hours, and alerts.</p>
     </header>
 
-    <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto border-y border-border/70 px-4 sm:-mx-5 sm:px-5">
-      <div role="tablist" aria-label="Settings sections" className="relative flex min-w-max items-center gap-1 py-1">
+    <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto border-y border-border/70 bg-background/80 px-4 sm:-mx-6 sm:px-6">
+      <div role="tablist" aria-label="Settings sections" className="relative flex min-w-max items-center gap-1.5 py-2">
         {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`relative z-10 min-h-9 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeTab === tab ? "font-semibold text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"}`}>
           {activeTab === tab && <SlidingTabIndicator layoutId="settings-section-tabs"/>}
           <span className="relative">{tab}{tab === "Notifications" && <span aria-label="Unread notifications" className="ml-1.5 inline-block size-2 rounded-full bg-primary align-middle"/>}</span>
@@ -195,7 +195,7 @@ export function SettingsPage({ name: initialName, email }: SettingsPageProps) {
       <div className="mt-5 grid gap-7 md:grid-cols-[156px_minmax(0,620px)]">
         <div className="flex flex-col items-start gap-3">
           <div className="relative">
-            {settings.avatarData ? <img src={settings.avatarData} alt={`${name || "Account"} profile`} className="size-[116px] rounded-full border border-border object-cover"/> : <div aria-label={`${name || "Account"} avatar`} className="flex size-[116px] items-center justify-center rounded-full border border-border bg-gradient-to-br from-violet-500 to-indigo-700 text-3xl font-semibold text-white">{getInitials(name, email)}</div>}
+            {settings.avatarData ? <img src={settings.avatarData} alt={`${name || "Account"} profile`} className="size-[116px] rounded-full border border-border object-cover"/> : <div aria-label={`${name || "Account"} avatar`} className="flex size-[116px] items-center justify-center rounded-full border border-border bg-muted text-3xl font-semibold text-foreground">{getInitials(name, email)}</div>}
             <button type="button" aria-label="Change profile photo" onClick={() => avatarInput.current?.click()} className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"><Camera size={14}/></button>
             <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={changeAvatar}/>
           </div>
@@ -209,27 +209,27 @@ export function SettingsPage({ name: initialName, email }: SettingsPageProps) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">Phone</p>
+            <p className="text-sm font-medium text-muted-foreground">Phone</p>
             {editing ? <div className="grid max-w-[620px] grid-cols-[minmax(170px,1fr)_minmax(120px,0.85fr)] gap-2 sm:grid-cols-[220px_minmax(0,1fr)]">
               <CountryCodePicker value={draft.phoneCountryCode} regionCode={draft.phoneRegion} onChange={(region, code) => setDraft((current) => ({ ...current, phoneRegion: region, phoneCountryCode: code }))}/>
               <Input ref={phoneInput} className="h-9" type="tel" autoComplete="tel-national" aria-label="Phone number" placeholder="Phone number" value={draft.phoneNumber} maxLength={32} onChange={(event) => setDraft((current) => ({ ...current, phoneNumber: event.target.value }))}/>
-            </div> : <div className="flex max-w-[620px] flex-wrap items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.08] p-3.5 dark:border-amber-400/20 dark:bg-amber-400/[0.07]">
-              <Info size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true"/>
+            </div> : <div className="flex max-w-[620px] flex-wrap items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+              <Info size={16} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true"/>
               <div className="min-w-0 flex-1"><p className="text-sm text-foreground">{settings.phoneNumber ? `${settings.phoneCountryCode} ${settings.phoneNumber}` : "Phone number is not set. Add a contact number to your profile."}</p>{!settings.phoneNumber && <Button size="sm" variant="link" className="mt-1 h-auto px-0 py-0" onClick={() => openEditor(true)}>Add phone number</Button>}</div>
             </div>}
           </div>
 
           <div>
-            <p className="text-xs text-muted-foreground">Email</p>
+            <p className="text-sm font-medium text-muted-foreground">Email</p>
             <p className="mt-1 text-sm text-foreground">{email}</p>
           </div>
 
           <div className="pt-2">
             <h3 className="text-sm font-medium text-foreground">Preferences</h3>
             <div className="mt-4 grid max-w-[620px] gap-x-8 gap-y-4 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs text-muted-foreground">Timezone<select value={draft.timezone} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, timezone: event.target.value }))} className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
-              <label className="space-y-1.5 text-xs text-muted-foreground">Time format<select value={draft.timeFormat} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, timeFormat: event.target.value as "12h" | "24h" }))} className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="24h">24h</option><option value="12h">12h</option></select></label>
-              <label className="space-y-1.5 text-xs text-muted-foreground">Currency display<span className="ml-1 inline-flex align-middle" title="Choose a preferred display currency"><Info size={12}/></span><select value={draft.currencyDisplay} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, currencyDisplay: event.target.value }))} className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Not set</option>{currencies.map((currency) => <option key={currency} value={currency}>{currency}</option>)}</select></label>
+              <label className="space-y-2 text-sm font-medium text-muted-foreground">Timezone<select value={draft.timezone} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, timezone: event.target.value }))} className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
+              <label className="space-y-2 text-sm font-medium text-muted-foreground">Time format<select value={draft.timeFormat} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, timeFormat: event.target.value as "12h" | "24h" }))} className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="24h">24h</option><option value="12h">12h</option></select></label>
+              <label className="space-y-2 text-sm font-medium text-muted-foreground">Currency display<span className="ml-1 inline-flex align-middle" title="Choose a preferred display currency"><Info size={12}/></span><select value={draft.currencyDisplay} disabled={loading} onChange={(event) => setDraft((current) => ({ ...current, currencyDisplay: event.target.value }))} className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Not set</option>{currencies.map((currency) => <option key={currency} value={currency}>{currency}</option>)}</select></label>
               <div className="flex items-end"><Button size="sm" disabled={saving || loading || !preferencesChanged} onClick={savePreferences}>{saving ? "Saving…" : "Save preferences"}</Button></div>
             </div>
           </div>
@@ -237,7 +237,7 @@ export function SettingsPage({ name: initialName, email }: SettingsPageProps) {
           <div className="pt-1"><h3 className="mb-3 text-sm font-medium text-foreground">Theme</h3><div className="max-w-[400px]"><ThemePreference/></div></div>
         </div>
       </div>
-    </section> : <section role="tabpanel" aria-label={`${activeTab} settings`} className="pt-7">
+    </section> : <section role="tabpanel" aria-label={`${activeTab} settings`} className="pt-6">
       <h2 className="text-base font-medium text-foreground">{activeTab}</h2>
       <p className="mt-2 text-sm text-muted-foreground">This settings section isn’t available yet.</p>
     </section>}

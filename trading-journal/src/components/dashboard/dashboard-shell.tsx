@@ -14,8 +14,11 @@ import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { AccountSelector } from "@/components/dashboard/account-selector";
 import { RulesQuickAccess } from "@/components/dashboard/rules-quick-access";
 import { cn } from "@/lib/utils";
-import { NavigationPageLoading } from "@/components/dashboard/page-loading";
 import { BrandMark } from "@/components/brand-mark";
+import { NavigationPageLoading } from "@/components/dashboard/page-loading";
+import { LogTradeDialog } from "@/components/trade-log/log-trade-dialog";
+import type { Trade } from "@/types/trade";
+import { useOperationFeedback } from "@/components/ui/operation-feedback";
 import { useActiveAccount } from "@/components/active-account-context";
 
 const navigationGroups = [
@@ -56,12 +59,15 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const { activeAccount } = useActiveAccount();
+  const { showFeedback } = useOperationFeedback();
+  const [logTradeOpen, setLogTradeOpen] = useState(false);
   const [tradeCount, setTradeCount] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [workspaceHeaderVisible, setWorkspaceHeaderVisible] = useState(false);
   const isNotesWorkspace = pathname.startsWith("/trader-notes/workspace/");
+  useEffect(() => setPendingHref(null), [pathname]);
   useEffect(() => {
     if (!activeAccount) {
       setTradeCount(null);
@@ -91,7 +97,6 @@ export function DashboardShell({
       window.removeEventListener("trade-log:updated", refreshTradeCount);
     };
   }, [activeAccount?.id, pathname]);
-  useEffect(() => setPendingHref(null), [pathname]);
   useEffect(() => {
     setCollapsed(isNotesWorkspace);
     setWorkspaceHeaderVisible(false);
@@ -268,19 +273,15 @@ export function DashboardShell({
             <RulesQuickAccess />
             <AccountSelector />
             <ThemeToggle className="h-10 w-10 rounded-md border-border bg-background/70 backdrop-blur-none lg:h-9 lg:w-9" />
-            <Link
-              href="/trade-log"
-              onClick={(event) => {
-                if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && pathname !== "/trade-log") {
-                  setPendingHref("/trade-log");
-                }
-              }}
+            <button
+              type="button"
+              onClick={() => setLogTradeOpen(true)}
               className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none lg:h-9"
             >
               <Plus size={14} />
               <span className="hidden sm:inline">Log a Trade</span>
               <span className="sr-only sm:hidden">Log a Trade</span>
-            </Link>
+            </button>
           </div>
         </header>
         <main
@@ -302,6 +303,15 @@ export function DashboardShell({
         >
           {pendingHref ? <NavigationPageLoading href={pendingHref} /> : children}
         </main>
+        <LogTradeDialog
+          open={logTradeOpen}
+          onOpenChange={setLogTradeOpen}
+          onTradeLogged={(trade: Trade) => {
+            window.dispatchEvent(new CustomEvent<Trade>("trade-log:created", { detail: trade }));
+            window.dispatchEvent(new Event("trade-log:updated"));
+            showFeedback({ kind: "success", title: "Trade logged", description: `${trade.side.toUpperCase()} ${trade.symbol} was added to your journal.` });
+          }}
+        />
       </div>
     </div>
   );

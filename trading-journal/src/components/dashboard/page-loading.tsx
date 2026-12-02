@@ -1,5 +1,5 @@
 function Block({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl border border-border/60 bg-card/50 ${className}`} />;
+  return <div className={`motion-safe:animate-pulse motion-reduce:animate-none rounded-xl border border-border/60 bg-card/50 ${className}`} />;
 }
 
 function Metrics({ count = 4 }: { count?: number }) {
@@ -7,7 +7,22 @@ function Metrics({ count = 4 }: { count?: number }) {
 }
 
 export function DashboardPageLoading() {
-  return <div className="space-y-5"><Metrics /><div className="grid grid-cols-1 gap-4 lg:grid-cols-5"><Block className="h-[360px] lg:col-span-2" /><Block className="h-[360px] lg:col-span-3" /></div><Block className="h-[300px]" /></div>;
+  return (
+    <div role="status" aria-label="Loading dashboard" className="apple-ui space-y-5">
+      <span className="sr-only">Loading dashboard</span>
+      <Block className="h-20 w-full" />
+      <Metrics />
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
+        <Block className="h-[340px] lg:col-span-2" />
+        <Block className="h-[340px] lg:col-span-3" />
+      </div>
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
+        <Block className="h-[340px] lg:col-span-3" />
+        <Block className="h-[340px] lg:col-span-2" />
+      </div>
+      <Block className="h-[280px] w-full" />
+    </div>
+  );
 }
 
 export function TradeLogPageLoading() {
@@ -51,15 +66,22 @@ export function RuleEnginePageLoading() {
 
 export function PlanPageLoading() {
   return (
-    <div className="w-full max-w-none flex flex-col lg:flex-row gap-6">
-      <div className="flex-1 space-y-4">
-        <Block className="h-28 w-full" />
-        <Block className="h-44 w-full" />
-        <Block className="h-64 w-full" />
+    <div role="status" aria-label="Loading trading plan" className="apple-ui flex min-h-[70vh] flex-col gap-3 lg:flex-row lg:gap-4">
+      <span className="sr-only">Loading trading plan</span>
+      <div className="hidden w-64 shrink-0 space-y-3 lg:block xl:w-72">
+        <Block className="h-12 w-full" />
+        <Block className="h-20 w-full" />
+        <Block className="h-20 w-full" />
+        <Block className="h-20 w-full" />
       </div>
-      <div className="w-full lg:w-80 xl:w-96 shrink-0">
-        <Block className="h-[500px] w-full" />
+      <div className="flex min-h-[70vh] min-w-0 flex-1 flex-col gap-3">
+        <div className="grid h-11 grid-cols-3 gap-1 lg:hidden">
+          {Array.from({ length: 3 }, (_, index) => <Block key={index} className="h-10" />)}
+        </div>
+        <Block className="h-12 w-full" />
+        <Block className="flex-1" />
       </div>
+      <Block className="hidden h-[70vh] w-80 shrink-0 lg:block xl:w-96" />
     </div>
   );
 }

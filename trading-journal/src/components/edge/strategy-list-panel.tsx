@@ -43,10 +43,10 @@ interface StrategyListPanelProps {
 }
 
 const statusDot: Record<StrategyStatus, string> = {
-  ACTIVE: "bg-emerald-500",
-  CALIBRATING: "bg-amber-400",
-  PROBATION: "bg-rose-400",
-  ARCHIVED: "bg-neutral-500",
+  ACTIVE: "bg-success",
+  CALIBRATING: "bg-warning",
+  PROBATION: "bg-destructive",
+  ARCHIVED: "bg-muted-foreground/50",
 };
 
 interface MenuPosition {
@@ -170,15 +170,15 @@ export function StrategyListPanel({
 
   return (
     <>
-      <aside className="edge-type-scale flex flex-col h-full w-full border-r border-border/70 bg-card text-card-foreground overflow-hidden select-none">
+      <aside className="apple-ui flex h-full w-full flex-col overflow-hidden border-r border-border bg-card text-card-foreground">
         {/* Header & Primary Add Strategy Button */}
-        <div className="p-3 pb-2.5 space-y-2.5 border-b border-border/60 shrink-0">
+        <div className="shrink-0 space-y-3 border-b border-border px-4 py-4">
           <div className="flex items-center justify-between px-0.5">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-sm font-semibold text-foreground">
                 Strategies
               </span>
-              <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-full bg-muted/80 text-muted-foreground border border-border/50">
+              <span className="text-xs font-mono font-medium px-1.5 py-0.5 rounded-full bg-muted/80 text-muted-foreground border border-border">
                 {strategies.length}
               </span>
             </div>
@@ -189,7 +189,7 @@ export function StrategyListPanel({
             type="button"
             onClick={onOpenAddModal}
             size="sm"
-            className="w-full h-8 text-xs font-semibold gap-1.5 bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-900/30 cursor-pointer transition-all press-scale"
+            className="h-9 w-full gap-1.5 rounded-lg text-sm font-medium shadow-none transition-colors"
           >
             <Plus size={14} className="stroke-[2.5]" />
             <span>Add Strategy</span>
@@ -198,17 +198,17 @@ export function StrategyListPanel({
 
         {/* Search Filter */}
         {strategies.length > 2 && (
-          <div className="px-3 pt-2.5 pb-2 shrink-0">
+          <div className="shrink-0 px-4 py-3">
             <div className="relative">
               <Search
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search strategies or category…"
-                className="w-full h-7 pl-8 pr-2.5 text-xs bg-muted/40 dark:bg-white/[0.04] border border-border/70 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-violet-500/60 focus:border-violet-500/60 transition-colors"
+                className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
           </div>
@@ -234,15 +234,15 @@ export function StrategyListPanel({
                   }
                 }}
                 className={cn(
-                  "group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg text-left transition-all relative cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-violet-500",
+                  "group relative flex w-full cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "bg-violet-500/[0.12] text-foreground shadow-xs border border-violet-500/25"
-                    : "hover:bg-muted/60 dark:hover:bg-white/[0.05] text-foreground/90 border border-transparent"
+                    ? "border-primary/25 bg-primary/10 text-foreground"
+                    : "border-transparent text-foreground/90 hover:bg-muted/60 dark:hover:bg-muted/40"
                 )}
               >
                 {/* Status dot or loading spinner */}
                 {isLoading ? (
-                  <Loader2 size={12} className="size-3 mt-1 shrink-0 animate-spin text-violet-500" />
+                  <Loader2 size={12} className="size-3 mt-1 shrink-0 animate-spin text-primary" />
                 ) : (
                   <span
                     className={cn(
@@ -257,7 +257,7 @@ export function StrategyListPanel({
                 <div className="flex-1 min-w-0 pr-1">
                   <span
                     className={cn(
-                      "text-[13px] font-medium truncate leading-tight block",
+                      "text-sm font-medium truncate leading-tight block",
                       isSelected ? "text-foreground font-semibold" : "text-foreground/90"
                     )}
                   >
@@ -265,11 +265,11 @@ export function StrategyListPanel({
                   </span>
 
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[11px] text-muted-foreground truncate leading-snug">
+                    <span className="text-xs text-muted-foreground truncate leading-snug">
                       {item.category}
                     </span>
                     {item.expectancyR > 0 && (
-                      <span className="text-[10px] text-emerald-400 font-mono font-medium shrink-0">
+                      <span className="text-xs text-success font-mono font-medium shrink-0">
                         +{item.expectancyR}R
                       </span>
                     )}
@@ -282,9 +282,9 @@ export function StrategyListPanel({
                   onClick={(e) => handleOpenMenu(e, item)}
                   aria-label={`Options for ${item.name}`}
                   className={cn(
-                    "p-1 rounded-md text-muted-foreground hover:bg-white/10 hover:text-foreground transition-all shrink-0 mt-0.5 cursor-pointer",
+                    "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                     isMenuOpen || isSelected
-                      ? "opacity-100 bg-white/[0.06] text-foreground"
+                      ? "opacity-100 bg-muted text-foreground"
                       : "opacity-0 group-hover:opacity-100"
                   )}
                 >
@@ -309,7 +309,7 @@ export function StrategyListPanel({
                 onClick={() => setArchivedCollapsed((collapsed) => !collapsed)}
                 className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/40"
               >
-                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
                   Archived ({archivedStrategies.length})
                 </span>
                 <ChevronDown
@@ -341,14 +341,14 @@ export function StrategyListPanel({
                       }
                     }}
                     className={cn(
-                      "group w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-violet-500",
+                      "group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected
-                        ? "bg-violet-500/[0.10] text-foreground"
-                        : "hover:bg-muted/60 dark:hover:bg-white/[0.04] text-muted-foreground"
+                        ? "bg-primary/10 text-foreground"
+                        : "hover:bg-muted/60 dark:hover:bg-muted/30 text-muted-foreground"
                     )}
                   >
                     {isLoading ? (
-                      <Loader2 size={12} className="size-3 mt-1 shrink-0 animate-spin text-violet-500" />
+                      <Loader2 size={12} className="size-3 mt-1 shrink-0 animate-spin text-primary" />
                     ) : (
                       <span
                         className={cn(
@@ -358,10 +358,10 @@ export function StrategyListPanel({
                       />
                     )}
                     <div className="min-w-0 flex-1 pr-1">
-                      <span className="text-[12px] font-medium truncate block">
+                      <span className="text-xs font-medium truncate block">
                         {item.name}
                       </span>
-                      <span className="text-[10px] text-muted-foreground/60 truncate block mt-0.5">
+                      <span className="text-xs text-muted-foreground/60 truncate block mt-0.5">
                         {item.category}
                       </span>
                     </div>
@@ -371,8 +371,8 @@ export function StrategyListPanel({
                       onClick={(e) => handleOpenMenu(e, item)}
                       aria-label={`Options for ${item.name}`}
                       className={cn(
-                        "p-1 rounded-md text-muted-foreground hover:bg-white/10 hover:text-foreground transition-all shrink-0 rounded cursor-pointer",
-                        isMenuOpen ? "opacity-100 bg-white/[0.06]" : "opacity-0 group-hover:opacity-100"
+                        "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                        isMenuOpen ? "opacity-100 bg-muted" : "opacity-0 group-hover:opacity-100"
                       )}
                     >
                       <MoreVertical size={14} />
@@ -398,12 +398,12 @@ export function StrategyListPanel({
 
           <div
             style={{ top: activeMenu.top, left: activeMenu.left }}
-            className="fixed z-50 w-56 rounded-xl border border-border/80 bg-popover/95 p-1.5 text-xs shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 select-none"
+            className="fixed z-50 w-56 rounded-xl border border-border bg-popover p-1.5 text-sm text-popover-foreground shadow-lg animate-in fade-in zoom-in-95 duration-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header info inside dropdown */}
-            <div className="px-2.5 py-1.5 border-b border-border/60 mb-1">
-              <p className="font-semibold text-foreground truncate text-[12px]">
+            <div className="px-2.5 py-1.5 border-b border-border mb-1">
+              <p className="font-semibold text-foreground truncate text-xs">
                 {activeMenuStrategy.name}
               </p>
             </div>
@@ -415,9 +415,9 @@ export function StrategyListPanel({
                 setActiveMenu(null);
                 onOpenEditModal(activeMenuStrategy);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-violet-600/15 hover:text-violet-300 transition-colors cursor-pointer"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
             >
-              <Edit3 size={13} className="text-violet-400" />
+              <Edit3 size={13} className="text-primary" />
               <span>Edit Strategy</span>
             </button>
 
@@ -429,9 +429,9 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onOpenPlaybook(activeMenuStrategy);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-violet-600/15 hover:text-violet-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
               >
-                <FileText size={13} className="text-violet-400" />
+                <FileText size={13} className="text-primary" />
                 <span>Word Playbook Doc</span>
               </button>
             )}
@@ -443,9 +443,9 @@ export function StrategyListPanel({
                 setActiveMenu(null);
                 onDuplicateStrategy(activeMenuStrategy);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-white/[0.07] transition-colors cursor-pointer"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <Copy size={13} className="text-sky-400" />
+              <Copy size={13} className="text-primary" />
               <span>Duplicate Strategy</span>
             </button>
 
@@ -456,17 +456,17 @@ export function StrategyListPanel({
                 setActiveMenu(null);
                 onCopyPlaybook(activeMenuStrategy);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-white/[0.07] transition-colors cursor-pointer"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <FileText size={13} className="text-amber-400" />
+              <FileText size={13} className="text-warning" />
               <span>Copy Playbook Summary</span>
             </button>
 
             {/* Divider */}
-            <div className="my-1 border-t border-border/60" />
+            <div className="my-1 border-t border-border" />
 
             {/* Status Change Section */}
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+            <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
               Change Status
             </div>
 
@@ -477,9 +477,9 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onStatusChange(activeMenuStrategy.id, "ACTIVE");
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-emerald-500/15 hover:text-emerald-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-success/15 hover:text-success transition-colors cursor-pointer"
               >
-                <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="size-2 rounded-full bg-success shrink-0" />
                 <span>Mark as Active</span>
               </button>
             )}
@@ -491,9 +491,9 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onStatusChange(activeMenuStrategy.id, "CALIBRATING");
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-amber-500/15 hover:text-amber-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-warning/15 hover:text-warning transition-colors cursor-pointer"
               >
-                <span className="size-2 rounded-full bg-amber-400 shrink-0" />
+                <span className="size-2 rounded-full bg-warning shrink-0" />
                 <span>Mark as Calibrating</span>
               </button>
             )}
@@ -505,9 +505,9 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onStatusChange(activeMenuStrategy.id, "PROBATION");
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-destructive/15 hover:text-destructive transition-colors cursor-pointer"
               >
-                <span className="size-2 rounded-full bg-rose-400 shrink-0" />
+                <span className="size-2 rounded-full bg-destructive shrink-0" />
                 <span>Mark as Probation</span>
               </button>
             )}
@@ -519,9 +519,9 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onStatusChange(activeMenuStrategy.id, "ARCHIVED");
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-white/[0.07] transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
-                <Archive size={13} className="text-neutral-400" />
+                <Archive size={13} className="text-muted-foreground" />
                 <span>Archive Strategy</span>
               </button>
             ) : (
@@ -531,15 +531,15 @@ export function StrategyListPanel({
                   setActiveMenu(null);
                   onStatusChange(activeMenuStrategy.id, "ACTIVE");
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-emerald-500/15 hover:text-emerald-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-success/15 hover:text-success transition-colors cursor-pointer"
               >
-                <ArchiveRestore size={13} className="text-emerald-400" />
+                <ArchiveRestore size={13} className="text-success" />
                 <span>Restore to Active</span>
               </button>
             )}
 
             {/* Divider */}
-            <div className="my-1 border-t border-border/60" />
+            <div className="my-1 border-t border-border" />
 
             {/* Delete Strategy */}
             <button
@@ -549,7 +549,7 @@ export function StrategyListPanel({
                 setActiveMenu(null);
                 setStrategyToDelete(strat);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-destructive hover:bg-destructive/15 hover:text-destructive transition-colors cursor-pointer"
             >
               <Trash2 size={13} />
               <span>Delete Strategy</span>
@@ -565,15 +565,15 @@ export function StrategyListPanel({
           if (!o && !isDeleting) setStrategyToDelete(null);
         }}
       >
-        <DialogContent className="max-w-md p-6">
+        <DialogContent className="apple-ui max-w-md rounded-2xl border-border bg-card p-5 shadow-xl sm:p-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2.5 text-rose-400 mb-1">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-rose-500/15">
+            <div className="flex items-center gap-2.5 text-destructive mb-1">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-destructive/15">
                 <AlertTriangle size={18} />
               </span>
-              <DialogTitle className="text-base font-semibold">Delete Strategy</DialogTitle>
+              <DialogTitle className="text-lg font-semibold tracking-tight">Delete strategy</DialogTitle>
             </div>
-            <DialogDescription className="text-xs pt-1">
+            <DialogDescription className="pt-1 text-sm leading-5">
               Are you sure you want to permanently delete{" "}
               <strong className="text-foreground">{strategyToDelete?.name}</strong>?
               This will remove all associated checklists, guardrails, and refinement records. This
@@ -581,14 +581,14 @@ export function StrategyListPanel({
             </DialogDescription>
           </div>
 
-          <div className="flex items-center justify-end gap-2 mt-5">
+          <div className="mt-5 flex flex-col-reverse justify-end gap-2 sm:flex-row sm:items-center">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={isDeleting}
               onClick={() => setStrategyToDelete(null)}
-              className="h-8 text-xs cursor-pointer"
+              className="h-9 text-sm cursor-pointer"
             >
               Cancel
             </Button>
@@ -598,7 +598,7 @@ export function StrategyListPanel({
               size="sm"
               disabled={isDeleting}
               onClick={confirmDelete}
-              className="h-8 text-xs font-semibold gap-1.5 cursor-pointer"
+              className="h-9 gap-1.5 text-sm font-medium cursor-pointer"
             >
               {isDeleting ? (
                 <>

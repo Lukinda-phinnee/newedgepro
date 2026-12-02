@@ -82,17 +82,17 @@ export function StrategyPlaybookTab({
   return (
     <div className="space-y-6">
       {/* ─── 1. The Core Thesis / Edge Premise ─── */}
-      <div className="rounded-2xl border border-border/70 bg-card/40 p-5 sm:p-6 backdrop-blur-md">
-        <div className="flex items-center justify-between pb-3 border-b border-border/50">
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-warning/10 text-warning">
               <Lightbulb size={15} />
             </span>
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
               Core Thesis & Market Anomaly
             </h3>
           </div>
-          <span className="text-[11px] font-mono text-muted-foreground">
+          <span className="text-xs font-mono text-muted-foreground">
             Market Regime: <strong className="text-foreground">{strategy.marketRegime}</strong>
           </span>
         </div>
@@ -103,13 +103,13 @@ export function StrategyPlaybookTab({
               "No detailed thesis documented yet. Define why institutional participants create this pricing imbalance."}
           </p>
 
-          <div className="flex items-center gap-2 pt-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">Target Universe:</span>
             <div className="flex items-center gap-1.5 flex-wrap">
               {strategy.assetUniverse.map((sym) => (
                 <span
                   key={sym}
-                  className="px-2 py-0.5 rounded bg-white/[0.05] border border-border/50 font-mono text-violet-300 font-medium"
+                  className="px-2 py-0.5 rounded bg-muted/40 border border-border font-mono text-primary font-medium"
                 >
                   {sym}
                 </span>
@@ -120,25 +120,25 @@ export function StrategyPlaybookTab({
       </div>
 
       {/* ─── 2. A+ Setup Confluence Checklist (Interactive Execution Simulator) ─── */}
-      <div className="rounded-2xl border border-border/70 bg-card/40 p-5 sm:p-6 backdrop-blur-md">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-success/10 text-success">
                 <CheckCircle2 size={15} />
               </span>
               <h3 className="text-sm font-semibold tracking-tight text-foreground">
                 A+ Execution Confluence Checklist
               </h3>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Verify every structural condition before order submission. Non-negotiable criteria.
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
             <div className="text-right">
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 Criteria Met
               </span>
               <span className="text-xs font-mono font-bold text-foreground">
@@ -150,14 +150,14 @@ export function StrategyPlaybookTab({
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition-colors",
                 isAplusReady
-                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                  : "bg-white/[0.04] text-muted-foreground border-border/40"
+                  ? "bg-success/15 text-success border-success/30"
+                  : "bg-muted/30 text-muted-foreground border-border/40"
               )}
             >
               <span
                 className={cn(
                   "size-1.5 rounded-full",
-                  isAplusReady ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground"
+                  isAplusReady ? "bg-success animate-pulse" : "bg-muted-foreground"
                 )}
               />
               {isAplusReady ? "A+ Qualified" : "Incomplete"}
@@ -170,9 +170,9 @@ export function StrategyPlaybookTab({
           {checklist.map((item) => {
             const isChecked = !!checkedItems[item.id];
             const phaseBadges = {
-              PRE_CONDITION: { label: "Pre-Condition", color: "text-sky-400 bg-sky-500/10 border-sky-500/20" },
-              TRIGGER: { label: "Trigger", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
-              CONFIRMATION: { label: "Confirmation", color: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
+              PRE_CONDITION: { label: "Pre-Condition", color: "text-primary bg-primary/10 border-primary/20" },
+              TRIGGER: { label: "Trigger", color: "text-warning bg-warning/10 border-warning/20" },
+              CONFIRMATION: { label: "Confirmation", color: "text-primary bg-primary/10 border-primary/20" },
             };
             const phase = phaseBadges[item.phase] || phaseBadges.TRIGGER;
 
@@ -182,8 +182,8 @@ export function StrategyPlaybookTab({
                 className={cn(
                   "flex items-start gap-3 p-3 rounded-xl border transition-all group",
                   isChecked
-                    ? "bg-emerald-500/[0.04] border-emerald-500/30"
-                    : "bg-white/[0.02] border-border/50 hover:border-border"
+                    ? "bg-success/[0.04] border-success/30"
+                    : "bg-muted/20 border-border hover:border-border"
                 )}
               >
                 <button
@@ -192,8 +192,8 @@ export function StrategyPlaybookTab({
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded border transition-colors mt-0.5",
                     isChecked
-                      ? "bg-emerald-500 border-emerald-500 text-black shadow-sm"
-                      : "border-border/80 bg-white/[0.02] hover:border-violet-400"
+                      ? "bg-success border-success text-black shadow-sm"
+                      : "border-border/80 bg-muted/20 hover:border-primary"
                   )}
                 >
                   {isChecked && <Check size={13} strokeWidth={3} />}
@@ -203,14 +203,14 @@ export function StrategyPlaybookTab({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={cn(
-                        "text-[9px] font-mono font-medium px-1.5 py-0.2 rounded border",
+                        "text-xs font-mono font-medium px-1.5 py-0.2 rounded border",
                         phase.color
                       )}
                     >
                       {phase.label}
                     </span>
                     {item.required && (
-                      <span className="text-[9px] font-mono text-rose-400 bg-rose-500/10 px-1 rounded">
+                      <span className="text-xs font-mono text-destructive bg-destructive/10 px-1 rounded">
                         Mandatory
                       </span>
                     )}
@@ -226,7 +226,7 @@ export function StrategyPlaybookTab({
                   </p>
 
                   {item.notes && (
-                    <p className="text-[10px] text-muted-foreground mt-0.5 italic">
+                    <p className="text-xs text-muted-foreground mt-0.5 italic">
                       Note: {item.notes}
                     </p>
                   )}
@@ -235,7 +235,7 @@ export function StrategyPlaybookTab({
                 <button
                   type="button"
                   onClick={() => handleDeleteChecklistItem(item.id)}
-                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-rose-400 p-1 transition-opacity"
+                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive p-1 transition-opacity"
                   title="Remove criterion"
                 >
                   <Trash2 size={13} />
@@ -246,7 +246,7 @@ export function StrategyPlaybookTab({
 
           {/* Add Checklist Item Form */}
           {isAddingChecklistItem ? (
-            <div className="p-3 rounded-xl border border-violet-500/40 bg-violet-500/[0.03] space-y-2 mt-3">
+            <div className="p-3 rounded-xl border border-primary/40 bg-primary/[0.03] space-y-2 mt-3">
               <div className="flex items-center gap-2">
                 <select
                   value={newChecklistPhase}
@@ -255,7 +255,7 @@ export function StrategyPlaybookTab({
                       e.target.value as "PRE_CONDITION" | "TRIGGER" | "CONFIRMATION"
                     )
                   }
-                  className="h-8 text-xs bg-card border border-border/70 rounded-lg px-2 text-foreground font-mono"
+                  className="h-8 text-xs bg-card border border-border rounded-lg px-2 text-foreground font-mono"
                 >
                   <option value="PRE_CONDITION">Phase: Pre-Condition</option>
                   <option value="TRIGGER">Phase: Trigger</option>
@@ -283,7 +283,7 @@ export function StrategyPlaybookTab({
                   type="button"
                   size="sm"
                   onClick={handleAddChecklistItem}
-                  className="h-7 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                  className="h-7 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   Add Criterion
                 </Button>
@@ -307,9 +307,9 @@ export function StrategyPlaybookTab({
       {/* ─── 3. Invalidation & Profit Staging Rules ─── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Invalidation Rules */}
-        <div className="rounded-2xl border border-border/70 bg-card/40 p-5 backdrop-blur-md space-y-3">
-          <div className="flex items-center gap-2 pb-2.5 border-b border-border/50">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-400">
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="flex items-center gap-2 pb-2.5 border-b border-border">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
               <Target size={15} />
             </span>
             <div>
@@ -321,7 +321,7 @@ export function StrategyPlaybookTab({
 
           <div className="space-y-2 text-xs">
             <div>
-              <span className="text-[10px] text-muted-foreground font-mono uppercase">
+              <span className="text-xs text-muted-foreground font-mono uppercase">
                 Stop Placement Law
               </span>
               <p className="text-foreground/90 font-medium mt-0.5 leading-relaxed">
@@ -330,10 +330,10 @@ export function StrategyPlaybookTab({
             </div>
 
             <div className="pt-2 border-t border-border/40">
-              <span className="text-[10px] text-muted-foreground font-mono uppercase">
+              <span className="text-xs text-muted-foreground font-mono uppercase">
                 Hard Structural Invalidation
               </span>
-              <p className="text-rose-400/90 font-medium mt-0.5 leading-relaxed">
+              <p className="text-destructive/90 font-medium mt-0.5 leading-relaxed">
                 {strategy.invalidationRule || "A 5m candle closing beyond the sweep candle wick immediately voids the thesis."}
               </p>
             </div>
@@ -341,9 +341,9 @@ export function StrategyPlaybookTab({
         </div>
 
         {/* Profit Staging */}
-        <div className="rounded-2xl border border-border/70 bg-card/40 p-5 backdrop-blur-md space-y-3">
-          <div className="flex items-center gap-2 pb-2.5 border-b border-border/50">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="flex items-center gap-2 pb-2.5 border-b border-border">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-success/10 text-success">
               <TrendingUp size={15} />
             </span>
             <div>
@@ -355,34 +355,34 @@ export function StrategyPlaybookTab({
 
           <div className="space-y-2.5 text-xs">
             <div className="grid grid-cols-2 gap-2">
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-border/30">
-                <span className="text-[10px] text-muted-foreground block">TP1 Target</span>
-                <span className="text-sm font-bold font-mono text-emerald-400">
+              <div className="p-2 rounded-xl bg-muted/20 border border-border/30">
+                <span className="text-xs text-muted-foreground block">TP1 Target</span>
+                <span className="text-sm font-bold font-mono text-success">
                   {strategy.exitStrategy?.tp1Ratio || 1.5}R
                 </span>
-                <span className="text-[10px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   Scale {strategy.exitStrategy?.tp1Percent || 50}%
                 </span>
               </div>
 
-              <div className="p-2 rounded-xl bg-white/[0.03] border border-border/30">
-                <span className="text-[10px] text-muted-foreground block">TP2 Target</span>
-                <span className="text-sm font-bold font-mono text-emerald-400">
+              <div className="p-2 rounded-xl bg-muted/20 border border-border/30">
+                <span className="text-xs text-muted-foreground block">TP2 Target</span>
+                <span className="text-sm font-bold font-mono text-success">
                   {strategy.exitStrategy?.tp2Ratio || 3.0}R
                 </span>
-                <span className="text-[10px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   Scale {strategy.exitStrategy?.tp2Percent || 35}%
                 </span>
               </div>
             </div>
 
-            <div className="pt-1 text-[11px] text-muted-foreground">
+            <div className="pt-1 text-xs text-muted-foreground">
               <strong className="text-foreground">Breakeven Protocol:</strong>{" "}
               {strategy.exitStrategy?.breakevenRule || "Move stop to entry after TP1 hits."}
             </div>
 
             {strategy.exitStrategy?.runnerRule && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 <strong className="text-foreground">Runner Management:</strong>{" "}
                 {strategy.exitStrategy.runnerRule}
               </div>
@@ -392,9 +392,9 @@ export function StrategyPlaybookTab({
       </div>
 
       {/* ─── 4. Disqualifiers & Anti-Patterns (When to Stand Down) ─── */}
-      <div className="rounded-2xl border border-rose-500/20 bg-rose-950/[0.05] p-5 backdrop-blur-md space-y-3">
-        <div className="flex items-center gap-2 pb-2.5 border-b border-rose-500/20">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-400">
+      <div className="rounded-2xl border border-destructive/20 bg-destructive/[0.05] p-5 space-y-3">
+        <div className="flex items-center gap-2 pb-2.5 border-b border-destructive/20">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
             <AlertOctagon size={15} />
           </span>
           <div>
@@ -408,18 +408,18 @@ export function StrategyPlaybookTab({
           {strategy.disqualifiers.map((dis, idx) => (
             <div
               key={dis.id || idx}
-              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-black/20 border border-rose-500/20"
+              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-muted/20 border border-destructive/20"
             >
-              <AlertTriangle size={14} className="text-rose-400 shrink-0 mt-0.5" />
+              <AlertTriangle size={14} className="text-destructive shrink-0 mt-0.5" />
               <div className="flex-1 text-xs">
                 <p className="font-medium text-foreground/90">{dis.condition}</p>
                 {dis.explanation && (
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {dis.explanation}
                   </p>
                 )}
               </div>
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase shrink-0">
+              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-destructive/10 text-destructive border border-destructive/20 uppercase shrink-0">
                 {dis.severity}
               </span>
             </div>

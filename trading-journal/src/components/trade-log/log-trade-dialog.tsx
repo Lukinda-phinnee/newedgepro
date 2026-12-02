@@ -373,73 +373,73 @@ export function LogTradeDialog({
 
   /* ───── Section label helper ───── */
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex items-center gap-2 pt-2 pb-1">
-      <span className="text-[13px] font-medium text-muted-foreground">
+    <div className="flex items-center gap-2 border-t border-border pt-5 pb-1 first:border-t-0 first:pt-0">
+      <span className="text-sm font-semibold text-foreground">
         {children}
       </span>
-      <div className="h-px flex-1 bg-border/40" />
+      <div className="h-px flex-1 bg-border" />
     </div>
   );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="apple-ui max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-xl border-border bg-card p-0 shadow-xl sm:max-w-2xl">
-        <div className="relative border-b border-border bg-secondary/20 p-5 sm:p-6">
+      <DialogContent className="apple-ui max-h-[min(92dvh,960px)] w-full max-w-5xl overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-xl sm:max-w-5xl">
+        <div className="relative border-b border-border bg-card px-5 py-5 sm:px-7 sm:py-6">
           <button
             type="button"
             onClick={handleClose}
             aria-label="Close trade form"
-            className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-5 top-5 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:right-7 sm:top-6"
           >
             <X size={18} />
           </button>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+          <DialogTitle className="pr-10 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Log a trade
           </DialogTitle>
-          <DialogDescription className="sr-only">
+          <DialogDescription className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">
             Add a new execution to your journal
           </DialogDescription>
 
           {/* ─── DIRECTION ─── */}
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-[13px] text-muted-foreground">Direction</Label>
-              <div role="group" aria-label="Trade direction" className="mt-1 grid grid-cols-2 gap-1 rounded-md border border-border bg-background p-0.5">
+              <Label className="text-sm font-medium text-foreground">Direction</Label>
+              <div role="group" aria-label="Trade direction" className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted/50 p-1">
                 <button
                   type="button"
                   aria-pressed={side === "long"}
                   onClick={() => setSide("long")}
-                  className={`flex h-9 items-center justify-center gap-1 rounded-sm text-[13px] font-medium transition-colors motion-reduce:transition-none ${
+                  className={`flex h-10 items-center justify-center gap-1 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none ${
                     side === "long"
-                      ? "bg-primary/10 text-primary font-semibold"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "border border-success/20 bg-success/20 text-success font-semibold shadow-sm"
+                      : "border border-transparent text-muted-foreground hover:bg-success/[0.04] hover:text-success"
                   }`}
                 >
-                  <ArrowUpRight size={13} />
+                  <ArrowUpRight size={15} />
                   Long
                 </button>
                 <button
                   type="button"
                   aria-pressed={side === "short"}
                   onClick={() => setSide("short")}
-                  className={`flex h-9 items-center justify-center gap-1 rounded-sm text-[13px] font-medium transition-colors motion-reduce:transition-none ${
+                  className={`flex h-10 items-center justify-center gap-1 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none ${
                     side === "short"
-                      ? "bg-primary/10 text-primary font-semibold"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "border border-destructive/20 bg-destructive/20 text-destructive font-semibold shadow-sm"
+                      : "border border-transparent text-muted-foreground hover:bg-destructive/[0.04] hover:text-destructive"
                   }`}
                 >
-                  <ArrowDownLeft size={13} />
+                  <ArrowDownLeft size={15} />
                   Short
                 </button>
               </div>
             </div>
 
             <div>
-              <Label className="text-[13px] text-muted-foreground">Trading account</Label>
+              <Label className="text-sm font-medium text-foreground">Trading account</Label>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-2 flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -451,9 +451,9 @@ export function LogTradeDialog({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
+        <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:space-y-6 sm:p-7">
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] text-rose-300">
+            <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -462,9 +462,9 @@ export function LogTradeDialog({
           <SectionLabel>Market Selection &amp; Execution</SectionLabel>
 
           {/* Instrument & Volume */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-symbol" className="text-[13px]">
+              <Label htmlFor="trade-symbol" className="text-sm font-medium">
                 Instrument
               </Label>
               <InstrumentSearchSelect
@@ -477,7 +477,7 @@ export function LogTradeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="trade-qty" className="text-[13px]">
+              <Label htmlFor="trade-qty" className="text-sm font-medium">
                 Trade volume (lots)
               </Label>
               <Input
@@ -488,7 +488,7 @@ export function LogTradeDialog({
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 required
-                className="h-9 text-[13px] font-semibold"
+                className="h-10 text-sm font-semibold"
               />
             </div>
           </div>
@@ -496,7 +496,7 @@ export function LogTradeDialog({
           {/* Trade Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-time" className="text-[13px]">
+              <Label htmlFor="trade-time" className="text-sm font-medium">
                 Trade date
               </Label>
               <Input
@@ -505,7 +505,8 @@ export function LogTradeDialog({
                 value={openedAt}
                 onChange={(e) => setOpenedAt(e.target.value)}
                 required
-                className="h-9 text-[13px]"
+                dir="ltr"
+                className="h-10 w-full text-left text-sm"
               />
             </div>
           </div>
@@ -513,7 +514,7 @@ export function LogTradeDialog({
           {/* Entry & Exit */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-entry" className="text-[13px]">
+              <Label htmlFor="trade-entry" className="text-sm font-medium">
                 Entry price
               </Label>
               <Input
@@ -524,12 +525,12 @@ export function LogTradeDialog({
                 onChange={(e) => setEntryPrice(e.target.value)}
                 placeholder="Entry price"
                 required
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="trade-exit" className="text-[13px]">
+              <Label htmlFor="trade-exit" className="text-sm font-medium">
                 Exit price <span className="text-muted-foreground">(Required for outcome)</span>
               </Label>
               <Input
@@ -539,7 +540,7 @@ export function LogTradeDialog({
                 value={exitPrice}
                 onChange={(e) => setExitPrice(e.target.value)}
                 placeholder="Required for outcome"
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
           </div>
@@ -548,26 +549,26 @@ export function LogTradeDialog({
           {exitNum > 0 && entryNum > 0 && (
             <div
               className={cn(
-                "flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-3 sm:p-3.5 transition",
+                "flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-4 transition-colors",
                 calculatedPnl >= 0
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                  : "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                  ? "border-success/20 bg-success/5 text-success"
+                  : "border-destructive/20 bg-destructive/5 text-destructive"
               )}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-semibold">Estimated Realized P&L:</span>
+                <span className="text-sm font-semibold">Estimated realized P&amp;L</span>
                 {pipInfo.pipsFormatted && (
-                  <span className="rounded-md border border-current/25 bg-background/60 px-2 py-0.5 text-[13px] font-bold tracking-tight">
+                  <span className="rounded-md border border-current/20 bg-card/70 px-2 py-1 text-sm font-semibold tracking-tight">
                     {pipInfo.pipsFormatted}
                   </span>
                 )}
                 {pipInfo.rMultiple !== null && (
-                  <span className="text-[13px] font-medium opacity-85">
+                  <span className="text-sm font-medium opacity-85">
                     ({pipInfo.rMultiple >= 0 ? "+" : ""}{pipInfo.rMultiple}R)
                   </span>
                 )}
               </div>
-              <span className="text-sm font-extrabold tracking-tight">
+              <span className="text-base font-semibold tabular-nums tracking-tight">
                 {calculatedPnl >= 0 ? "+" : ""}${calculatedPnl.toFixed(2)} (
                 {calculatedPnlPercent >= 0 ? "+" : ""}
                 {calculatedPnlPercent.toFixed(2)}%)
@@ -576,25 +577,25 @@ export function LogTradeDialog({
           )}
 
           {/* ═══════════════ PLAN VERIFICATION ═══════════════ */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-1">
-            <span className="text-[13px] font-medium text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 pb-1">
+            <span className="text-sm font-semibold text-foreground">
               Plan Verification
             </span>
 
             {/* Planned vs Unplanned Tabs */}
-            <div role="group" aria-label="Plan verification" className="inline-flex rounded-md border border-border bg-background p-0.5">
+            <div role="group" aria-label="Plan verification" className="inline-flex rounded-xl border border-border bg-muted/50 p-1">
               <button
                 type="button"
                 aria-pressed={isPlanned}
                 onClick={() => setIsPlanned(true)}
                 className={cn(
-                  "flex min-h-9 items-center gap-1.5 rounded-sm px-3 py-1 text-[13px] font-medium transition-colors motion-reduce:transition-none",
+                  "flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-medium transition-colors motion-reduce:transition-none",
                   isPlanned
-                    ? "bg-primary/10 text-primary font-semibold"
+                    ? "bg-card text-foreground font-semibold shadow-sm"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
-                <CheckCircle2 size={13} />
+                  <CheckCircle2 size={15} />
                 Planned Trade
               </button>
               <button
@@ -602,21 +603,21 @@ export function LogTradeDialog({
                 aria-pressed={!isPlanned}
                 onClick={() => setIsPlanned(false)}
                 className={cn(
-                  "flex min-h-9 items-center gap-1.5 rounded-sm px-3 py-1 text-[13px] font-medium transition-colors motion-reduce:transition-none",
+                  "flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-medium transition-colors motion-reduce:transition-none",
                   !isPlanned
-                    ? "bg-primary/10 text-primary font-semibold"
+                    ? "bg-card text-foreground font-semibold shadow-sm"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
-                <AlertTriangle size={13} />
+                  <AlertTriangle size={15} />
                 Unplanned Trade
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-planned-entry" className="text-[13px]">
+              <Label htmlFor="trade-planned-entry" className="text-sm font-medium">
                 Planned entry
               </Label>
               <Input
@@ -626,17 +627,17 @@ export function LogTradeDialog({
                 value={plannedEntry}
                 onChange={(e) => setPlannedEntry(e.target.value)}
                 placeholder="Planned entry"
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="trade-sl" className="text-[13px]">
+                <Label htmlFor="trade-sl" className="text-sm font-medium">
                   Stop loss
                 </Label>
                 {pipInfo.slPips !== null && (
-                  <span className="text-[13px] font-semibold text-rose-400">
+                  <span className="text-xs font-semibold text-destructive">
                     -{pipInfo.slPips} {pipInfo.unit}
                   </span>
                 )}
@@ -648,17 +649,17 @@ export function LogTradeDialog({
                 value={stopLoss}
                 onChange={(e) => setStopLoss(e.target.value)}
                 placeholder="Stop loss"
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="trade-tp" className="text-[13px]">
+                <Label htmlFor="trade-tp" className="text-sm font-medium">
                   Take profit
                 </Label>
                 {pipInfo.tpPips !== null && (
-                  <span className="text-[13px] font-semibold text-emerald-400">
+                  <span className="text-xs font-semibold text-success">
                     +{pipInfo.tpPips} {pipInfo.unit}
                   </span>
                 )}
@@ -670,15 +671,15 @@ export function LogTradeDialog({
                 value={takeProfit}
                 onChange={(e) => setTakeProfit(e.target.value)}
                 placeholder="Take profit"
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
           </div>
 
           {/* Planned Risk to Reward summary pill */}
           {pipInfo.riskRewardRatio && (
-            <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/30 px-3 py-1.5 text-[13px] text-muted-foreground">
-              <span className="text-[13px]">Planned Risk / Reward Ratio:</span>
+            <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+              <span>Planned risk / reward ratio</span>
               <span className="font-semibold text-foreground">
                 {pipInfo.riskRewardRatio} R
               </span>
@@ -687,18 +688,18 @@ export function LogTradeDialog({
 
           {/* Rule Engine Discipline Pre-flight Check */}
           {entryPrice && (
-            <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] transition duration-200">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
               {stopLoss ? (
-                <div className="flex items-center gap-1.5 text-emerald-400">
+                <div className="flex items-center gap-1.5 text-success">
                   <ShieldCheck size={14} className="shrink-0" />
-                  <span className="text-[13px] font-medium">
+                  <span className="text-sm font-medium">
                     Rule Guardrail: Stop Loss defined (${Number(stopLoss).toLocaleString()}). Compliant with safety criteria.
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 text-amber-400">
+                <div className="flex items-center gap-1.5 text-warning">
                   <ShieldAlert size={14} className="shrink-0" />
-                  <span className="text-[13px] font-medium">
+                  <span className="text-sm font-medium">
                     Rule Warning: No stop loss defined. Will register as a rule discipline deviation upon logging.
                   </span>
                 </div>
@@ -711,14 +712,14 @@ export function LogTradeDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-strat" className="text-[13px]">
+              <Label htmlFor="trade-strat" className="text-sm font-medium">
                 Strategy
               </Label>
               <select
                 id="trade-strat"
                 value={strategy}
                 onChange={(e) => setStrategy(e.target.value)}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {POPULAR_STRATEGIES.map((s) => (
                   <option key={s} value={s}>
@@ -736,14 +737,14 @@ export function LogTradeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="trade-session" className="text-[13px]">
+              <Label htmlFor="trade-session" className="text-sm font-medium">
                 Market session
               </Label>
               <select
                 id="trade-session"
                 value={marketSession}
                 onChange={(e) => setMarketSession(e.target.value)}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">Select session...</option>
                 {MARKET_SESSIONS.map((s) => (
@@ -757,7 +758,7 @@ export function LogTradeDialog({
 
           {strategy === "Other / Custom" && (
             <div className="space-y-1.5">
-              <Label htmlFor="trade-custom-strat" className="text-[13px]">
+              <Label htmlFor="trade-custom-strat" className="text-sm font-medium">
                 Specify Strategy Name
               </Label>
               <Input
@@ -765,21 +766,21 @@ export function LogTradeDialog({
                 value={customStrategy}
                 onChange={(e) => setCustomStrategy(e.target.value)}
                 placeholder="e.g. Asia High Sweep, News Spike"
-                className="h-9 text-[13px]"
+                className="h-10 text-sm"
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="trade-condition" className="text-[13px]">
+              <Label htmlFor="trade-condition" className="text-sm font-medium">
                 Condition
               </Label>
               <select
                 id="trade-condition"
                 value={marketCondition}
                 onChange={(e) => setMarketCondition(e.target.value)}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {MARKET_ConditionS.map((c) => (
                   <option key={c} value={c}>
@@ -790,19 +791,21 @@ export function LogTradeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-[13px]">Confidence</Label>
+              <Label className="text-sm font-medium">Confidence</Label>
               <div className="mt-1 flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((level) => (
                   <button
                     key={level}
                     type="button"
                     onClick={() => setConfidence(confidence === level ? 0 : level)}
-                    className={`rounded-md p-1 transition ${
+                    className={`inline-flex size-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       level <= confidence
-                        ? "text-amber-400 hover:text-amber-300"
-                        : "text-muted-foreground/30 hover:text-muted-foreground/60"
+                        ? "text-warning hover:bg-warning/10"
+                        : "text-muted-foreground/50 hover:bg-muted hover:text-muted-foreground"
                     }`}
                     title={`Confidence: ${level}/5`}
+                    aria-label={`Set confidence to ${level} out of 5`}
+                    aria-pressed={confidence === level}
                   >
                     <Star
                       size={18}
@@ -812,7 +815,7 @@ export function LogTradeDialog({
                   </button>
                 ))}
                 {confidence > 0 && (
-                  <span className="ml-1 text-[13px] font-medium text-muted-foreground">
+                  <span className="ml-1 text-sm font-medium text-muted-foreground">
                     {confidence}/5
                   </span>
                 )}
@@ -822,7 +825,7 @@ export function LogTradeDialog({
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <Label htmlFor="trade-notes" className="text-[13px]">
+              <Label htmlFor="trade-notes" className="text-sm font-medium">
               Trade Notes & Psychology <span className="text-muted-foreground">(optional)</span>
             </Label>
             <textarea
@@ -831,18 +834,18 @@ export function LogTradeDialog({
               onChange={(e) => setNotes(e.target.value)}
               placeholder="What did you observe? Why did you enter? Did you follow your rules?"
               rows={2}
-              className="flex w-full rounded-lg border border-input bg-background p-3 text-[13px] text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex w-full rounded-xl border border-input bg-background p-3 text-sm leading-6 text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
           {/* Trade Screenshots & Evidence Upload */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <Label className="text-[13px] font-semibold text-foreground">
+              <Label className="text-sm font-semibold text-foreground">
                 Trade Screenshots &amp; Charts <span className="text-muted-foreground font-normal">(optional)</span>
               </Label>
               {screenshots.length > 0 && (
-                <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[13px] font-bold text-primary">
+                <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
                   {screenshots.length} {screenshots.length === 1 ? "Image" : "Images"}
                 </span>
               )}
@@ -865,24 +868,28 @@ export function LogTradeDialog({
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInputRef.current?.click(); } }}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload trade screenshots"
                 className={cn(
-                  "group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all",
+                  "group relative flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isDragging
-                    ? "border-primary bg-primary/10 scale-[0.99]"
-                    : "border-border/80 bg-secondary/15 hover:border-primary/50 hover:bg-secondary/30"
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-muted/20 hover:border-primary/40 hover:bg-muted/40"
                 )}
               >
-                <div className="flex size-10 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary transition-colors group-hover:bg-primary/15 motion-reduce:transition-none">
-                  <UploadCloud size={22} />
+                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15 motion-reduce:transition-none">
+                  <UploadCloud size={20} />
                 </div>
                 <div className="mt-3 space-y-0.5">
-                  <p className="text-[13px] font-bold text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     Upload trade screenshots, or{" "}
                     <span className="text-primary underline decoration-primary/40 underline-offset-2">
                       browse
                     </span>
                   </p>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-xs leading-5 text-muted-foreground">
                     Attach multiple charts (entry, exit, HTF context). Paste directly with Ctrl+V.
                   </p>
                 </div>
@@ -893,7 +900,7 @@ export function LogTradeDialog({
                 {screenshots.map((src, idx) => (
                   <div
                     key={idx}
-                    className="group relative aspect-video overflow-hidden rounded-xl border border-border/80 bg-black/60 shadow-xs transition hover:border-primary/50"
+                    className="group relative aspect-video overflow-hidden rounded-xl border border-border bg-muted shadow-xs transition-colors hover:border-primary/40"
                   >
                     <img
                       src={src}
@@ -901,7 +908,7 @@ export function LogTradeDialog({
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
 
-                    <div className="absolute top-1.5 left-1.5 z-10 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white/90 backdrop-blur-xs">
+                    <div className="absolute left-2 top-2 z-10 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white backdrop-blur-xs">
                       #{idx + 1}
                     </div>
 
@@ -910,7 +917,7 @@ export function LogTradeDialog({
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(idx)}
-                        className="flex size-7 items-center justify-center rounded-lg bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30"
+                        className="flex size-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30"
                         title="View Fullscreen"
                       >
                         <Eye size={13} />
@@ -918,7 +925,7 @@ export function LogTradeDialog({
                       <button
                         type="button"
                         onClick={() => handleRemoveScreenshot(idx)}
-                        className="flex size-7 items-center justify-center rounded-lg bg-rose-500/80 text-white backdrop-blur-sm transition hover:bg-rose-500"
+                        className="flex size-8 items-center justify-center rounded-full bg-destructive/90 text-destructive-foreground backdrop-blur-sm transition hover:bg-destructive"
                         title="Remove Image"
                       >
                         <Trash2 size={13} />
@@ -935,17 +942,17 @@ export function LogTradeDialog({
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   className={cn(
-                    "group relative aspect-video flex flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all",
+                    "group relative aspect-video flex flex-col items-center justify-center rounded-xl border border-dashed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isDragging
                       ? "border-primary bg-primary/10"
-                      : "border-border/70 bg-secondary/15 hover:border-primary/60 hover:bg-secondary/30"
+                      : "border-border bg-muted/20 hover:border-primary/40 hover:bg-muted/40"
                   )}
                   title="Add Another Image"
                 >
-                  <div className="flex size-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary motion-reduce:transition-none">
+                  <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary motion-reduce:transition-none">
                     <Plus size={16} />
                   </div>
-                  <span className="mt-1.5 text-[13px] font-semibold text-muted-foreground group-hover:text-foreground">
+                  <span className="mt-1.5 text-sm font-medium text-muted-foreground group-hover:text-foreground">
                     Add Image
                   </span>
                 </button>
@@ -953,20 +960,20 @@ export function LogTradeDialog({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3">
+          <div className="flex flex-col-reverse justify-end gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
               disabled={loading}
-              className="h-9 rounded-md px-4 text-[13px]"
+              className="h-9 rounded-md px-4 text-sm"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="h-9 gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+              className="h-9 gap-1.5 rounded-md px-4 text-sm font-medium shadow-none"
             >
               {loading ? (
                 <>
@@ -997,7 +1004,7 @@ export function LogTradeDialog({
             className="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center"
           >
             {/* Lightbox Controls Header */}
-            <div className="mb-2 flex w-full items-center justify-between text-[13px] text-white/90">
+            <div className="mb-2 flex w-full items-center justify-between text-sm text-white/90">
               <span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold backdrop-blur-sm">
                 Chart #{lightboxIndex + 1} of {screenshots.length}
               </span>

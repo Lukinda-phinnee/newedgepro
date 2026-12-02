@@ -30,8 +30,8 @@ export function OperationFeedbackProvider({ children }: { children: React.ReactN
     resolveRef.current?.(false);
     resolveRef.current = null;
     setFeedback(options);
-    if (options.kind !== "confirmation" && options.kind !== "processing") {
-      timerRef.current = setTimeout(() => close(), options.autoCloseMs ?? 2400);
+    if (options.kind === "success") {
+      timerRef.current = setTimeout(() => close(), options.autoCloseMs ?? 3600);
     }
   }, [close]);
   const showProcessing = useCallback((title: string, description = "Please wait while we complete this operation.") => {
@@ -57,26 +57,59 @@ export function OperationFeedbackProvider({ children }: { children: React.ReactN
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); resolveRef.current?.(false); }, []);
 
   const Icon = feedback?.kind === "success" ? CheckCircle2 : feedback?.kind === "failure" ? AlertCircle : feedback?.kind === "processing" ? LoaderCircle : CircleHelp;
-  const tone = feedback?.kind === "success" ? "text-emerald-500 bg-emerald-500/10" : feedback?.kind === "failure" ? "text-rose-500 bg-rose-500/10" : "text-primary bg-primary/10";
+  const tone = feedback?.kind === "success" ? "text-success bg-success/10" : feedback?.kind === "failure" ? "text-destructive bg-destructive/10" : "text-primary bg-primary/10";
+  const isAlert = feedback?.kind === "confirmation" || feedback?.kind === "failure";
+  const isToast = feedback?.kind === "success" || feedback?.kind === "processing";
   return <FeedbackContext.Provider value={{ showFeedback, showProcessing, confirmAction }}>
     {children}
-    <Dialog open={!!feedback} onOpenChange={(open) => { if (!open && feedback?.kind !== "processing") close(false); }}>
-      <DialogContent className="max-w-sm rounded-3xl border-border/70 bg-card/95 p-6 shadow-[0_30px_100px_-24px_rgba(0,0,0,.55)] backdrop-blur-2xl data-[starting-style]:translate-y-2 data-[starting-style]:scale-[.98] data-[ending-style]:translate-y-2 data-[ending-style]:scale-[.98] transition-[opacity,transform] duration-200 motion-reduce:transition-opacity">
-        {feedback?.kind !== "processing" && <button type="button" onClick={() => close(false)} aria-label="Close" className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"><X size={16}/></button>}
-        {feedback && <div className="flex flex-col items-center text-center">
-          <div className={`mb-4 flex size-14 items-center justify-center rounded-full ${tone}`}><Icon className={feedback.kind === "processing" ? "animate-spin" : undefined} size={25} strokeWidth={2}/></div>
+    <Dialog open={isAlert} onOpenChange={(open) => { if (!open && isAlert) close(false); }}>
+      <DialogContent className="apple-ui max-w-sm rounded-2xl border-border bg-card p-6 shadow-xl data-[starting-style]:translate-y-1 data-[starting-style]:scale-[.99] data-[ending-style]:translate-y-1 data-[ending-style]:scale-[.99] transition-[opacity,transform] duration-200 motion-reduce:transition-opacity">
+        {(feedback?.kind === "confirmation" || feedback?.kind === "failure") && (
+          <button type="button" onClick={() => close(false)} aria-label="Close" className="absolute right-3 top-3 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <X size={16} />
+          </button>
+        )}
+        {isAlert && feedback && <div className="flex flex-col items-center text-center">
+          <div className={`mb-3 flex size-10 items-center justify-center rounded-full ${tone}`}>
+            <Icon size={20} strokeWidth={2} />
+          </div>
           <DialogTitle className="text-lg font-semibold tracking-tight">{feedback.title}</DialogTitle>
-          <DialogDescription className="mt-2 max-w-[30ch] text-sm">{feedback.description}</DialogDescription>
-          {feedback.kind === "confirmation" ? <div className="mt-6 flex w-full gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => close(false)}>{feedback.cancelLabel ?? "Cancel"}</Button>
-            <Button variant={feedback.confirmLabel?.toLowerCase().includes("delete") ? "destructive" : "default"} className="flex-1" onClick={startConfirmedAction}>{feedback.confirmLabel ?? "Confirm"}</Button>
-          </div> : feedback.kind === "processing" ? <Button disabled className="mt-6 w-full"><LoaderCircle className="animate-spin" size={16}/>Processing…</Button> : <div className="mt-6 w-full">
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true"><div key={`${feedback.kind}-${feedback.title}`} className="h-full origin-left animate-[feedback-countdown_2400ms_linear_forwards] rounded-full bg-current opacity-50"/></div>
-            <Button variant="ghost" className="mt-3 w-full" onClick={() => close(false)}>Done</Button>
-          </div>}
+          <DialogDescription className="mt-2 max-w-[34ch] text-sm">{feedback.description}</DialogDescription>
+          {feedback.kind === "confirmation" ? (
+            <div className="mt-6 flex w-full gap-2">
+              <Button variant="outline" className="min-h-10 flex-1" onClick={() => close(false)}>{feedback.cancelLabel ?? "Cancel"}</Button>
+              <Button variant={/(delete|remove|reset|discard|clear)/i.test(feedback.confirmLabel ?? "") ? "destructive" : "default"} className="min-h-10 flex-1" onClick={startConfirmedAction}>{feedback.confirmLabel ?? "Confirm"}</Button>
+            </div>
+          ) : (
+            <Button variant="outline" className="mt-6 min-h-10 w-full" onClick={() => close(false)}>Done</Button>
+          )}
         </div>}
       </DialogContent>
     </Dialog>
+    {isToast && feedback && (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-busy={feedback.kind === "processing"}
+        className="apple-ui fixed inset-x-4 top-4 z-[100] mx-auto w-full max-w-sm animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none sm:inset-x-auto sm:right-6 sm:mx-0"
+      >
+        <div className="flex items-start gap-3 rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg">
+          <div className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${tone}`}>
+            <Icon className={feedback.kind === "processing" ? "motion-safe:animate-spin" : undefined} size={18} strokeWidth={2} />
+          </div>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <p className="text-sm font-semibold leading-5 text-foreground">{feedback.title}</p>
+            <p className="mt-0.5 break-words text-[13px] leading-5 text-muted-foreground">{feedback.description}</p>
+          </div>
+          {feedback.kind === "success" && (
+            <button type="button" onClick={() => close(false)} aria-label="Dismiss message" className="-mr-1 -mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+    )}
   </FeedbackContext.Provider>;
 }
 

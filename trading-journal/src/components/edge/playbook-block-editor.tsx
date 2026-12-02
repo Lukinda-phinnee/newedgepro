@@ -391,10 +391,10 @@ export function PlaybookBlockEditor({ initialContent, onChange }: PlaybookBlockE
                 onClick={() => applyOption(option)}
                 className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors ${index === activeOption ? "bg-muted" : "hover:bg-muted/70"}`}
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background text-muted-foreground"><Icon size={16} /></span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground"><Icon size={16} /></span>
                 <span>
                   <span className="block text-xs font-medium text-foreground">{option.label}</span>
-                  <span className="block text-[10px] text-muted-foreground">{option.description}</span>
+                  <span className="block text-xs text-muted-foreground">{option.description}</span>
                 </span>
               </button>
             );
@@ -435,7 +435,7 @@ function createImageBlock(src: string, title: string, number: number, onView: (i
   image.className = "h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105";
   image.addEventListener("click", () => onView({ src, title: currentTitle }));
   const badge = document.createElement("span");
-  badge.className = "absolute left-1.5 top-1.5 z-10 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white";
+  badge.className = "absolute left-1.5 top-1.5 z-10 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-xs font-bold text-white";
   badge.textContent = `#${number}`;
   const overlay = document.createElement("div");
   overlay.className = "absolute inset-0 z-20 flex items-center justify-center gap-1.5 bg-black/60 opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100";
@@ -449,7 +449,7 @@ function createImageBlock(src: string, title: string, number: number, onView: (i
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
   deleteButton.title = "Delete Image";
-  deleteButton.className = "flex size-7 items-center justify-center rounded-lg bg-rose-500/80 text-white hover:bg-rose-500";
+  deleteButton.className = "flex size-7 items-center justify-center rounded-lg bg-destructive/80 text-white hover:bg-destructive";
   deleteButton.contentEditable = "false";
   deleteButton.appendChild(makeIcon(Trash2));
   deleteButton.addEventListener("click", () => {
@@ -459,7 +459,7 @@ function createImageBlock(src: string, title: string, number: number, onView: (i
   overlay.append(viewButton, deleteButton);
   preview.append(image, badge, overlay);
   const caption = document.createElement("figcaption");
-  caption.className = "border-t border-border/60 bg-muted/30 p-2 text-[11px] font-semibold text-foreground outline-none";
+  caption.className = "border-t border-border bg-muted/30 p-2 text-xs font-semibold text-foreground outline-none";
   caption.contentEditable = "true";
   caption.textContent = title;
   caption.addEventListener("input", () => {
@@ -473,10 +473,10 @@ function createImageBlock(src: string, title: string, number: number, onView: (i
 function createImageUploadTile(onClick: () => void) {
   const tile = document.createElement("button");
   tile.type = "button";
-  tile.className = "playbook-image-upload group flex aspect-video w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border/80 bg-secondary/15 p-3 text-center transition-all hover:border-violet-500/60 hover:bg-violet-500/5";
+  tile.className = "playbook-image-upload group flex aspect-video w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border/80 bg-secondary/15 p-3 text-center transition-all hover:border-primary/60 hover:bg-primary/5";
   tile.title = "Upload playbook image";
   tile.contentEditable = "false";
-  tile.innerHTML = '<span class="flex size-8 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-400 transition-transform group-hover:scale-110"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><span class="mt-1.5 text-[11px] font-semibold text-foreground transition-colors group-hover:text-violet-400">Add image</span><span class="font-mono text-[9px] text-foreground/60">PNG, JPG, WebP</span>';
+  tile.innerHTML = '<span class="flex size-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary transition-transform group-hover:scale-110"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><span class="mt-1.5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">Add image</span><span class="font-mono text-xs text-foreground/60">PNG, JPG, WebP</span>';
   tile.addEventListener("click", onClick);
   return tile;
 }

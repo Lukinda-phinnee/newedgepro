@@ -53,12 +53,12 @@ interface InstrumentItem {
 }
 
 const TYPE_BADGE_STYLES: Record<string, string> = {
-  Futures: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  Forex: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  Crypto: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
-  Equity: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
-  ETF: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30",
-  Index: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+  Futures: "bg-warning/15 text-warning dark:text-warning border-warning/30",
+  Forex: "bg-success/15 text-success dark:text-success border-success/30",
+  Crypto: "bg-primary/15 text-primary dark:text-primary border-primary/30",
+  Equity: "bg-primary/10 text-primary border-primary/20",
+  ETF: "bg-primary/15 text-primary dark:text-primary border-primary/30",
+  Index: "bg-primary/10 text-primary border-primary/20",
 };
 
 const SESSION_OPTIONS = [
@@ -523,19 +523,19 @@ export function AddStrategyModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) resetForm(); onOpenChange(o); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="apple-ui max-h-[min(90dvh,920px)] w-full max-w-4xl overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-xl sm:max-w-4xl">
         {/* Header */}
-        <div className="p-5 pb-0">
+        <div className="border-b border-border px-5 py-5 sm:px-7 sm:py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
-                <Layers size={18} />
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Layers size={20} />
               </span>
               <div>
-                <DialogTitle className="text-base text-foreground font-semibold">
+                <DialogTitle className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                   {isEditing ? `Edit Strategy: ${editingStrategy.name}` : "New Trading Strategy"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                <DialogDescription className="mt-1 text-sm text-muted-foreground">
                   {stepLabels[step].subtitle}
                 </DialogDescription>
               </div>
@@ -544,26 +544,28 @@ export function AddStrategyModal({
             <button
               type="button"
               onClick={() => { resetForm(); onOpenChange(false); }}
-              className="rounded-lg p-2 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors cursor-pointer"
+              aria-label="Close strategy form"
+              className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <X size={16} />
             </button>
           </div>
 
           {/* Step Indicator */}
-          <div className="flex items-center gap-1.5 mt-5 mb-4">
+          <div role="group" aria-label={`Step ${step} of 5`} className="mt-5 flex items-center gap-2.5">
             {([1, 2, 3, 4, 5] as Step[]).map((s) => (
               <div key={s} className="flex items-center gap-1.5 flex-1">
                 <button
                   type="button"
+                  aria-current={s === step ? "step" : undefined}
                   onClick={() => { if (isEditing || s < step) setStep(s); }}
                   className={cn(
-                    "flex size-7 items-center justify-center rounded-full text-[11px] font-bold border transition-all cursor-pointer",
+                    "flex size-8 items-center justify-center rounded-full border text-xs font-medium transition-colors cursor-pointer",
                     s === step
-                      ? "bg-violet-500 text-white border-violet-500 shadow-sm shadow-violet-500/30"
+                      ? "bg-primary text-primary-foreground border-primary shadow-sm shadow-primary/30"
                       : isEditing || s < step
-                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
-                        : "bg-white/[0.04] text-muted-foreground border-border/60"
+                        ? "bg-success/20 text-success dark:text-success border-success/40 hover:bg-success/30"
+                        : "bg-muted/40 text-muted-foreground border-border"
                   )}
                 >
                   {s < step ? <Check size={13} /> : s}
@@ -572,7 +574,7 @@ export function AddStrategyModal({
                   <div
                     className={cn(
                       "flex-1 h-0.5 rounded-full",
-                      s < step ? "bg-emerald-500/40" : "bg-border/50"
+                      s < step ? "bg-success/40" : "bg-border/50"
                     )}
                   />
                 )}
@@ -582,7 +584,7 @@ export function AddStrategyModal({
         </div>
 
         {/* Step Content */}
-        <div className="px-5 pb-5 min-h-[280px]">
+        <div className="min-h-[320px] px-5 py-5 sm:px-7 sm:py-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={step}
@@ -595,7 +597,7 @@ export function AddStrategyModal({
               {step === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-xs font-semibold text-foreground mb-1.5 block">
+                    <Label className="mb-2 block text-sm font-medium text-foreground">
                       Strategy Name *
                     </Label>
                     <Input
@@ -609,18 +611,18 @@ export function AddStrategyModal({
 
                   {/* Setup Categories (Multi-category / Custom Add) */}
                   <div>
-                    <Label className="text-xs font-semibold text-foreground mb-1.5 flex items-center justify-between">
+                    <Label className="mb-2 flex items-center justify-between text-sm font-medium text-foreground">
                       <span>Setup Categories *</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">Add one or multiple setup categories</span>
+                      <span className="text-xs text-muted-foreground font-normal">Add one or multiple setup categories</span>
                     </Label>
 
                     {/* Active Categories Badges */}
                     {categories.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-2 p-2 rounded-lg bg-white/[0.02] border border-border/40">
+                      <div className="flex flex-wrap gap-1.5 mb-2 p-2 rounded-lg bg-muted/20 border border-border/40">
                         {categories.map((cat) => (
                           <span
                             key={cat}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-violet-500/15 text-foreground border border-violet-500/30 shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/15 text-foreground border border-primary/30 shadow-xs"
                           >
                             <span>{cat}</span>
                             <button
@@ -648,7 +650,7 @@ export function AddStrategyModal({
                         type="button"
                         onClick={handleAddCategory}
                         disabled={!categoryInput.trim()}
-                        className="h-10 px-3.5 rounded-md text-xs font-semibold bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shrink-0"
+                        className="h-10 px-3.5 rounded-md text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shrink-0"
                       >
                         <Plus size={14} />
                         <span>Add</span>
@@ -658,9 +660,9 @@ export function AddStrategyModal({
 
                   {/* Asset Universe with Search & Select (Live API Connected) */}
                   <div>
-                    <Label className="text-xs font-semibold text-foreground mb-1.5 flex items-center justify-between">
+                    <Label className="text-sm font-medium text-foreground mb-1.5 flex items-center justify-between">
                       <span>Asset Universe *</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">Search and select instruments</span>
+                      <span className="text-xs text-muted-foreground font-normal">Search and select instruments</span>
                     </Label>
 
                     <div ref={assetContainerRef} className="relative w-full">
@@ -681,11 +683,11 @@ export function AddStrategyModal({
                             if (!assetDropdownOpen) setAssetDropdownOpen(true);
                           }}
                           onKeyDown={handleAssetKeyDown}
-                          className="flex h-9 w-full min-w-0 rounded-lg border border-border/80 bg-background/50 pl-8 pr-10 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+                          className="flex h-9 w-full min-w-0 rounded-lg border border-border/80 bg-background/50 pl-8 pr-10 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                         <div className="absolute right-2.5 flex items-center gap-1">
                           {assetSearchLoading && (
-                            <Loader2 size={13} className="animate-spin text-violet-400" />
+                            <Loader2 size={13} className="animate-spin text-primary" />
                           )}
                           {assetSearchQuery && (
                             <button
@@ -701,7 +703,7 @@ export function AddStrategyModal({
 
                       {/* Dropdown Results from API */}
                       {assetDropdownOpen && (
-                        <div className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-border/80 bg-card/95 shadow-xl backdrop-blur-md p-1">
+                        <div className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-border/80 bg-card/95 shadow-xl p-1">
                           {assetSearchResults.length > 0 ? (
                             assetSearchResults.map((item, idx) => {
                               const isSelected = assets.includes(item.symbol.toUpperCase());
@@ -715,26 +717,26 @@ export function AddStrategyModal({
                                   onMouseEnter={() => setAssetSelectedIndex(idx)}
                                   className={cn(
                                     "flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer",
-                                    isHighlighted ? "bg-violet-500/15 text-foreground" : "text-foreground/90 hover:bg-white/[0.04]"
+                                    isHighlighted ? "bg-primary/15 text-foreground" : "text-foreground/90 hover:bg-muted/30"
                                   )}
                                 >
                                   <div className="flex items-center gap-2 min-w-0">
                                     <span className="font-mono font-bold text-foreground text-xs">
                                       {item.symbol}
                                     </span>
-                                    <span className="truncate text-[11px] text-muted-foreground">
+                                    <span className="truncate text-xs text-muted-foreground">
                                       {item.name}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                                    <span className={cn("text-[9px] font-mono px-1.5 py-0.2 rounded border font-semibold", TYPE_BADGE_STYLES[item.type] || "bg-white/[0.05] text-muted-foreground border-border/40")}>
+                                    <span className={cn("text-xs font-mono px-1.5 py-0.2 rounded border font-semibold", TYPE_BADGE_STYLES[item.type] || "bg-muted/40 text-muted-foreground border-border/40")}>
                                       {item.type}
                                     </span>
-                                    <span className="text-[9px] text-muted-foreground font-mono">
+                                    <span className="text-xs text-muted-foreground font-mono">
                                       {item.exchange}
                                     </span>
                                     {isSelected && (
-                                      <Check size={12} className="text-emerald-400 ml-1" />
+                                      <Check size={12} className="text-success ml-1" />
                                     )}
                                   </div>
                                 </button>
@@ -754,20 +756,20 @@ export function AddStrategyModal({
                       {assets.map((sym) => (
                         <span
                           key={sym}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 text-foreground border border-violet-500/25 text-xs font-mono font-semibold"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 text-foreground border border-primary/25 text-xs font-mono font-semibold"
                         >
                           {sym}
                           <button
                             type="button"
                             onClick={() => handleRemoveAsset(sym)}
-                            className="text-muted-foreground hover:text-rose-400 transition-colors p-0.5 cursor-pointer"
+                            className="text-muted-foreground hover:text-destructive transition-colors p-0.5 cursor-pointer"
                           >
                             <X size={11} />
                           </button>
                         </span>
                       ))}
                       {assets.length === 0 && (
-                        <span className="text-[11px] text-muted-foreground italic">
+                        <span className="text-xs text-muted-foreground italic">
                           No instruments selected yet. Search and select above.
                         </span>
                       )}
@@ -776,19 +778,19 @@ export function AddStrategyModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                      <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                         Market Regime
                       </Label>
                       <Input
                         value={marketRegime}
                         onChange={(e) => setMarketRegime(e.target.value)}
                         placeholder="e.g. Session Expansion"
-                        className="h-8 text-xs"
+                        className="h-9 text-sm"
                       />
                     </div>
 
                     <div>
-                      <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                      <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                         Initial Status
                       </Label>
                       <div className="flex gap-2">
@@ -798,12 +800,12 @@ export function AddStrategyModal({
                             type="button"
                             onClick={() => setStatus(opt.value)}
                             className={cn(
-                              "flex-1 text-[11px] font-medium px-2 py-2 rounded-xl border text-center transition-all",
+                              "flex-1 text-xs font-medium px-2 py-2 rounded-xl border text-center transition-all",
                               status === opt.value
                                 ? opt.value === "ACTIVE"
-                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                                : "bg-white/[0.03] text-muted-foreground border-border/60 hover:text-foreground"
+                                  ? "bg-success/15 text-success dark:text-success border-success/40"
+                                  : "bg-warning/15 text-warning dark:text-warning border-warning/40"
+                                : "bg-muted/20 text-muted-foreground border-border hover:text-foreground"
                             )}
                           >
                             {opt.label}
@@ -819,8 +821,8 @@ export function AddStrategyModal({
               {step === 2 && (
                 <div className="space-y-5">
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-xl border border-border/60 bg-white/[0.02] p-3.5 space-y-2 text-center">
-                      <span className="text-[10px] text-muted-foreground uppercase font-mono block">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2 text-center">
+                      <span className="text-xs text-muted-foreground uppercase font-mono block">
                         Win Rate Target
                       </span>
                       <div className="flex items-center justify-center gap-1">
@@ -828,7 +830,7 @@ export function AddStrategyModal({
                           type="number"
                           value={winRateTarget}
                           onChange={(e) => setWinRateTarget(Number(e.target.value))}
-                          className="h-8 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border/60 text-foreground focus:outline-none focus:border-violet-500"
+                          className="h-9 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border text-foreground focus:outline-none focus:border-primary"
                           min={1}
                           max={100}
                           step={1}
@@ -837,8 +839,8 @@ export function AddStrategyModal({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/60 bg-white/[0.02] p-3.5 space-y-2 text-center">
-                      <span className="text-[10px] text-muted-foreground uppercase font-mono block">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2 text-center">
+                      <span className="text-xs text-muted-foreground uppercase font-mono block">
                         Expectancy (R)
                       </span>
                       <div className="flex items-center justify-center gap-1">
@@ -846,7 +848,7 @@ export function AddStrategyModal({
                           type="number"
                           value={expectancyR}
                           onChange={(e) => setExpectancyR(Number(e.target.value))}
-                          className="h-8 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border/60 text-foreground focus:outline-none focus:border-violet-500"
+                          className="h-9 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border text-foreground focus:outline-none focus:border-primary"
                           min={-5}
                           max={10}
                           step={0.05}
@@ -855,8 +857,8 @@ export function AddStrategyModal({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/60 bg-white/[0.02] p-3.5 space-y-2 text-center">
-                      <span className="text-[10px] text-muted-foreground uppercase font-mono block">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2 text-center">
+                      <span className="text-xs text-muted-foreground uppercase font-mono block">
                         Starting Score
                       </span>
                       <div className="flex items-center justify-center gap-1">
@@ -864,7 +866,7 @@ export function AddStrategyModal({
                           type="number"
                           value={edgeScore}
                           onChange={(e) => setEdgeScore(Number(e.target.value))}
-                          className="h-8 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border/60 text-foreground focus:outline-none focus:border-violet-500"
+                          className="h-9 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border text-foreground focus:outline-none focus:border-primary"
                           min={0}
                           max={100}
                           step={5}
@@ -874,7 +876,7 @@ export function AddStrategyModal({
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground leading-relaxed bg-white/[0.02] p-3 rounded-xl border border-border/40">
+                  <p className="text-xs text-muted-foreground leading-relaxed bg-muted/20 p-3 rounded-xl border border-border/40">
                     <strong className="text-foreground">Expectancy formula:</strong>{" "}
                     E = (Win% × Avg Win R) − (Loss% × 1.0R). Set conservative initial
                     targets. You&apos;ll refine these with real trade data over your sample window.
@@ -886,8 +888,8 @@ export function AddStrategyModal({
               {step === 3 && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-border/60 bg-white/[0.02] p-3.5 space-y-2">
-                      <Label className="text-[10px] text-muted-foreground uppercase font-mono block">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2">
+                      <Label className="text-sm font-medium text-foreground">
                         Max Risk per Trade
                       </Label>
                       <div className="flex items-center gap-1">
@@ -895,7 +897,7 @@ export function AddStrategyModal({
                           type="number"
                           value={maxRiskPercent}
                           onChange={(e) => setMaxRiskPercent(Number(e.target.value))}
-                          className="h-8 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border/60 text-rose-400 focus:outline-none focus:border-violet-500"
+                          className="h-9 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border text-destructive focus:outline-none focus:border-primary"
                           min={0.1}
                           max={5}
                           step={0.25}
@@ -904,8 +906,8 @@ export function AddStrategyModal({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/60 bg-white/[0.02] p-3.5 space-y-2">
-                      <Label className="text-[10px] text-muted-foreground uppercase font-mono block">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2">
+                      <Label className="text-sm font-medium text-foreground">
                         Min Required R:R
                       </Label>
                       <div className="flex items-center gap-1">
@@ -914,7 +916,7 @@ export function AddStrategyModal({
                           type="number"
                           value={minRrRatio}
                           onChange={(e) => setMinRrRatio(Number(e.target.value))}
-                          className="h-8 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border/60 text-emerald-400 focus:outline-none focus:border-violet-500"
+                          className="h-9 w-16 text-center text-lg font-bold font-mono bg-transparent border-b border-border text-success focus:outline-none focus:border-primary"
                           min={0.5}
                           max={10}
                           step={0.5}
@@ -924,26 +926,26 @@ export function AddStrategyModal({
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                       Structural Invalidation Rule
                     </Label>
                     <textarea
                       value={invalidationRule}
                       onChange={(e) => setInvalidationRule(e.target.value)}
                       placeholder="e.g. 5m candle close beyond the sweep wick extreme voids the thesis"
-                      className="w-full text-xs p-2.5 rounded-xl bg-white/[0.03] border border-border/60 text-foreground resize-none h-16 focus:outline-none focus:ring-1 focus:ring-violet-500 placeholder:text-muted-foreground/50"
+                      className="w-full text-xs p-2.5 rounded-xl bg-muted/20 border border-border text-foreground resize-none h-16 focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/50"
                     />
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                       Kill-Switch / Cooling Off Protocol
                     </Label>
                     <Input
                       value={killSwitchRule}
                       onChange={(e) => setKillSwitchRule(e.target.value)}
                       placeholder="e.g. 2 consecutive stops freezes strategy for 24h"
-                      className="h-8 text-xs"
+                      className="h-9 text-sm"
                     />
                   </div>
                 </div>
@@ -953,7 +955,7 @@ export function AddStrategyModal({
               {step === 4 && (
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                       Active Sessions
                     </Label>
                     <div className="flex flex-wrap gap-1.5">
@@ -963,10 +965,10 @@ export function AddStrategyModal({
                           type="button"
                           onClick={() => toggleSession(session)}
                           className={cn(
-                            "text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-all",
+                            "text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-all",
                             selectedSessions.includes(session)
-                              ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
-                              : "bg-white/[0.03] text-muted-foreground border-border/60 hover:text-foreground"
+                              ? "bg-primary/15 text-primary dark:text-primary border-primary/40"
+                              : "bg-muted/20 text-muted-foreground border-border hover:text-foreground"
                           )}
                         >
                           {session}
@@ -977,31 +979,31 @@ export function AddStrategyModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                      <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                         Kill Zone Start
                       </Label>
                       <Input
                         type="time"
                         value={killZoneStart}
                         onChange={(e) => setKillZoneStart(e.target.value)}
-                        className="h-8 text-xs font-mono"
+                        className="h-9 text-sm font-mono"
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                      <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                         Kill Zone End
                       </Label>
                       <Input
                         type="time"
                         value={killZoneEnd}
                         onChange={(e) => setKillZoneEnd(e.target.value)}
-                        className="h-8 text-xs font-mono"
+                        className="h-9 text-sm font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                       Active Days
                     </Label>
                     <div className="flex flex-wrap gap-1.5">
@@ -1011,10 +1013,10 @@ export function AddStrategyModal({
                           type="button"
                           onClick={() => toggleDay(day)}
                           className={cn(
-                            "text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-all",
+                            "text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-all",
                             selectedDays.includes(day)
-                              ? "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/40"
-                              : "bg-white/[0.03] text-muted-foreground border-border/60 hover:text-foreground"
+                              ? "bg-primary/15 text-primary dark:text-primary border-primary/40"
+                              : "bg-muted/20 text-muted-foreground border-border hover:text-foreground"
                           )}
                         >
                           {day.slice(0, 3)}
@@ -1024,7 +1026,7 @@ export function AddStrategyModal({
                   </div>
 
                   <div>
-                    <Label htmlFor="strategy-news-blackout" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label htmlFor="strategy-news-blackout" className="text-sm font-medium text-foreground mb-2 block">
                       News Blackout Rule <span className="font-normal">(optional)</span>
                     </Label>
                     <Input
@@ -1038,14 +1040,14 @@ export function AddStrategyModal({
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <Label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                       Edge Thesis — Why does this market anomaly exist?
                     </Label>
                     <textarea
                       value={thesis}
                       onChange={(e) => setThesis(e.target.value)}
                       placeholder="Document the core thesis (e.g. institutional participants need to sweep resting retail stop orders to engineer fill liquidity...)"
-                      className="w-full text-xs p-2.5 rounded-xl bg-white/[0.03] border border-border/60 text-foreground resize-none h-20 focus:outline-none focus:ring-1 focus:ring-violet-500 placeholder:text-muted-foreground/50"
+                      className="w-full text-xs p-2.5 rounded-xl bg-muted/20 border border-border text-foreground resize-none h-20 focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/50"
                     />
                   </div>
                 </div>
@@ -1054,8 +1056,8 @@ export function AddStrategyModal({
               {/* ─── Step 5: Playbook & Exit Rules (Optional) ─── */}
               {step === 5 && (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-violet-500/10 border border-violet-500/20 text-xs text-violet-800 dark:text-violet-300">
-                    <Layers size={14} className="shrink-0 text-violet-400" />
+                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary dark:text-primary">
+                    <Layers size={14} className="shrink-0 text-primary" />
                     <span>
                       <strong>Optional step:</strong> You can add initial entry criteria &amp; scale-outs now or customize your complete Playbook anytime on the strategy page.
                     </span>
@@ -1064,11 +1066,11 @@ export function AddStrategyModal({
                   {/* Initial Entry Checklist */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                        <Check size={13} className="text-violet-400" />
+                      <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <Check size={13} className="text-primary" />
                         Initial Entry Checklist Criteria
                       </Label>
-                      <span className="text-[10px] text-muted-foreground font-mono">
+                      <span className="text-xs text-muted-foreground font-mono">
                         {checklist.length} criteria defined
                       </span>
                     </div>
@@ -1078,7 +1080,7 @@ export function AddStrategyModal({
                         value={newPhase}
                         onChange={(e) => setNewPhase(e.target.value as any)}
                         aria-label="Criteria Phase"
-                        className="h-8 rounded-lg bg-card border border-border/70 text-xs text-foreground px-2 focus:outline-none focus:ring-1 focus:ring-violet-500 shrink-0"
+                        className="h-9 rounded-lg bg-card border border-border text-xs text-foreground px-2 focus:outline-none focus:ring-1 focus:ring-primary shrink-0"
                       >
                         <option value="PRE_CONDITION">Pre-Condition</option>
                         <option value="TRIGGER">Trigger</option>
@@ -1095,7 +1097,7 @@ export function AddStrategyModal({
                           }
                         }}
                         placeholder="e.g. 15m FVG swept with displacement"
-                        className="h-8 text-xs flex-1"
+                        className="h-9 text-sm flex-1"
                       />
 
                       <Button
@@ -1103,7 +1105,7 @@ export function AddStrategyModal({
                         size="sm"
                         onClick={handleAddCriterion}
                         disabled={!newCriterion.trim()}
-                        className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white shrink-0"
+                        className="h-9 px-3 text-sm bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
                       >
                         <Plus size={13} className="mr-1" />
                         Add
@@ -1116,29 +1118,29 @@ export function AddStrategyModal({
                         {checklist.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white/[0.03] border border-border/60 text-xs"
+                            className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted/20 border border-border text-xs"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className={cn(
-                                  "text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded font-mono shrink-0",
+                                  "text-xs font-medium px-1.5 py-0.5 rounded font-mono shrink-0",
                                   item.phase === "PRE_CONDITION"
-                                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                                    ? "bg-warning/15 text-warning dark:text-warning border border-warning/30"
                                     : item.phase === "TRIGGER"
-                                    ? "bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30"
-                                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                                    ? "bg-primary/15 text-primary dark:text-primary border border-primary/30"
+                                    : "bg-success/15 text-success dark:text-success border border-success/30"
                                 )}
                               >
                                 {item.phase.replace("_", " ")}
                               </span>
-                              <span className="truncate text-foreground font-medium text-[11px]">
+                              <span className="truncate text-foreground font-medium text-xs">
                                 {item.label}
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveCriterion(item.id)}
-                              className="text-muted-foreground hover:text-rose-400 transition-colors p-1"
+                              className="text-muted-foreground hover:text-destructive transition-colors p-1"
                             >
                               <X size={13} />
                             </button>
@@ -1146,7 +1148,7 @@ export function AddStrategyModal({
                         ))}
                       </div>
                     ) : (
-                      <div className="p-2.5 rounded-lg border border-dashed border-border/60 text-center text-[11px] text-muted-foreground">
+                      <div className="p-2.5 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
                         No criteria added yet. Press Enter or click &ldquo;Add&rdquo; above, or skip and define rules later.
                       </div>
                     )}
@@ -1154,25 +1156,25 @@ export function AddStrategyModal({
 
                   {/* Exit Strategy & Targets */}
                   <div>
-                    <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5 mb-2">
-                      <Target size={13} className="text-violet-400" />
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-1.5 mb-2">
+                      <Target size={13} className="text-primary" />
                       Exit Targets &amp; Scale-Out Strategy
                     </Label>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5">
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">TP1 Target (R)</Label>
+                        <Label className="text-sm font-medium text-foreground">TP1 Target (R)</Label>
                         <Input
                           type="number"
                           step="0.1"
                           min="0.5"
                           value={tp1Ratio}
                           onChange={(e) => setTp1Ratio(parseFloat(e.target.value) || 0)}
-                          className="h-8 text-xs font-mono"
+                          className="h-9 text-sm font-mono"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">TP1 Size (%)</Label>
+                        <Label className="text-sm font-medium text-foreground">TP1 Size (%)</Label>
                         <Input
                           type="number"
                           step="5"
@@ -1180,22 +1182,22 @@ export function AddStrategyModal({
                           max="100"
                           value={tp1Percent}
                           onChange={(e) => setTp1Percent(parseFloat(e.target.value) || 0)}
-                          className="h-8 text-xs font-mono"
+                          className="h-9 text-sm font-mono"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">TP2 Target (R)</Label>
+                        <Label className="text-sm font-medium text-foreground">TP2 Target (R)</Label>
                         <Input
                           type="number"
                           step="0.1"
                           min="1.0"
                           value={tp2Ratio}
                           onChange={(e) => setTp2Ratio(parseFloat(e.target.value) || 0)}
-                          className="h-8 text-xs font-mono"
+                          className="h-9 text-sm font-mono"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">TP2 Size (%)</Label>
+                        <Label className="text-sm font-medium text-foreground">TP2 Size (%)</Label>
                         <Input
                           type="number"
                           step="5"
@@ -1203,28 +1205,28 @@ export function AddStrategyModal({
                           max="100"
                           value={tp2Percent}
                           onChange={(e) => setTp2Percent(parseFloat(e.target.value) || 0)}
-                          className="h-8 text-xs font-mono"
+                          className="h-9 text-sm font-mono"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">Breakeven Rule</Label>
+                        <Label className="text-sm font-medium text-foreground">Breakeven Rule</Label>
                         <Input
                           value={breakevenRule}
                           onChange={(e) => setBreakevenRule(e.target.value)}
                           placeholder="e.g. Move to BE after TP1"
-                          className="h-8 text-xs"
+                          className="h-9 text-sm"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground block mb-1">Runner / Trailing Rule</Label>
+                        <Label className="text-sm font-medium text-foreground">Runner / Trailing Rule</Label>
                         <Input
                           value={runnerRule}
                           onChange={(e) => setRunnerRule(e.target.value)}
                           placeholder="e.g. Trail 15m structure pivot"
-                          className="h-8 text-xs"
+                          className="h-9 text-sm"
                         />
                       </div>
                     </div>
@@ -1236,8 +1238,8 @@ export function AddStrategyModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-border/60 px-5 py-3.5">
-          <div className="text-[11px] text-muted-foreground font-mono">
+        <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <div className="text-xs text-muted-foreground font-mono">
             Step {step} of 5 &mdash; {stepLabels[step].title}
           </div>
           <div className="flex items-center gap-2">
@@ -1247,7 +1249,7 @@ export function AddStrategyModal({
                 variant="ghost"
                 size="sm"
                 onClick={() => setStep((step - 1) as Step)}
-                className="h-8 text-xs"
+                className="h-9 text-sm"
               >
                 Back
               </Button>
@@ -1260,7 +1262,7 @@ export function AddStrategyModal({
                 size="sm"
                 onClick={handleSave}
                 disabled={saving || !canProceed(4)}
-                className="h-8 text-xs border-border/70 text-muted-foreground hover:text-foreground"
+                className="h-9 text-sm border-border text-muted-foreground hover:text-foreground"
               >
                 {saving ? (
                   <>
@@ -1284,7 +1286,7 @@ export function AddStrategyModal({
                   setStep((step + 1) as Step);
                 }}
                 disabled={!canProceed(step)}
-                className="h-8 text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30 press-scale disabled:opacity-40"
+                className="h-9 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-none disabled:opacity-40"
               >
                 {step === 4 ? "Next: Playbook (Optional)" : "Continue"}
                 <ArrowRight size={13} className="ml-1.5" />
@@ -1295,7 +1297,7 @@ export function AddStrategyModal({
                 size="sm"
                 onClick={handleSave}
                 disabled={saving || !canProceed(step)}
-                className="h-8 text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30 press-scale disabled:opacity-40"
+                className="h-9 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-none disabled:opacity-40"
               >
                 {saving ? (
                   <>

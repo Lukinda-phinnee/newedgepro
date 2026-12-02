@@ -94,12 +94,12 @@ interface StrategyDetailProps {
 }
 
 const TRADE_MANAGEMENT_RULE_TYPES = [
-  { value: "BREAKEVEN", label: "Breakeven", color: "bg-blue-500/15 border-blue-500/30 text-blue-700 dark:text-blue-300" },
-  { value: "TRAILING", label: "Trailing Stop", color: "bg-violet-500/15 border-violet-500/30 text-violet-700 dark:text-violet-300" },
-  { value: "SCALE_OUT", label: "Scale-Out", color: "bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300" },
-  { value: "POSITION_SIZE", label: "Add Size", color: "bg-cyan-500/15 border-cyan-500/30 text-cyan-700 dark:text-cyan-300" },
-  { value: "TIME_STOP", label: "Time Stop", color: "bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300" },
-  { value: "GENERAL", label: "General Rule", color: "bg-muted border-border/70 text-foreground" },
+  { value: "BREAKEVEN", label: "Breakeven", color: "bg-primary/10 border-primary/20 text-primary" },
+  { value: "TRAILING", label: "Trailing Stop", color: "bg-primary/15 border-primary/30 text-primary dark:text-primary" },
+  { value: "SCALE_OUT", label: "Scale-Out", color: "bg-success/15 border-success/30 text-success dark:text-success" },
+  { value: "POSITION_SIZE", label: "Add Size", color: "bg-primary/15 border-primary/30 text-primary dark:text-primary" },
+  { value: "TIME_STOP", label: "Time Stop", color: "bg-warning/15 border-warning/30 text-warning dark:text-warning" },
+  { value: "GENERAL", label: "General Rule", color: "bg-muted border-border text-foreground" },
 ];
 
 const CATEGORIES: StrategyCategory[] = [
@@ -112,10 +112,10 @@ const CATEGORIES: StrategyCategory[] = [
 ];
 
 const statusToggle: Record<StrategyStatus, { label: string; color: string }> = {
-  ACTIVE: { label: "Active", color: "bg-emerald-500" },
-  CALIBRATING: { label: "Calibrating", color: "bg-amber-400" },
-  PROBATION: { label: "Probation", color: "bg-rose-400" },
-  ARCHIVED: { label: "Archived", color: "bg-neutral-500" },
+  ACTIVE: { label: "Active", color: "bg-success" },
+  CALIBRATING: { label: "Calibrating", color: "bg-warning" },
+  PROBATION: { label: "Probation", color: "bg-destructive" },
+  ARCHIVED: { label: "Archived", color: "bg-muted-foreground/50" },
 };
 
 const DEFAULT_NOTES = [
@@ -563,9 +563,9 @@ export function StrategyDetail({
   };
 
   return (
-    <div className="edge-type-scale flex flex-col h-full">
+    <div className="apple-ui flex h-full flex-col">
       {/* ─── Top Header ─── */}
-      <div className="flex items-center justify-between px-5 lg:px-6 pt-3 pb-3 border-b border-border/60 shrink-0">
+      <div className="flex items-center justify-between px-5 lg:px-6 pt-3 pb-3 border-b border-border shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <span
             className={cn(
@@ -588,17 +588,19 @@ export function StrategyDetail({
               })
             }
             className="flex items-center gap-2 press-scale-sm cursor-pointer"
+            aria-pressed={isActive}
+            aria-label={isActive ? "Deactivate strategy" : "Activate strategy"}
           >
             <div
               className={cn(
-                "relative w-9 h-5 rounded-full transition-colors",
-                isActive ? "bg-violet-500" : "bg-white/[0.12]"
+                "relative inline-flex h-7 w-12 min-h-7 items-center justify-start rounded-full p-0.5 transition-colors",
+                isActive ? "bg-primary" : "bg-muted"
               )}
             >
               <div
                 className={cn(
-                  "absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform",
-                  isActive ? "translate-x-4" : "translate-x-0.5"
+                  "size-5 rounded-full bg-card shadow-sm transition-transform",
+                  isActive ? "translate-x-6" : "translate-x-0"
                 )}
               />
             </div>
@@ -611,7 +613,7 @@ export function StrategyDetail({
             <button
               type="button"
               onClick={() => onOpenPlaybook(strategy)}
-              className="flex items-center gap-1.5 text-xs text-violet-400 hover:text-violet-300 transition-colors cursor-pointer font-medium"
+              className="flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-primary transition-colors hover:bg-muted cursor-pointer font-medium"
               title="Open Word Playbook Document"
             >
               <FileText size={13} />
@@ -622,7 +624,7 @@ export function StrategyDetail({
           <button
             type="button"
             onClick={() => onOpenEdit?.(strategy)}
-            className="flex items-center gap-1.5 text-xs text-violet-400 hover:text-violet-300 transition-colors cursor-pointer font-medium"
+            className="flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-primary transition-colors hover:bg-muted cursor-pointer font-medium"
           >
             <Edit3 size={13} />
             Full Edit
@@ -636,12 +638,12 @@ export function StrategyDetail({
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer font-mono"
               title="Adjust line spacing"
             >
-              <ArrowUpDown size={12} className="text-violet-400" />
+              <ArrowUpDown size={12} className="text-primary" />
               <span>{lineSpacing}×</span>
             </button>
             {showSpacingPicker && (
-              <div className="absolute right-0 top-7 z-50 p-1.5 rounded-xl border border-border/70 bg-card shadow-lg flex flex-col w-40 space-y-0.5">
-                <span className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <div className="absolute right-0 top-7 z-50 p-1.5 rounded-xl border border-border bg-card shadow-lg flex flex-col w-40 space-y-0.5">
+                <span className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Line Spacing
                 </span>
                 {[
@@ -658,7 +660,7 @@ export function StrategyDetail({
                     className={cn(
                       "w-full text-left px-2 py-1 rounded-md text-xs transition-colors cursor-pointer flex items-center justify-between",
                       lineSpacing === opt.value
-                        ? "bg-violet-600 text-white font-medium"
+                        ? "bg-primary text-primary-foreground font-medium"
                         : "text-foreground hover:bg-muted/60"
                     )}
                   >
@@ -681,10 +683,10 @@ export function StrategyDetail({
         <div className="px-6 lg:px-8 py-6 space-y-6 max-w-3xl">
 
           {/* ─── Section 1: Plan Type / Strategy Overview ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <Layers size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -696,17 +698,17 @@ export function StrategyDetail({
             <div className="space-y-2.5">
               {/* Categories (Multi-Tag Display) */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-foreground text-[11px] font-semibold">Categories:</span>
+                <span className="text-foreground text-xs font-semibold">Categories:</span>
                 {categoriesList.map((cat) => (
                   <span
                     key={cat}
-                    className="group/cat inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-violet-500/15 border border-violet-500/30 text-xs font-semibold text-foreground"
+                    className="group/cat inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-primary/15 border border-primary/30 text-xs font-semibold text-foreground"
                   >
                     {cat}
                     <button
                       type="button"
                       onClick={() => handleRemoveCategoryTag(cat)}
-                      className="opacity-0 group-hover/cat:opacity-100 text-foreground/70 hover:text-rose-400 p-0.5 transition-opacity cursor-pointer"
+                      className="opacity-0 group-hover/cat:opacity-100 text-foreground/70 hover:text-destructive p-0.5 transition-opacity cursor-pointer"
                       aria-label={`Remove category ${cat}`}
                     >
                       <X size={10} />
@@ -735,7 +737,7 @@ export function StrategyDetail({
                       type="button"
                       size="sm"
                       onClick={handleAddCategoryTag}
-                      className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                      className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <Check size={12} />
                     </Button>
@@ -753,7 +755,7 @@ export function StrategyDetail({
                   <button
                     type="button"
                     onClick={() => setIsAddingCategory(true)}
-                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border border-dashed border-border/70 text-[11px] text-foreground/70 hover:text-foreground hover:border-violet-500/50 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border border-dashed border-border text-xs text-foreground/70 hover:text-foreground hover:border-primary/50 transition-colors cursor-pointer"
                   >
                     <Plus size={10} />
                     Add
@@ -780,7 +782,7 @@ export function StrategyDetail({
                       type="button"
                       size="sm"
                       onClick={handleSaveDesc}
-                      className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                      className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <Check size={12} />
                     </Button>
@@ -822,17 +824,17 @@ export function StrategyDetail({
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {/* Assets List */}
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-foreground text-[11px] font-semibold">Assets:</span>
+                  <span className="text-foreground text-xs font-semibold">Assets:</span>
                   {(strategy.assetUniverse || []).map((sym) => (
                     <span
                       key={sym}
-                      className="group/sym flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 dark:bg-white/[0.08] border border-border/70 text-xs font-mono font-semibold text-foreground"
+                      className="group/sym flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 dark:bg-white/[0.08] border border-border text-xs font-mono font-semibold text-foreground"
                     >
                       {sym}
                       <button
                         type="button"
                         onClick={() => handleRemoveAsset(sym)}
-                        className="opacity-0 group-hover/sym:opacity-100 text-foreground/70 hover:text-rose-400 p-0.5 transition-opacity cursor-pointer"
+                        className="opacity-0 group-hover/sym:opacity-100 text-foreground/70 hover:text-destructive p-0.5 transition-opacity cursor-pointer"
                       >
                         <X size={10} />
                       </button>
@@ -850,13 +852,13 @@ export function StrategyDetail({
                           if (e.key === "Escape") setIsAddingAsset(false);
                         }}
                         placeholder="SYMBOL"
-                        className="h-6 w-20 text-[11px] font-mono px-1.5 text-foreground"
+                        className="h-6 w-20 text-xs font-mono px-1.5 text-foreground"
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={handleAddAsset}
-                        className="p-1 text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                        className="p-1 text-success hover:text-success cursor-pointer"
                       >
                         <Check size={12} />
                       </button>
@@ -872,7 +874,7 @@ export function StrategyDetail({
                     <button
                       type="button"
                       onClick={() => setIsAddingAsset(true)}
-                      className="flex items-center gap-1 text-[11px] text-foreground font-medium hover:text-violet-400 px-1.5 py-0.5 rounded border border-dashed border-border/80 hover:border-violet-500/60 transition-colors cursor-pointer"
+                      className="flex items-center gap-1 text-xs text-foreground font-medium hover:text-primary px-1.5 py-0.5 rounded border border-dashed border-border/80 hover:border-primary/60 transition-colors cursor-pointer"
                     >
                       <Plus size={10} />
                       Add symbol
@@ -881,8 +883,8 @@ export function StrategyDetail({
                 </div>
 
                 {/* Regime Pill */}
-                <div className="group/reg flex items-center gap-1.5 text-xs text-foreground bg-muted/60 dark:bg-white/[0.08] border border-border/70 px-2.5 py-1 rounded-lg ml-auto sm:ml-0">
-                  <span className="text-foreground text-[11px] font-semibold">Regime:</span>
+                <div className="group/reg flex items-center gap-1.5 text-xs text-foreground bg-muted/60 dark:bg-white/[0.08] border border-border px-2.5 py-1 rounded-lg ml-auto sm:ml-0">
+                  <span className="text-foreground text-xs font-semibold">Regime:</span>
                   {isEditingRegime ? (
                     <div className="flex items-center gap-1">
                       <Input
@@ -898,7 +900,7 @@ export function StrategyDetail({
                       <button
                         type="button"
                         onClick={handleSaveRegime}
-                        className="text-emerald-400 hover:text-emerald-300 p-0.5 cursor-pointer"
+                        className="text-success hover:text-success p-0.5 cursor-pointer"
                       >
                         <Check size={11} />
                       </button>
@@ -931,10 +933,10 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 2: Charting Process / Thesis ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <BarChart3 size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -946,7 +948,7 @@ export function StrategyDetail({
             <div className="space-y-2">
               {thesisSteps.map((sentence, idx) => (
                 <div key={idx} className="group flex items-start gap-3">
-                  <span className="flex size-5 items-center justify-center rounded bg-violet-500/10 text-violet-700 dark:text-violet-300 text-[10px] font-bold font-mono shrink-0 mt-0.5">
+                  <span className="flex size-5 items-center justify-center rounded bg-primary/10 text-primary dark:text-primary text-xs font-bold font-mono shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
 
@@ -966,7 +968,7 @@ export function StrategyDetail({
                         type="button"
                         size="sm"
                         onClick={() => handleSaveThesisStep(idx)}
-                        className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                        className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                       >
                         <Check size={12} />
                       </Button>
@@ -1000,7 +1002,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => handleDeleteThesisStep(idx)}
-                          className="p-1 text-foreground/70 hover:text-rose-400 cursor-pointer"
+                          className="p-1 text-foreground/70 hover:text-destructive cursor-pointer"
                           title="Delete step"
                         >
                           <Trash2 size={12} />
@@ -1020,7 +1022,7 @@ export function StrategyDetail({
               {/* Inline Add Charting Step */}
               {isAddingThesisStep ? (
                 <div className="flex items-center gap-2 pt-2">
-                  <span className="flex size-5 items-center justify-center rounded bg-violet-500/20 text-violet-700 dark:text-violet-300 text-[10px] font-bold font-mono shrink-0">
+                  <span className="flex size-5 items-center justify-center rounded bg-primary/20 text-primary dark:text-primary text-xs font-bold font-mono shrink-0">
                     {thesisSteps.length + 1}
                   </span>
                   <Input
@@ -1039,7 +1041,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddThesisStep}
                     disabled={!newThesisStep.trim()}
-                    className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-8 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Add Step
                   </Button>
@@ -1057,7 +1059,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingThesisStep(true)}
-                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-violet-400 transition-colors pt-2 cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-primary transition-colors pt-2 cursor-pointer"
                 >
                   <Plus size={13} />
                   Add charting step
@@ -1067,17 +1069,17 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 3: Entry Model & Criteria ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <ListChecks size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
                   Entry Model
                 </h3>
               </div>
-              <span className="text-[11px] font-mono text-foreground font-semibold">
+              <span className="text-xs font-mono text-foreground font-semibold">
                 {checklist.filter((i) => checkedItems[i.id]).length} / {checklist.length} verified
               </span>
             </div>
@@ -1085,11 +1087,11 @@ export function StrategyDetail({
             {/* ─── Entry Model Visual Reference Charts ─── */}
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-mono uppercase text-foreground font-bold flex items-center gap-1.5">
-                  <ImageIcon size={13} className="text-violet-400" />
+                <span className="text-xs font-mono uppercase text-foreground font-bold flex items-center gap-1.5">
+                  <ImageIcon size={13} className="text-primary" />
                   Model Reference Charts
                 </span>
-                <span className="text-[10px] text-foreground font-mono font-semibold">
+                <span className="text-xs text-foreground font-mono font-semibold">
                   {entryModelImages.length} {entryModelImages.length === 1 ? "example" : "examples"}
                 </span>
               </div>
@@ -1099,7 +1101,7 @@ export function StrategyDetail({
                 {entryModelImages.map((img, idx) => (
                   <div
                     key={img.id}
-                    className="group flex flex-col rounded-xl border border-border/80 bg-card overflow-hidden shadow-xs hover:border-violet-500/50 transition-all"
+                    className="group flex flex-col rounded-xl border border-border/80 bg-card overflow-hidden shadow-xs hover:border-primary/50 transition-all"
                   >
                     {/* Aspect-video Preview */}
                     <div className="relative aspect-video w-full overflow-hidden bg-black/60">
@@ -1109,7 +1111,7 @@ export function StrategyDetail({
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 cursor-pointer"
                         onClick={() => setLightboxImage(img)}
                       />
-                      <div className="absolute top-1.5 left-1.5 z-10 rounded-md bg-black/80 px-1.5 py-0.5 text-[9px] font-bold text-white font-mono backdrop-blur-xs">
+                      <div className="absolute top-1.5 left-1.5 z-10 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-bold text-white font-mono backdrop-blur-xs">
                         #{idx + 1}
                       </div>
 
@@ -1126,7 +1128,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => handleDeleteImage(img.id)}
-                          className="flex size-7 items-center justify-center rounded-lg bg-rose-500/80 text-white backdrop-blur-sm hover:bg-rose-500 cursor-pointer"
+                          className="flex size-7 items-center justify-center rounded-lg bg-destructive/80 text-white backdrop-blur-sm hover:bg-destructive cursor-pointer"
                           title="Delete Image"
                         >
                           <Trash2 size={13} />
@@ -1135,7 +1137,7 @@ export function StrategyDetail({
                     </div>
 
                     {/* Small Title Bar under image */}
-                    <div className="p-2 border-t border-border/60 bg-muted/30 flex items-center justify-between gap-1">
+                    <div className="p-2 border-t border-border bg-muted/30 flex items-center justify-between gap-1">
                       {editingImageId === img.id ? (
                         <div className="flex items-center gap-1 w-full">
                           <Input
@@ -1145,13 +1147,13 @@ export function StrategyDetail({
                               if (e.key === "Enter") handleSaveImageTitle(img.id);
                               if (e.key === "Escape") setEditingImageId(null);
                             }}
-                            className="h-6 text-[11px] px-1.5 flex-1 text-foreground"
+                            className="h-6 text-xs px-1.5 flex-1 text-foreground"
                             autoFocus
                           />
                           <button
                             type="button"
                             onClick={() => handleSaveImageTitle(img.id)}
-                            className="p-1 text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                            className="p-1 text-success hover:text-success cursor-pointer"
                             title="Save title"
                           >
                             <Check size={11} />
@@ -1164,7 +1166,7 @@ export function StrategyDetail({
                               setEditingImageId(img.id);
                               setEditingImageTitle(img.title);
                             }}
-                            className="text-[11px] font-semibold text-foreground truncate cursor-pointer hover:text-violet-400 transition-colors"
+                            className="text-xs font-semibold text-foreground truncate cursor-pointer hover:text-primary transition-colors"
                             title="Click to edit title"
                           >
                             {img.title || "Untitled Chart"}
@@ -1201,18 +1203,18 @@ export function StrategyDetail({
                   className={cn(
                     "group aspect-video flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-3 text-center transition-all cursor-pointer",
                     isDragging
-                      ? "border-violet-500 bg-violet-500/15"
-                      : "border-border/80 bg-secondary/15 hover:border-violet-500/60 hover:bg-violet-500/5"
+                      ? "border-primary bg-primary/15"
+                      : "border-border/80 bg-secondary/15 hover:border-primary/60 hover:bg-primary/5"
                   )}
                   title="Upload setup chart image"
                 >
-                  <div className="flex size-8 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-400 group-hover:scale-110 transition-transform">
+                  <div className="flex size-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary group-hover:scale-110 transition-transform">
                     <UploadCloud size={16} />
                   </div>
-                  <span className="text-[11px] font-semibold text-foreground mt-1.5 group-hover:text-violet-400 transition-colors">
+                  <span className="text-xs font-semibold text-foreground mt-1.5 group-hover:text-primary transition-colors">
                     Upload Chart
                   </span>
-                  <span className="text-[9px] text-foreground/60 font-mono">
+                  <span className="text-xs text-foreground/60 font-mono">
                     PNG, JPG, WebP
                   </span>
                 </div>
@@ -1249,8 +1251,8 @@ export function StrategyDetail({
                       className={cn(
                         "flex size-[18px] shrink-0 items-center justify-center rounded border mt-0.5 transition-all cursor-pointer",
                         isChecked
-                          ? "bg-violet-500 border-violet-500 text-white"
-                          : "border-border/80 bg-transparent hover:border-violet-400"
+                          ? "bg-primary border-primary text-white"
+                          : "border-border/80 bg-transparent hover:border-primary"
                       )}
                     >
                       {isChecked && <Check size={12} strokeWidth={3} />}
@@ -1262,7 +1264,7 @@ export function StrategyDetail({
                           value={editingCriterionPhase}
                           onChange={(e) => setEditingCriterionPhase(e.target.value as any)}
                           aria-label="Criteria Phase"
-                          className="h-8 rounded bg-card border border-border/70 text-xs px-1.5 font-mono text-foreground font-semibold"
+                          className="h-8 rounded bg-card border border-border text-xs px-1.5 font-mono text-foreground font-semibold"
                         >
                           <option value="PRE_CONDITION">Pre-Condition</option>
                           <option value="TRIGGER">Trigger</option>
@@ -1282,7 +1284,7 @@ export function StrategyDetail({
                           type="button"
                           size="sm"
                           onClick={() => handleSaveCriterion(item.id)}
-                          className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                          className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                           <Check size={12} />
                         </Button>
@@ -1301,12 +1303,12 @@ export function StrategyDetail({
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className={cn(
-                              "text-[9px] font-mono px-1.5 py-0.2 rounded border uppercase font-semibold",
+                              "text-xs font-mono px-1.5 py-0.2 rounded border uppercase font-semibold",
                               item.phase === "PRE_CONDITION"
-                                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                                ? "bg-warning/10 text-warning dark:text-warning border-warning/25"
                                 : item.phase === "CONFIRMATION"
-                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
-                                : "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25"
+                                ? "bg-success/10 text-success dark:text-success border-success/25"
+                                : "bg-primary/10 text-primary dark:text-primary border-primary/25"
                             )}
                           >
                             {item.phase.replace("_", " ")}
@@ -1339,7 +1341,7 @@ export function StrategyDetail({
                           <button
                             type="button"
                             onClick={() => handleDeleteCriterion(item.id)}
-                            className="p-1 text-foreground/70 hover:text-rose-400 cursor-pointer"
+                            className="p-1 text-foreground/70 hover:text-destructive cursor-pointer"
                             title="Delete criterion"
                           >
                             <Trash2 size={12} />
@@ -1364,7 +1366,7 @@ export function StrategyDetail({
                     value={newCriterionPhase}
                     onChange={(e) => setNewCriterionPhase(e.target.value as any)}
                     aria-label="Criteria Phase"
-                    className="h-8 rounded bg-card border border-border/70 text-xs px-2 font-mono text-foreground font-semibold shrink-0"
+                    className="h-8 rounded bg-card border border-border text-xs px-2 font-mono text-foreground font-semibold shrink-0"
                   >
                     <option value="PRE_CONDITION">Pre-Condition</option>
                     <option value="TRIGGER">Trigger</option>
@@ -1386,7 +1388,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddCriterion}
                     disabled={!newCriterionText.trim()}
-                    className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-8 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Add
                   </Button>
@@ -1404,7 +1406,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingCriterion(true)}
-                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-violet-400 transition-colors pt-2 cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-primary transition-colors pt-2 cursor-pointer"
                 >
                   <Plus size={13} />
                   Add entry criterion
@@ -1414,10 +1416,10 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 4: Trade Management Rules ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <Shield size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -1428,9 +1430,9 @@ export function StrategyDetail({
 
             <div className="space-y-3">
               {/* 1. Stop Loss Logic */}
-              <div className="group rounded-xl p-3 bg-muted/40 dark:bg-white/[0.04] border border-border/60">
+              <div className="group rounded-xl p-3 bg-muted/40 dark:bg-muted/30 border border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-mono uppercase text-foreground font-bold">
+                  <span className="text-xs font-mono uppercase text-foreground font-bold">
                     Stop Loss Placement
                   </span>
                   {editingRuleKey !== "stopLossLogic" && (
@@ -1450,7 +1452,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => onUpdateStrategy({ stopLossLogic: null })}
-                          className="text-foreground/70 hover:text-rose-400 p-0.5 cursor-pointer"
+                          className="text-foreground/70 hover:text-destructive p-0.5 cursor-pointer"
                           title="Delete stop loss rule"
                         >
                           <Trash2 size={11} />
@@ -1477,7 +1479,7 @@ export function StrategyDetail({
                       type="button"
                       size="sm"
                       onClick={() => handleSaveRule("stopLossLogic")}
-                      className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                      className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                     >
                       <Check size={12} />
                     </Button>
@@ -1505,9 +1507,9 @@ export function StrategyDetail({
               </div>
 
               {/* 2. Invalidation Rule */}
-              <div className="group rounded-xl p-3 bg-rose-500/[0.05] border border-rose-500/30">
+              <div className="group rounded-xl p-3 bg-destructive/[0.05] border border-destructive/30">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-mono uppercase text-rose-400 font-bold">
+                  <span className="text-xs font-mono uppercase text-destructive font-bold">
                     Hard Structural Invalidation
                   </span>
                   {editingRuleKey !== "invalidationRule" && (
@@ -1518,7 +1520,7 @@ export function StrategyDetail({
                           setEditingRuleKey("invalidationRule");
                           setEditingRuleText(strategy.invalidationRule || "");
                         }}
-                        className="text-foreground/70 hover:text-rose-400 p-0.5 cursor-pointer"
+                        className="text-foreground/70 hover:text-destructive p-0.5 cursor-pointer"
                         title="Edit invalidation rule"
                       >
                         <Pencil size={11} />
@@ -1527,7 +1529,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => onUpdateStrategy({ invalidationRule: null })}
-                          className="text-foreground/70 hover:text-rose-400 p-0.5 cursor-pointer"
+                          className="text-foreground/70 hover:text-destructive p-0.5 cursor-pointer"
                           title="Delete invalidation rule"
                         >
                           <Trash2 size={11} />
@@ -1554,7 +1556,7 @@ export function StrategyDetail({
                       type="button"
                       size="sm"
                       onClick={() => handleSaveRule("invalidationRule")}
-                      className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                      className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                     >
                       <Check size={12} />
                     </Button>
@@ -1580,9 +1582,9 @@ export function StrategyDetail({
               </div>
 
               {/* 3. Kill Switch Rule */}
-              <div className="group rounded-xl p-3 bg-muted/40 dark:bg-white/[0.04] border border-border/60">
+              <div className="group rounded-xl p-3 bg-muted/40 dark:bg-muted/30 border border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-mono uppercase text-foreground font-bold">
+                  <span className="text-xs font-mono uppercase text-foreground font-bold">
                     Daily Stand-Down / Kill Switch
                   </span>
                   {editingRuleKey !== "killSwitchRule" && (
@@ -1602,7 +1604,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => onUpdateStrategy({ killSwitchRule: null })}
-                          className="text-foreground/70 hover:text-rose-400 p-0.5 cursor-pointer"
+                          className="text-foreground/70 hover:text-destructive p-0.5 cursor-pointer"
                           title="Delete kill switch rule"
                         >
                           <Trash2 size={11} />
@@ -1629,7 +1631,7 @@ export function StrategyDetail({
                       type="button"
                       size="sm"
                       onClick={() => handleSaveRule("killSwitchRule")}
-                      className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                      className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                     >
                       <Check size={12} />
                     </Button>
@@ -1657,7 +1659,7 @@ export function StrategyDetail({
               {/* 4. Custom Trade Management Rules */}
               {tradeManagementRules.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-mono uppercase text-foreground font-bold block">
+                  <span className="text-xs font-mono uppercase text-foreground font-bold block">
                     Execution & Position Rules
                   </span>
                   {tradeManagementRules.map((rule) => {
@@ -1670,11 +1672,11 @@ export function StrategyDetail({
                     return (
                       <div
                         key={rule.id}
-                        className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-muted/40 dark:bg-white/[0.04] border border-border/60 hover:border-violet-500/40 transition-colors"
+                        className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-muted/40 dark:bg-muted/30 border border-border hover:border-primary/40 transition-colors"
                       >
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0 mt-0.5 border",
+                            "px-2 py-0.5 rounded text-xs font-mono font-bold uppercase shrink-0 mt-0.5 border",
                             catConfig.color
                           )}
                         >
@@ -1689,7 +1691,7 @@ export function StrategyDetail({
                                 setEditingTradeRuleCategory(e.target.value)
                               }
                               aria-label="Trade Management Rule Category"
-                              className="h-8 rounded bg-card border border-border/70 text-xs px-2 font-mono text-foreground font-semibold shrink-0 cursor-pointer"
+                              className="h-8 rounded bg-card border border-border text-xs px-2 font-mono text-foreground font-semibold shrink-0 cursor-pointer"
                             >
                               {TRADE_MANAGEMENT_RULE_TYPES.map((c) => (
                                 <option key={c.value} value={c.value}>
@@ -1715,7 +1717,7 @@ export function StrategyDetail({
                               type="button"
                               size="sm"
                               onClick={() => handleSaveTradeRule(rule.id)}
-                              className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                              className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                             >
                               <Check size={12} />
                             </Button>
@@ -1752,7 +1754,7 @@ export function StrategyDetail({
                               <button
                                 type="button"
                                 onClick={() => handleDeleteTradeRule(rule.id)}
-                                className="p-1 text-foreground/70 hover:text-rose-400 cursor-pointer"
+                                className="p-1 text-foreground/70 hover:text-destructive cursor-pointer"
                                 title="Delete rule"
                               >
                                 <Trash2 size={11} />
@@ -1773,7 +1775,7 @@ export function StrategyDetail({
                     value={newTradeRuleCategory}
                     onChange={(e) => setNewTradeRuleCategory(e.target.value)}
                     aria-label="New Trade Management Rule Category"
-                    className="h-8 rounded bg-card border border-border/70 text-xs px-2 font-mono text-foreground font-semibold shrink-0 cursor-pointer"
+                    className="h-8 rounded bg-card border border-border text-xs px-2 font-mono text-foreground font-semibold shrink-0 cursor-pointer"
                   >
                     {TRADE_MANAGEMENT_RULE_TYPES.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1797,7 +1799,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddTradeRule}
                     disabled={!newTradeRuleText.trim()}
-                    className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-8 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Add
                   </Button>
@@ -1815,7 +1817,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingTradeRule(true)}
-                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-violet-400 transition-colors pt-2 cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-primary transition-colors pt-2 cursor-pointer"
                 >
                   <Plus size={13} />
                   Add trade management rule
@@ -1825,10 +1827,10 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 5: Exit Criteria ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-success/10 text-success shrink-0">
                   <Target size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -1852,7 +1854,7 @@ export function StrategyDetail({
                     );
                     setIsEditingExit(true);
                   }}
-                  className="flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300 transition-colors cursor-pointer font-medium"
+                  className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors cursor-pointer font-medium"
                 >
                   <Pencil size={11} />
                   Edit Rules
@@ -1861,10 +1863,10 @@ export function StrategyDetail({
             </div>
 
             {isEditingExit ? (
-              <div className="p-3.5 rounded-xl border border-violet-500/40 bg-violet-500/[0.04] space-y-3">
+              <div className="p-3.5 rounded-xl border border-primary/40 bg-primary/[0.04] space-y-3">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold uppercase block mb-1">TP1 Target (R)</span>
+                    <span className="text-xs text-foreground font-semibold uppercase block mb-1">TP1 Target (R)</span>
                     <Input
                       type="number"
                       step="0.1"
@@ -1874,7 +1876,7 @@ export function StrategyDetail({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold uppercase block mb-1">TP1 Scale (%)</span>
+                    <span className="text-xs text-foreground font-semibold uppercase block mb-1">TP1 Scale (%)</span>
                     <Input
                       type="number"
                       step="5"
@@ -1884,7 +1886,7 @@ export function StrategyDetail({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold uppercase block mb-1">TP2 Target (R)</span>
+                    <span className="text-xs text-foreground font-semibold uppercase block mb-1">TP2 Target (R)</span>
                     <Input
                       type="number"
                       step="0.1"
@@ -1894,7 +1896,7 @@ export function StrategyDetail({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold uppercase block mb-1">TP2 Scale (%)</span>
+                    <span className="text-xs text-foreground font-semibold uppercase block mb-1">TP2 Scale (%)</span>
                     <Input
                       type="number"
                       step="5"
@@ -1907,7 +1909,7 @@ export function StrategyDetail({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold block mb-1">Breakeven Protocol</span>
+                    <span className="text-xs text-foreground font-semibold block mb-1">Breakeven Protocol</span>
                     <Input
                       value={exitBreakevenRule}
                       onChange={(e) => setExitBreakevenRule(e.target.value)}
@@ -1916,7 +1918,7 @@ export function StrategyDetail({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-foreground font-semibold block mb-1">Runner Trailing Rule</span>
+                    <span className="text-xs text-foreground font-semibold block mb-1">Runner Trailing Rule</span>
                     <Input
                       value={exitRunnerRule}
                       onChange={(e) => setExitRunnerRule(e.target.value)}
@@ -1940,7 +1942,7 @@ export function StrategyDetail({
                     type="button"
                     size="sm"
                     onClick={handleSaveExitStrategy}
-                    className="h-7 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-7 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Save Targets
                   </Button>
@@ -1949,12 +1951,12 @@ export function StrategyDetail({
             ) : (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-muted/40 dark:bg-white/[0.04] border border-border/60">
-                    <span className="text-[10px] text-foreground font-mono uppercase font-bold block">
+                  <div className="p-3 rounded-xl bg-muted/40 dark:bg-muted/30 border border-border">
+                    <span className="text-xs text-foreground font-mono uppercase font-bold block">
                       Target 1
                     </span>
                     <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-base font-bold font-mono text-emerald-400">
+                      <span className="text-base font-bold font-mono text-success">
                         {strategy.exitStrategy?.tp1Ratio ?? 1.5}R
                       </span>
                       <span className="text-xs text-foreground font-semibold">
@@ -1963,12 +1965,12 @@ export function StrategyDetail({
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-muted/40 dark:bg-white/[0.04] border border-border/60">
-                    <span className="text-[10px] text-foreground font-mono uppercase font-bold block">
+                  <div className="p-3 rounded-xl bg-muted/40 dark:bg-muted/30 border border-border">
+                    <span className="text-xs text-foreground font-mono uppercase font-bold block">
                       Target 2
                     </span>
                     <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-base font-bold font-mono text-emerald-400">
+                      <span className="text-base font-bold font-mono text-success">
                         {strategy.exitStrategy?.tp2Ratio ?? 3.0}R
                       </span>
                       <span className="text-xs text-foreground font-semibold">
@@ -1995,10 +1997,10 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 6: Disqualifiers / Stand-Down Protocol ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-amber-500/10 text-amber-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-warning/10 text-warning shrink-0">
                   <AlertOctagon size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -2014,11 +2016,11 @@ export function StrategyDetail({
                 return (
                   <div
                     key={dis.id}
-                    className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-black/20 border border-rose-500/20"
+                    className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-muted/20 border border-destructive/20"
                   >
                     <AlertTriangle
                       size={14}
-                      className="text-amber-400 shrink-0 mt-0.5"
+                      className="text-warning shrink-0 mt-0.5"
                     />
 
                     {isEditing ? (
@@ -2027,7 +2029,7 @@ export function StrategyDetail({
                           value={editingDisSeverity}
                           onChange={(e) => setEditingDisSeverity(e.target.value as any)}
                           aria-label="Disqualifier Severity"
-                          className="h-8 rounded bg-card border border-border/70 text-xs px-2 font-mono text-foreground font-semibold shrink-0"
+                          className="h-8 rounded bg-card border border-border text-xs px-2 font-mono text-foreground font-semibold shrink-0"
                         >
                           <option value="SKIP_TRADE">Skip Trade</option>
                           <option value="FATAL_EXIT">Fatal Exit</option>
@@ -2047,7 +2049,7 @@ export function StrategyDetail({
                           type="button"
                           size="sm"
                           onClick={() => handleSaveDisqualifier(dis.id)}
-                          className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                          className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                           <Check size={12} />
                         </Button>
@@ -2068,14 +2070,14 @@ export function StrategyDetail({
                             {dis.condition}
                           </p>
                           {dis.explanation && (
-                            <p className="text-[11px] text-foreground font-medium mt-0.5">
+                            <p className="text-xs text-foreground font-medium mt-0.5">
                               {dis.explanation}
                             </p>
                           )}
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 uppercase font-bold">
+                          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-destructive/10 text-destructive dark:text-destructive border border-destructive/25 uppercase font-bold">
                             {dis.severity.replace("_", " ")}
                           </span>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -2094,7 +2096,7 @@ export function StrategyDetail({
                             <button
                               type="button"
                               onClick={() => handleDeleteDisqualifier(dis.id)}
-                              className="p-1 text-foreground/70 hover:text-rose-400 cursor-pointer"
+                              className="p-1 text-foreground/70 hover:text-destructive cursor-pointer"
                               title="Delete disqualifier"
                             >
                               <Trash2 size={11} />
@@ -2120,7 +2122,7 @@ export function StrategyDetail({
                     value={newDisSeverity}
                     onChange={(e) => setNewDisSeverity(e.target.value as any)}
                     aria-label="Disqualifier Severity"
-                    className="h-8 rounded bg-card border border-border/70 text-xs px-2 font-mono text-foreground font-semibold shrink-0"
+                    className="h-8 rounded bg-card border border-border text-xs px-2 font-mono text-foreground font-semibold shrink-0"
                   >
                     <option value="SKIP_TRADE">Skip Trade</option>
                     <option value="FATAL_EXIT">Fatal Exit</option>
@@ -2142,7 +2144,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddDisqualifier}
                     disabled={!newDisCondition.trim()}
-                    className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-8 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Add
                   </Button>
@@ -2160,7 +2162,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingDisqualifier(true)}
-                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-amber-400 transition-colors pt-2 cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-warning transition-colors pt-2 cursor-pointer"
                 >
                   <Plus size={13} />
                   Add disqualifier
@@ -2170,10 +2172,10 @@ export function StrategyDetail({
           </section>
 
           {/* ─── Section 7: Trading Notes / Psychology ─── */}
-          <section className="pb-6 border-b border-border/70">
+          <section className="pb-6 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <MessageSquareText size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -2185,7 +2187,7 @@ export function StrategyDetail({
             <div className="space-y-2">
               {notes.map((note, idx) => (
                 <div key={idx} className="group flex items-start gap-2.5">
-                  <span className="size-1.5 rounded-full bg-violet-400 mt-2 shrink-0" />
+                  <span className="size-1.5 rounded-full bg-primary mt-2 shrink-0" />
 
                   {editingNoteIdx === idx ? (
                     <div className="flex items-center gap-2 flex-1">
@@ -2203,7 +2205,7 @@ export function StrategyDetail({
                         type="button"
                         size="sm"
                         onClick={() => handleSaveNote(idx)}
-                        className="h-7 px-2 text-xs bg-violet-600 hover:bg-violet-500 text-white"
+                        className="h-7 px-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         <Check size={12} />
                       </Button>
@@ -2237,7 +2239,7 @@ export function StrategyDetail({
                         <button
                           type="button"
                           onClick={() => handleDeleteNote(idx)}
-                          className="p-1 text-foreground/70 hover:text-rose-400 cursor-pointer"
+                          className="p-1 text-foreground/70 hover:text-destructive cursor-pointer"
                           title="Delete note"
                         >
                           <Trash2 size={11} />
@@ -2251,7 +2253,7 @@ export function StrategyDetail({
               {/* Inline Add Note Row */}
               {isAddingNote ? (
                 <div className="flex items-center gap-2 pt-2">
-                  <span className="size-1.5 rounded-full bg-violet-500 mt-2 shrink-0" />
+                  <span className="size-1.5 rounded-full bg-primary mt-2 shrink-0" />
                   <Input
                     value={newNoteText}
                     onChange={(e) => setNewNoteText(e.target.value)}
@@ -2268,7 +2270,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddNote}
                     disabled={!newNoteText.trim()}
-                    className="h-8 px-2.5 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-8 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Add
                   </Button>
@@ -2286,7 +2288,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingNote(true)}
-                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-violet-400 transition-colors pt-2 cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-foreground font-medium hover:text-primary transition-colors pt-2 cursor-pointer"
                 >
                   <Plus size={13} />
                   Add trading note
@@ -2299,13 +2301,13 @@ export function StrategyDetail({
           <section className="pb-6">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex items-center justify-center size-7 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                <span className="flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary shrink-0">
                   <GitBranch size={14} />
                 </span>
                 <h3 className="text-sm font-semibold text-foreground">
                   Version History
                 </h3>
-                <span className="text-[10px] font-mono text-violet-700 dark:text-violet-300 bg-violet-500/10 px-1.5 rounded border border-violet-500/25 ml-1 font-semibold">
+                <span className="text-xs font-mono text-primary dark:text-primary bg-primary/10 px-1.5 rounded border border-primary/25 ml-1 font-semibold">
                   {strategy.version}
                 </span>
               </div>
@@ -2314,7 +2316,7 @@ export function StrategyDetail({
                 <button
                   type="button"
                   onClick={() => setIsAddingRefinement(true)}
-                  className="flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300 transition-colors cursor-pointer font-medium"
+                  className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors cursor-pointer font-medium"
                 >
                   <Plus size={12} />
                   Add Version Log
@@ -2323,7 +2325,7 @@ export function StrategyDetail({
             </div>
 
             {isAddingRefinement && (
-              <div className="p-3 mb-3 rounded-xl border border-violet-500/40 bg-violet-500/[0.04] space-y-2.5">
+              <div className="p-3 mb-3 rounded-xl border border-primary/40 bg-primary/[0.04] space-y-2.5">
                 <div className="flex items-center gap-2">
                   <Input
                     value={newRefVersion}
@@ -2354,7 +2356,7 @@ export function StrategyDetail({
                     size="sm"
                     onClick={handleAddRefinement}
                     disabled={!newRefSummary.trim()}
-                    className="h-7 text-xs bg-violet-600 hover:bg-violet-500 text-white cursor-pointer"
+                    className="h-7 text-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Save Log
                   </Button>
@@ -2368,14 +2370,14 @@ export function StrategyDetail({
                   key={ref.id}
                   className="flex items-start gap-3 text-sm"
                 >
-                  <span className="text-[10px] font-mono font-bold text-violet-700 dark:text-violet-300 bg-violet-500/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                  <span className="text-xs font-mono font-bold text-primary dark:text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
                     {ref.version}
                   </span>
                   <div className="min-w-0">
                     <p className="text-foreground font-medium leading-relaxed text-xs">
                       {ref.changeSummary}
                     </p>
-                    <span className="text-[10px] text-foreground/80 font-mono">
+                    <span className="text-xs text-foreground/80 font-mono">
                       {ref.date}
                       {ref.impactObserved && ` · ${ref.impactObserved}`}
                     </span>
@@ -2391,7 +2393,7 @@ export function StrategyDetail({
       </div>
 
       {/* ─── Bottom Bar (Mark as reviewed) ─── */}
-      <div className="shrink-0 border-t border-border/60 px-6 lg:px-8 py-3 flex items-center gap-3 bg-card/40 backdrop-blur-md">
+      <div className="shrink-0 border-t border-border px-6 lg:px-8 py-3 flex items-center gap-3 bg-card ">
         <Button
           type="button"
           size="sm"
@@ -2400,8 +2402,8 @@ export function StrategyDetail({
           className={cn(
             "h-9 text-xs font-semibold px-5 press-scale cursor-pointer",
             isReviewed
-              ? "bg-emerald-600 hover:bg-emerald-600 text-white"
-              : "bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-950/30"
+              ? "bg-success/10 text-success hover:bg-success/15 disabled:opacity-100"
+              : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm shadow-primary/30"
           )}
         >
           {isReviewed ? (
@@ -2417,7 +2419,7 @@ export function StrategyDetail({
           )}
         </Button>
 
-        <span className="text-[11px] text-foreground font-medium">
+        <span className="text-xs text-foreground font-medium">
           Last reviewed {isReviewed ? "just now" : "—"}
         </span>
       </div>
@@ -2425,7 +2427,7 @@ export function StrategyDetail({
       {/* ─── Entry Model Chart Lightbox Modal ─── */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6 animate-in fade-in duration-200"
           onClick={() => setLightboxImage(null)}
         >
           <div
@@ -2433,7 +2435,7 @@ export function StrategyDetail({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-card/90">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-card">
               <span className="text-sm font-semibold text-foreground truncate">
                 {lightboxImage.title || "Chart Setup Preview"}
               </span>

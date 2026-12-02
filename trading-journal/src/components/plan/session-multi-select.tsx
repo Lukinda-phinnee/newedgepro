@@ -90,24 +90,29 @@ export function SessionMultiSelect({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(event) => { if (event.key === "Escape") setIsOpen(false); }}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-controls={isOpen ? "plan-session-picker" : undefined}
+        aria-label="Select market sessions (optional)"
         className={cn(
-          "h-7 px-2 text-xs font-medium rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 select-none",
+          "min-h-9 px-2.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 select-none",
           selectedTags.length > 0
-            ? "border-violet-500/40 bg-violet-500/10 dark:bg-violet-500/20 text-violet-900 dark:text-violet-200 hover:bg-violet-500/15"
+            ? "border-primary/30 bg-primary/10 text-foreground hover:bg-primary/15"
             : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
         )}
         title="Select market sessions (Optional)"
       >
-        <Tag size={12} className={selectedTags.length > 0 ? "text-violet-500" : "text-muted-foreground/70"} />
+        <Tag size={12} className={selectedTags.length > 0 ? "text-primary" : "text-muted-foreground"} />
         {selectedTags.length === 0 ? (
-          <span className="text-[11px] text-muted-foreground">Session (Optional)</span>
+          <span className="text-xs text-muted-foreground">Session (Optional)</span>
         ) : (
           <div className="flex items-center gap-1">
-            <span className="font-semibold text-[11px]">
+            <span className="font-semibold text-xs">
               {selectedTags[0]}
             </span>
             {selectedTags.length > 1 && (
-              <span className="px-1 py-0.2 rounded bg-violet-500/20 dark:bg-violet-500/30 text-[10px] font-mono">
+              <span className="px-1 py-0.2 rounded bg-primary/20 dark:bg-primary/30 text-xs font-mono">
                 +{selectedTags.length - 1}
               </span>
             )}
@@ -118,19 +123,19 @@ export function SessionMultiSelect({
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute top-9 left-0 z-50 w-64 rounded-xl border border-border/80 bg-popover/95 backdrop-blur-md p-2.5 shadow-xl animate-in fade-in zoom-in-95 duration-100 text-popover-foreground">
+        <div id="plan-session-picker" role="dialog" aria-label="Market sessions" tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape") setIsOpen(false); }} className="absolute top-10 left-0 z-50 w-64 rounded-xl border border-border bg-popover p-3 shadow-lg animate-in fade-in zoom-in-95 duration-100 text-popover-foreground">
           {/* Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-              <Clock size={13} className="text-violet-400" />
+              <Clock size={13} className="text-primary" />
               <span>Market Sessions</span>
-              <span className="text-[10px] text-muted-foreground font-normal">(Optional)</span>
+              <span className="text-xs text-muted-foreground font-normal">(Optional)</span>
             </div>
             {selectedTags.length > 0 && (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-[10px] text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer"
+                className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
               >
                 Clear all
               </button>
@@ -143,13 +148,13 @@ export function SessionMultiSelect({
               {selectedTags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-violet-500/20 dark:bg-violet-500/30 text-violet-900 dark:text-violet-200 border border-violet-500/30"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-medium bg-primary/20 dark:bg-primary/30 text-primary dark:text-primary border border-primary/30"
                 >
                   {tag}
                   <button
                     type="button"
                     onClick={(e) => handleRemoveTag(e, tag)}
-                    className="hover:text-rose-500 cursor-pointer"
+                    className="hover:text-destructive cursor-pointer"
                     title={`Remove ${tag}`}
                   >
                     <X size={10} />
@@ -168,10 +173,11 @@ export function SessionMultiSelect({
                   key={preset.id}
                   type="button"
                   onClick={() => toggleTag(preset.id)}
+                  aria-pressed={isChecked}
                   className={cn(
                     "w-full flex items-start gap-2 p-1.5 rounded-lg text-left transition-colors cursor-pointer select-none text-xs",
                     isChecked
-                      ? "bg-violet-500/15 dark:bg-violet-500/25 text-violet-950 dark:text-white"
+                      ? "bg-primary/15 dark:bg-primary/25 text-primary dark:text-foreground"
                       : "hover:bg-muted/60 text-foreground"
                   )}
                 >
@@ -179,7 +185,7 @@ export function SessionMultiSelect({
                     className={cn(
                       "size-3.5 mt-0.5 rounded flex items-center justify-center border shrink-0 transition-colors",
                       isChecked
-                        ? "bg-violet-600 border-violet-600 text-white"
+                        ? "bg-primary border-primary text-primary-foreground"
                         : "border-border/80 bg-background"
                     )}
                   >
@@ -187,7 +193,7 @@ export function SessionMultiSelect({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-xs leading-none">{preset.label}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                    <div className="text-xs text-muted-foreground mt-0.5 truncate">
                       {preset.desc}
                     </div>
                   </div>
@@ -203,12 +209,12 @@ export function SessionMultiSelect({
               value={customTagInput}
               onChange={(e) => setCustomTagInput(e.target.value)}
               placeholder="Add custom session..."
-              className="flex-1 h-6 px-2 text-[11px] rounded-md border border-border/60 bg-muted/40 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-violet-500 transition-colors"
+              className="flex-1 h-6 px-2 text-xs rounded-md border border-border/60 bg-muted/40 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary transition-colors"
             />
             <button
               type="submit"
               disabled={!customTagInput.trim()}
-              className="h-6 px-2 rounded-md bg-violet-600 text-white text-[11px] font-medium disabled:opacity-40 hover:bg-violet-500 transition-colors flex items-center gap-0.5 cursor-pointer shrink-0 shadow-2xs"
+              className="h-6 px-2 rounded-md bg-primary text-primary-foreground text-xs font-medium disabled:opacity-40 hover:bg-primary/90 transition-colors flex items-center gap-0.5 cursor-pointer shrink-0 shadow-2xs"
             >
               <Plus size={11} />
               <span>Add</span>

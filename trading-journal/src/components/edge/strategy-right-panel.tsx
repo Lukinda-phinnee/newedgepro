@@ -67,15 +67,15 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
   const actualProfitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? Infinity : null;
 
   return (
-    <aside className="edge-type-scale flex flex-col gap-4 w-full">
+    <aside className="apple-ui flex w-full flex-col gap-4">
       {/* ─── Plan Stats (Edge State) ─── */}
-      <div className="rounded-xl border border-border/70 bg-card/60 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <Activity size={13} className="text-violet-400" />
+            <Activity size={13} className="text-primary" />
             Plan Stats
           </span>
-          <Badge variant="muted" size="sm" className="text-[9px]">
+          <Badge variant="muted">
             {strategy.status === "ACTIVE"
               ? "Active"
               : strategy.status === "CALIBRATING"
@@ -87,29 +87,29 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-px bg-border/40">
-          <div className="bg-card/60 px-4 py-3">
+          <div className="bg-card px-4 py-3">
             <span className="text-xl font-bold font-mono text-foreground tracking-tight">
               {trades === null ? "—" : planTrades.length}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               Trades Logged
             </span>
           </div>
-          <div className="bg-card/60 px-4 py-3">
+          <div className="bg-card px-4 py-3">
             <span className="text-xl font-bold font-mono text-foreground tracking-tight">
               {hasLoggedTrades
                 ? actualWinRate === null ? "—" : `${actualWinRate.toFixed(1)}%`
                 : `${strategy.winRateTarget}%`}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               {hasLoggedTrades ? actualWinRate === null ? "Win Rate (after close)" : "Win Rate" : "Win Rate Target"}
             </span>
           </div>
-          <div className="bg-card/60 px-4 py-3">
+          <div className="bg-card px-4 py-3">
             <span
               className={cn(
                 "text-lg font-bold font-mono tracking-tight",
-                (actualExpectancy ?? strategy.expectancyR) >= 0 ? "text-emerald-400" : "text-rose-400"
+                (actualExpectancy ?? strategy.expectancyR) >= 0 ? "text-success" : "text-destructive"
               )}
             >
               {actualExpectancy === null
@@ -118,11 +118,11 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
                   : `${strategy.expectancyR >= 0 ? "+" : ""}${strategy.expectancyR}R`
                 : `${actualExpectancy >= 0 ? "+" : ""}${actualExpectancy.toFixed(2)}R`}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               {hasLoggedTrades ? "Actual Expectancy" : "Expectancy Target"}
             </span>
           </div>
-          <div className="bg-card/60 px-4 py-3">
+          <div className="bg-card px-4 py-3">
             <span className="text-lg font-bold font-mono text-foreground tracking-tight">
               {actualProfitFactor === null
                 ? hasLoggedTrades ? "—" : strategy.profitFactor.toFixed(2)
@@ -130,7 +130,7 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
                 ? "∞"
                 : actualProfitFactor.toFixed(2)}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               {hasLoggedTrades ? "Actual Profit Factor" : "Profit Factor Target"}
             </span>
           </div>
@@ -138,10 +138,10 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
       </div>
 
       {/* ─── Risk Controls ─── */}
-      <div className="rounded-xl border border-border/70 bg-card/60 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <ShieldAlert size={13} className="text-rose-400" />
+            <ShieldAlert size={13} className="text-destructive" />
             Risk Controls
           </span>
           <button
@@ -154,25 +154,25 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-px bg-border/40">
-          <div className="bg-card/60 px-4 py-3">
+          <div className="bg-card px-4 py-3">
             <span className="text-base font-bold font-mono text-foreground tracking-tight">
               1:{strategy.minRrRatio.toFixed(1)}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               Min R:R Ratio
             </span>
           </div>
-          <div className="bg-card/60 px-4 py-3">
-            <span className="text-base font-bold font-mono text-rose-400 tracking-tight">
+          <div className="bg-card px-4 py-3">
+            <span className="text-base font-bold font-mono text-destructive tracking-tight">
               {strategy.maxRiskPercent}%
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5">
+            <span className="text-xs text-muted-foreground block mt-0.5">
               Risk per trade
             </span>
           </div>
-          <div className="bg-card/60 px-4 py-3 col-span-2">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Zap size={11} className="text-amber-400 shrink-0" />
+          <div className="bg-card px-4 py-3 col-span-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Zap size={11} className="text-warning shrink-0" />
               <span className="truncate">
                 {strategy.killSwitchRule || "2 stops → session freeze"}
               </span>
@@ -182,16 +182,16 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
       </div>
 
       {/* ─── Trading Window ─── */}
-      <div className="rounded-xl border border-border/70 bg-card/60 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <Clock size={13} className="text-sky-600 dark:text-sky-400" />
+            <Clock size={13} className="text-primary dark:text-primary" />
             Trading Window
           </span>
         </div>
 
         <div className="px-4 pb-4 space-y-2.5">
-          <div className="flex items-center justify-center gap-2 py-2 rounded-lg bg-muted/50 border border-border/70">
+          <div className="flex items-center justify-center gap-2 py-2 rounded-lg bg-muted/50 border border-border">
             <span className="text-lg font-bold font-mono text-foreground tracking-tight">
               {strategy.killZoneStart}
             </span>
@@ -199,7 +199,7 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
             <span className="text-lg font-bold font-mono text-foreground tracking-tight">
               {strategy.killZoneEnd}
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               ({strategy.timeZone?.split(" ")[0] || "EST"})
             </span>
           </div>
@@ -209,9 +209,7 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
             {strategy.tradingSessions.map((s) => (
               <Badge
                 key={s}
-                variant="violet"
-                size="sm"
-                className="text-[9px]"
+                variant="secondary"
               >
                 {s}
               </Badge>
@@ -228,10 +226,10 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
                 <span
                   key={d}
                   className={cn(
-                    "flex-1 text-center py-1 text-[10px] font-medium rounded",
+                    "flex-1 text-center py-1 text-xs font-medium rounded",
                     isActive
-                      ? "bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30"
-                      : "bg-muted/40 text-muted-foreground border border-border/60"
+                      ? "bg-primary/10 text-primary dark:text-primary border border-primary/30"
+                      : "bg-muted/40 text-muted-foreground border border-border"
                   )}
                 >
                   {d}
@@ -242,8 +240,8 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
 
           {/* News blackout */}
           {strategy.newsBlackoutRule && (
-            <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground pt-1">
-              <AlertTriangle size={11} className="text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-1.5 text-xs text-muted-foreground pt-1">
+              <AlertTriangle size={11} className="text-warning shrink-0 mt-0.5" />
               <span className="leading-snug">{strategy.newsBlackoutRule}</span>
             </div>
           )}

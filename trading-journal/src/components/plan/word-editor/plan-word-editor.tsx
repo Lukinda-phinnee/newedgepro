@@ -59,22 +59,29 @@ interface PlanWordEditorProps {
 
 const colorPalette = [
   { label: "Default", color: "inherit" },
-  { label: "Violet", color: "#8b5cf6" },
-  { label: "Emerald", color: "#10b981" },
-  { label: "Amber", color: "#f59e0b" },
-  { label: "Rose", color: "#f43f5e" },
-  { label: "Sky", color: "#0ea5e9" },
-  { label: "Muted", color: "#71717a" },
+  { label: "Accent", color: "var(--primary)" },
+  { label: "Success", color: "var(--success)" },
+  { label: "Warning", color: "var(--warning)" },
+  { label: "Destructive", color: "var(--destructive)" },
+  { label: "Secondary", color: "var(--muted-foreground)" },
 ];
 
 const highlightPalette = [
   { label: "None", color: "transparent" },
-  { label: "Violet Tint", color: "rgba(139, 92, 246, 0.25)" },
-  { label: "Emerald Tint", color: "rgba(16, 185, 129, 0.25)" },
-  { label: "Amber Tint", color: "rgba(245, 158, 11, 0.25)" },
-  { label: "Rose Tint", color: "rgba(244, 63, 94, 0.25)" },
-  { label: "Sky Tint", color: "rgba(14, 165, 233, 0.25)" },
+  { label: "Accent Tint", color: "color-mix(in oklab, var(--primary) 18%, transparent)" },
+  { label: "Success Tint", color: "color-mix(in oklab, var(--success) 18%, transparent)" },
+  { label: "Warning Tint", color: "color-mix(in oklab, var(--warning) 18%, transparent)" },
+  { label: "Destructive Tint", color: "color-mix(in oklab, var(--destructive) 18%, transparent)" },
 ];
+
+function resolveThemeColor(value: string, property: "color" | "background-color") {
+  const probe = document.createElement("span");
+  probe.style.setProperty(property, value);
+  document.body.append(probe);
+  const resolved = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return resolved || value;
+}
 
 const defaultPlanTemplate = `
 <h1>Daily Trading Plan</h1>
@@ -90,33 +97,33 @@ const defaultPlanTemplate = `
 
 <h2>2. Planned Setups Matrix</h2>
 <p>Execution matrix for today's active tickers:</p>
-<table style="width: 100%; border-collapse: collapse; margin: 12px 0;">
+<table style="width: 100%; border-collapse: collapse; margin: 12px 0; border: 1px solid var(--border);">
   <thead>
-    <tr style="background-color: rgba(255, 255, 255, 0.05);">
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Asset</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Model</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Entry Zone</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Invalidation</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Target</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">R:R</th>
+    <tr style="background-color: var(--muted);">
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Asset</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Model</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Entry Zone</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Invalidation</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Target</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">R:R</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;"><strong>NQ</strong></td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">Liquidity Sweep + FVG</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,420 - 21,435</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,390</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,580</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">1:2.6R</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;"><strong>NQ</strong></td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">Liquidity Sweep + FVG</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,420 - 21,435</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,390</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,580</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">1:2.6R</td>
     </tr>
     <tr>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;"><strong>ES</strong></td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">Opening Range Break</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,845 - 5,848</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,836</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,870</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">1:2.3R</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;"><strong>ES</strong></td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">Opening Range Break</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,845 - 5,848</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,836</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,870</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">1:2.3R</td>
     </tr>
   </tbody>
 </table>
@@ -124,10 +131,10 @@ const defaultPlanTemplate = `
 <h2>3. Risk Guardrails & Execution Directives</h2>
 <p>Discipline parameters enforced for this session:</p>
 <ul data-type="taskList" style="list-style: none; padding-left: 0;">
-  <li style="margin: 6px 0;"><input type="checkbox" checked/> Max Daily Loss: 1.0% ($500 hard circuit breaker)</li>
-  <li style="margin: 6px 0;"><input type="checkbox" checked/> Maximum executions allowed: 3 trades</li>
-  <li style="margin: 6px 0;"><input type="checkbox"/> Pause trading 5 minutes before and after high-impact news releases</li>
-  <li style="margin: 6px 0;"><input type="checkbox"/> Minimum 30-minute cooling off period after any consecutive loss</li>
+  <li style="margin: 6px 0;"><input type="checkbox" checked/><span>Max Daily Loss: 1.0% ($500 hard circuit breaker)</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox" checked/><span>Maximum executions allowed: 3 trades</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox"/><span>Pause trading 5 minutes before and after high-impact news releases</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox"/><span>Minimum 30-minute cooling off period after any consecutive loss</span></li>
 </ul>
 <p><br></p>
 `;
@@ -257,15 +264,15 @@ export function PlanWordEditor({
     if (!editorRef.current) return;
     editorRef.current.focus();
 
-    let tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 12px 0;"><thead><tr style="background-color: rgba(255, 255, 255, 0.05);">`;
+    let tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 12px 0; border: 1px solid var(--border);"><thead><tr style="background-color: var(--muted);">`;
     for (let c = 0; c < cols; c++) {
-      tableHtml += `<th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Header ${c + 1}</th>`;
+      tableHtml += `<th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Header ${c + 1}</th>`;
     }
     tableHtml += `</tr></thead><tbody>`;
     for (let r = 0; r < rows - 1; r++) {
       tableHtml += `<tr>`;
       for (let c = 0; c < cols; c++) {
-        tableHtml += `<td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">Cell</td>`;
+        tableHtml += `<td style="border: 1px solid var(--border); padding: 8px 12px;">Cell</td>`;
       }
       tableHtml += `</tr>`;
     }
@@ -287,7 +294,7 @@ export function PlanWordEditor({
     const newRow = document.createElement("tr");
     for (let i = 0; i < cols; i++) {
       const td = document.createElement("td");
-      td.style.border = "1px solid rgba(255, 255, 255, 0.15)";
+      td.style.border = "1px solid var(--border)";
       td.style.padding = "8px 12px";
       td.innerHTML = "<br/>";
       newRow.appendChild(td);
@@ -325,7 +332,7 @@ export function PlanWordEditor({
     Array.from(activeTable.rows).forEach((row, rIdx) => {
       const isHeader = rIdx === 0 && row.parentElement?.tagName === "THEAD";
       const newCell = document.createElement(isHeader ? "th" : "td");
-      newCell.style.border = "1px solid rgba(255, 255, 255, 0.15)";
+      newCell.style.border = "1px solid var(--border)";
       newCell.style.padding = "8px 12px";
       newCell.innerHTML = isHeader ? "Header" : "<br/>";
 
@@ -381,7 +388,7 @@ export function PlanWordEditor({
     editorRef.current.focus();
     const imgHtml = `
       <div class="plan-word-img-wrapper" style="margin: 16px 0; text-align: center;">
-        <img src="${src}" alt="Plan Chart" style="max-width: 100%; width: 75%; height: auto; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); cursor: pointer; display: inline-block;" />
+        <img src="${src}" alt="Plan Chart" style="max-width: 100%; width: 75%; height: auto; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; display: inline-block;" />
       </div>
       <p><br/></p>
     `;
@@ -462,7 +469,7 @@ export function PlanWordEditor({
     editorRef.current.focus();
     const listHtml = `
       <ul data-type="taskList" style="list-style: none; padding-left: 0; margin: 8px 0;">
-        <li style="margin: 6px 0; display: flex; align-items: center; gap: 8px;"><input type="checkbox"/> <span>New checklist item...</span></li>
+      <li style="margin: 6px 0;"><input type="checkbox"/><span>New checklist item...</span></li>
       </ul>
       <p><br/></p>
     `;
@@ -489,7 +496,7 @@ export function PlanWordEditor({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-card text-foreground overflow-hidden">
+    <div className="apple-ui flex flex-col h-full w-full bg-card text-foreground overflow-hidden">
       {/* Hidden file input for image uploads */}
       <input
         ref={fileInputRef}
@@ -512,10 +519,10 @@ export function PlanWordEditor({
             <button
               type="button"
               onClick={onToggleLeftSidebar}
-              className="p-1.5 rounded-md hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="hidden p-1.5 rounded-md hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors cursor-pointer lg:inline-flex"
               title="Show Plans Sidebar"
             >
-              <PanelLeftOpen size={14} className="text-violet-400" />
+              <PanelLeftOpen size={14} className="text-primary" />
             </button>
           )}
 
@@ -524,7 +531,8 @@ export function PlanWordEditor({
               type="text"
               value={plan.title}
               onChange={(e) => onUpdateTitle(e.target.value)}
-              className="h-7 px-2 text-xs font-semibold bg-transparent text-foreground border-b border-transparent hover:border-border/60 focus:border-violet-500 focus:outline-hidden max-w-[150px] truncate transition-colors"
+              aria-label="Trading plan title"
+              className="h-7 px-2 text-xs font-semibold bg-transparent text-foreground border-b border-transparent hover:border-border/60 focus:border-primary focus:outline-hidden max-w-[150px] truncate transition-colors"
               placeholder="Plan Title..."
               title="Click to rename plan"
             />
@@ -578,7 +586,7 @@ export function PlanWordEditor({
           <button
             type="button"
             onClick={() => exec("bold")}
-            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground/80 hover:text-foreground font-bold transition-colors cursor-pointer"
+            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground hover:text-foreground font-bold transition-colors cursor-pointer"
             title="Bold (Ctrl+B)"
           >
             <Bold size={14} />
@@ -586,7 +594,7 @@ export function PlanWordEditor({
           <button
             type="button"
             onClick={() => exec("italic")}
-            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground/80 hover:text-foreground italic transition-colors cursor-pointer"
+            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground hover:text-foreground italic transition-colors cursor-pointer"
             title="Italic (Ctrl+I)"
           >
             <Italic size={14} />
@@ -594,7 +602,7 @@ export function PlanWordEditor({
           <button
             type="button"
             onClick={() => exec("underline")}
-            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground/80 hover:text-foreground underline transition-colors cursor-pointer"
+            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground hover:text-foreground underline transition-colors cursor-pointer"
             title="Underline (Ctrl+U)"
           >
             <Underline size={14} />
@@ -602,7 +610,7 @@ export function PlanWordEditor({
           <button
             type="button"
             onClick={() => exec("strikeThrough")}
-            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground/80 hover:text-foreground line-through transition-colors cursor-pointer"
+            className="p-1.5 rounded-md hover:bg-muted/70 text-foreground hover:text-foreground line-through transition-colors cursor-pointer"
             title="Strikethrough"
           >
             <Strikethrough size={14} />
@@ -627,11 +635,11 @@ export function PlanWordEditor({
                   key={c.label}
                   type="button"
                   onClick={() => {
-                    exec("foreColor", c.color);
+                    exec("foreColor", resolveThemeColor(c.color, "color"));
                     setShowColorPicker(false);
                   }}
                   className="size-5 rounded-full border border-border/60 hover:scale-110 transition-transform cursor-pointer"
-                  style={{ backgroundColor: c.color === "inherit" ? "#ffffff" : c.color }}
+                  style={{ backgroundColor: c.color === "inherit" ? "var(--foreground)" : c.color }}
                   title={c.label}
                 />
               ))}
@@ -654,11 +662,11 @@ export function PlanWordEditor({
                   key={h.label}
                   type="button"
                   onClick={() => {
-                    exec("hiliteColor", h.color);
+                    exec("hiliteColor", resolveThemeColor(h.color, "background-color"));
                     setShowHighlightPicker(false);
                   }}
                   className="size-5 rounded-md border border-border/60 hover:scale-110 transition-transform cursor-pointer"
-                  style={{ backgroundColor: h.color === "transparent" ? "#27272a" : h.color }}
+                  style={{ backgroundColor: h.color === "transparent" ? "var(--card)" : h.color }}
                   title={h.label}
                 />
               ))}
@@ -710,13 +718,13 @@ export function PlanWordEditor({
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer text-xs font-mono"
             title="Line Spacing (User Adjustable)"
           >
-            <ArrowUpDown size={13} className="text-violet-400" />
+            <ArrowUpDown size={13} className="text-primary" />
             <span>{lineSpacing}×</span>
             <ChevronDown size={10} />
           </button>
           {showSpacingPicker && (
             <div className="absolute top-9 left-0 z-30 p-1.5 rounded-xl border border-border/70 bg-card shadow-lg flex flex-col w-36 space-y-0.5">
-              <span className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <span className="px-2 py-1 text-xs font-semibold text-muted-foreground ">
                 Line Spacing
               </span>
               {[
@@ -732,7 +740,7 @@ export function PlanWordEditor({
                   className={cn(
                     "w-full text-left px-2 py-1 rounded-md text-xs transition-colors cursor-pointer flex items-center justify-between",
                     lineSpacing === opt.value
-                      ? "bg-violet-600 text-white font-medium"
+                      ? "bg-primary text-primary-foreground font-medium"
                       : "text-foreground hover:bg-muted/60"
                   )}
                 >
@@ -781,14 +789,14 @@ export function PlanWordEditor({
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-xs text-foreground font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Create Table"
           >
-            <TableIcon size={14} className="text-violet-400" />
+            <TableIcon size={14} className="text-primary" />
             <span>Table</span>
             <ChevronDown size={10} />
           </button>
 
           {showTablePicker && (
-            <div className="absolute top-9 left-0 z-30 p-3 rounded-xl border border-border/70 bg-card shadow-xl w-56 space-y-2.5">
-              <span className="text-[11px] font-semibold text-foreground uppercase tracking-wider block">
+            <div className="absolute top-9 left-0 z-30 p-3 rounded-xl border border-border/70 bg-card shadow-lg w-56 space-y-2.5">
+              <span className="text-xs font-semibold text-foreground  block">
                 Insert Table Grid
               </span>
               <div className="grid grid-cols-5 gap-1 p-1 bg-muted/30 rounded-lg">
@@ -801,7 +809,7 @@ export function PlanWordEditor({
                       className={cn(
                         "size-5 rounded-xs border transition-colors cursor-pointer",
                         r <= tableGrid.rows && c <= tableGrid.cols
-                          ? "bg-violet-500/40 border-violet-400"
+                          ? "bg-primary/40 border-primary"
                           : "border-border/40 hover:border-border"
                       )}
                     />
@@ -815,7 +823,7 @@ export function PlanWordEditor({
                 <button
                   type="button"
                   onClick={() => insertTable(tableGrid.rows, tableGrid.cols)}
-                  className="px-2 py-0.5 rounded bg-violet-600 text-white font-medium hover:bg-violet-500 cursor-pointer text-[11px]"
+                  className="px-2 py-0.5 rounded bg-primary text-primary-foreground font-medium hover:bg-primary/90 cursor-pointer text-xs"
                 >
                   Insert
                 </button>
@@ -830,7 +838,7 @@ export function PlanWordEditor({
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-xs text-foreground font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Insert Image (Upload or Paste)"
           >
-            <ImageIcon size={14} className="text-violet-400" />
+            <ImageIcon size={14} className="text-primary" />
             <span>Image</span>
           </button>
         </div>
@@ -868,10 +876,10 @@ export function PlanWordEditor({
                   description: "Your trading plan is saved in the database.",
                 });
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-border/70 hover:border-violet-500/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-border/70 hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
               title="Save to database (Ctrl+S)"
             >
-              <Cloud size={12} className="text-violet-400" />
+              <Cloud size={12} className="text-primary" />
               <span>Save</span>
             </button>
           )}
@@ -879,10 +887,10 @@ export function PlanWordEditor({
           <button
             type="button"
             onClick={resetToTemplate}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-border/70 hover:border-violet-500/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-border/70 hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             title="Load default trading plan template"
           >
-            <Sparkles size={12} className="text-violet-400" />
+            <Sparkles size={12} className="text-primary" />
             <span>Template</span>
           </button>
         </div>
@@ -890,58 +898,58 @@ export function PlanWordEditor({
 
       {/* ─── CONTEXTUAL TABLE EDITING TOOLBAR (When inside a table) ─── */}
       {activeTable && (
-        <div className="shrink-0 bg-violet-500/10 border-b border-violet-500/30 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-violet-400 flex items-center gap-1 text-[11px] uppercase tracking-wider">
+        <div className="shrink-0 bg-primary/10 border-b border-primary/30 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-primary flex items-center gap-1 text-xs ">
             <TableIcon size={13} /> Table Tools:
           </span>
           <button
             type="button"
             onClick={() => addTableRow(true)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Row Above
           </button>
           <button
             type="button"
             onClick={() => addTableRow(false)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Row Below
           </button>
           <button
             type="button"
             onClick={deleteTableRow}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-rose-500/20 text-rose-300 cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-destructive/10 text-destructive cursor-pointer text-xs flex items-center gap-1"
           >
             <Trash2 size={11} /> Delete Row
           </button>
-          <span className="text-muted-foreground/40">•</span>
+          <span className="text-muted-foreground">•</span>
           <button
             type="button"
             onClick={() => addTableColumn(true)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Col Left
           </button>
           <button
             type="button"
             onClick={() => addTableColumn(false)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Col Right
           </button>
           <button
             type="button"
             onClick={deleteTableColumn}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-rose-500/20 text-rose-300 cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-destructive/10 text-destructive cursor-pointer text-xs flex items-center gap-1"
           >
             <Trash2 size={11} /> Delete Col
           </button>
-          <span className="text-muted-foreground/40">•</span>
+          <span className="text-muted-foreground">•</span>
           <button
             type="button"
             onClick={deleteTable}
-            className="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-medium cursor-pointer text-[11px] flex items-center gap-1 ml-auto"
+            className="px-2 py-0.5 rounded bg-destructive/10 hover:bg-destructive/20 text-destructive font-medium cursor-pointer text-xs flex items-center gap-1 ml-auto"
           >
             <Trash2 size={11} /> Remove Table
           </button>
@@ -950,8 +958,8 @@ export function PlanWordEditor({
 
       {/* ─── CONTEXTUAL IMAGE RESIZE TOOLBAR (When image is clicked) ─── */}
       {selectedImage && (
-        <div className="shrink-0 bg-violet-600/15 border-b border-violet-500/40 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs animate-in fade-in">
-          <span className="font-semibold text-violet-400 flex items-center gap-1 text-[11px] uppercase tracking-wider">
+        <div className="shrink-0 bg-primary/15 border-b border-primary/40 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs animate-in fade-in">
+          <span className="font-semibold text-primary flex items-center gap-1 text-xs ">
             <ImageIcon size={13} /> Resize Image:
           </span>
           <div className="flex items-center gap-1">
@@ -960,39 +968,39 @@ export function PlanWordEditor({
                 key={pct}
                 type="button"
                 onClick={() => resizeSelectedImage(pct)}
-                className="px-2 py-0.5 rounded border border-border/70 hover:bg-violet-500/20 text-foreground font-mono text-[11px] cursor-pointer"
+                className="px-2 py-0.5 rounded border border-border/70 hover:bg-primary/20 text-foreground font-mono text-xs cursor-pointer"
               >
                 {pct}%
               </button>
             ))}
           </div>
-          <span className="text-muted-foreground/40">•</span>
-          <span className="text-[11px] text-muted-foreground">Align:</span>
+          <span className="text-muted-foreground">•</span>
+          <span className="text-xs text-muted-foreground">Align:</span>
           <button
             type="button"
             onClick={() => alignSelectedImage("left")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Left
           </button>
           <button
             type="button"
             onClick={() => alignSelectedImage("center")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Center
           </button>
           <button
             type="button"
             onClick={() => alignSelectedImage("right")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Right
           </button>
           <button
             type="button"
             onClick={deleteSelectedImage}
-            className="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-medium cursor-pointer text-[11px] flex items-center gap-1 ml-auto"
+            className="px-2 py-0.5 rounded bg-destructive/10 hover:bg-destructive/20 text-destructive font-medium cursor-pointer text-xs flex items-center gap-1 ml-auto"
           >
             <Trash2 size={11} /> Delete Image
           </button>
@@ -1009,12 +1017,14 @@ export function PlanWordEditor({
         <div
           ref={editorRef}
           contentEditable
+          aria-label={`${plan?.title || "Trading plan"} document`}
+          aria-multiline="true"
           suppressContentEditableWarning
           onInput={handleInput}
           onPaste={handlePaste}
           style={{ lineHeight: lineSpacing }}
           className={cn(
-            "mx-auto w-full max-w-[900px] min-h-[600px] focus:outline-hidden",
+            "plan-word-document mx-auto w-full max-w-[900px] min-h-[600px] focus:outline-hidden",
             "text-foreground font-sans text-sm",
             /* Typography styles with adjustable line-height */
             "[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:tracking-tight [&_h1]:text-foreground [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:leading-tight",
@@ -1027,16 +1037,16 @@ export function PlanWordEditor({
             "[&_hr]:my-5 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border/60",
             /* Tables */
             "[&_table]:w-full [&_table]:border-collapse [&_table]:my-3",
-            "[&_th]:border [&_th]:border-border/70 [&_th]:bg-muted/40 [&_th]:p-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-xs [&_th]:leading-[inherit]",
-            "[&_td]:border [&_td]:border-border/70 [&_td]:p-2.5 [&_td]:text-xs [&_td]:leading-[inherit]",
+            "[&_th]:border [&_th]:!border-border [&_th]:!bg-muted/40 [&_th]:p-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-sm [&_th]:leading-[inherit]",
+            "[&_td]:border [&_td]:!border-border [&_td]:p-2.5 [&_td]:text-sm [&_td]:leading-[inherit]",
             /* Images */
-            "[&_img]:max-w-full [&_img]:rounded-lg [&_img]:transition-all [&_img:hover]:ring-2 [&_img:hover]:ring-violet-500/50"
+            "[&_img]:max-w-full [&_img]:rounded-lg [&_img]:transition-all [&_img:hover]:ring-2 [&_img:hover]:ring-primary/50"
           )}
         />
       </div>
 
       {/* ─── MICROSOFT WORD STATUS STRIP (Bottom) ─── */}
-      <footer className="shrink-0 border-t border-border/70 bg-card/90 px-4 py-1.5 flex items-center justify-between text-[11px] text-muted-foreground select-none">
+      <footer className="shrink-0 border-t border-border/70 bg-card/90 px-4 py-1.5 flex items-center justify-between text-xs text-muted-foreground select-none">
         <div className="flex items-center gap-3">
           <span>Page 1 of 1</span>
           <span>•</span>
@@ -1051,22 +1061,22 @@ export function PlanWordEditor({
             className="hover:text-foreground transition-colors font-mono cursor-pointer flex items-center gap-1"
             title="Adjust Line Spacing"
           >
-            <ArrowUpDown size={11} className="text-violet-400" />
+            <ArrowUpDown size={11} className="text-primary" />
             <span>Spacing: {lineSpacing}×</span>
           </button>
           <span>•</span>
           {saveStatus === "saving" ? (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-violet-400 animate-pulse">
-              <Loader2 size={11} className="animate-spin" />
+            <span className="flex items-center gap-1 font-mono text-xs text-primary motion-safe:animate-pulse">
+              <Loader2 size={11} className="motion-safe:animate-spin" />
               Saving to database...
             </span>
           ) : saveStatus === "error" ? (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-amber-400">
+            <span className="flex items-center gap-1 font-mono text-xs text-warning">
               <AlertTriangle size={11} />
               Saved locally (offline)
             </span>
           ) : (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-emerald-400">
+            <span className="flex items-center gap-1 font-mono text-xs text-success">
               <Check size={11} />
               Saved to database
             </span>

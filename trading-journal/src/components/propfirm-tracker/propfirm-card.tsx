@@ -146,13 +146,13 @@ export function PropfirmCard({
   return (
     <article
       aria-labelledby={`firm-title-${cardId}`}
-      className="group relative flex flex-col justify-between rounded-2xl border border-border/80 bg-card/85 p-5 shadow-xs backdrop-blur-md transition-all duration-200 ease-out hover:border-violet-500/35 hover:shadow-lg hover:shadow-violet-950/5 dark:border-white/[0.08] dark:bg-[#151518]/90 dark:hover:shadow-black/40"
+      className="apple-ui group relative flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-200 ease-out hover:border-primary/30 hover:shadow-sm sm:p-5"
     >
       <div className="space-y-4">
         {/* Header: Firm Identity & Actions */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[13px] border border-border/70 bg-muted/40 shadow-xs transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40">
               {firm.logo ? (
                 <img
                   src={firm.logo}
@@ -160,7 +160,7 @@ export function PropfirmCard({
                   className="size-full object-contain p-1"
                 />
               ) : (
-                <div className="flex size-full items-center justify-center bg-violet-500/10 font-semibold text-xs text-violet-600 dark:text-violet-300">
+                <div className="flex size-full items-center justify-center bg-primary/10 text-xs font-semibold text-primary">
                   {monogram || <Building2 size={18} />}
                 </div>
               )}
@@ -169,18 +169,18 @@ export function PropfirmCard({
             <div className="min-w-0">
               <h2
                 id={`firm-title-${cardId}`}
-                className="truncate font-semibold text-[15px] tracking-[-0.015em] text-foreground"
+                className="truncate text-base font-semibold tracking-tight text-foreground"
               >
                 {firm.name}
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 font-semibold text-[10px] text-violet-700 dark:border-violet-400/25 dark:bg-violet-500/15 dark:text-violet-300">
+                <span className="inline-flex items-center rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
                   {firm.evaluation}
                 </span>
 
                 {tradeCount > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                    <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+                  <span className="inline-flex items-center gap-1.5 text-xs text-success">
+                    <span className="size-1.5 rounded-full bg-success" />
                     {tradeCount} {tradeCount === 1 ? "trade" : "trades"} logged
                   </span>
                 )}
@@ -191,19 +191,19 @@ export function PropfirmCard({
           {/* Destructive Action with Safe Forgiveness */}
           <div className="relative shrink-0">
             {confirmDelete ? (
-              <div className="flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 p-1 text-xs">
+              <div className="flex items-center gap-1 rounded-lg border border-destructive/25 bg-destructive/5 p-1 text-xs">
                 <button
                   type="button"
                   onClick={() => onDelete(firm.id)}
                   disabled={isDeleting}
-                  className="rounded px-2 py-0.5 font-medium text-[11px] text-destructive hover:bg-destructive/20 active:scale-95"
+                  className="min-h-8 rounded-md px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
                 >
                   {isDeleting ? "Deleting…" : "Confirm"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted active:scale-95"
+                  className="min-h-8 rounded-md px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted"
                 >
                   Cancel
                 </button>
@@ -213,7 +213,7 @@ export function PropfirmCard({
                 type="button"
                 aria-label={`Remove ${firm.name}`}
                 onClick={() => setConfirmDelete(true)}
-                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground/60 opacity-80 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 active:scale-95 motion-reduce:transition-none"
+                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
               >
                 <Trash2 size={13} />
               </button>
@@ -226,7 +226,7 @@ export function PropfirmCard({
           <div
             role="tablist"
             aria-label="Evaluation phases"
-            className="relative flex w-full items-center gap-1 rounded-xl border border-border/70 bg-muted/60 p-1 dark:border-white/[0.08] dark:bg-white/[0.04]"
+            className="relative flex w-full items-center gap-1 rounded-lg border border-border bg-muted p-1"
           >
             {phases.map((phase, index) => {
               const isSelected = index === selectedPhaseIndex;
@@ -237,9 +237,9 @@ export function PropfirmCard({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedPhaseIndex(index)}
-                  className={`relative flex-1 rounded-lg px-2.5 py-1 text-center text-xs transition-all duration-150 active:scale-[0.98] cursor-pointer ${isSelected
+                  className={`relative flex min-h-8 flex-1 items-center justify-center rounded-md px-2.5 text-center text-xs transition-colors cursor-pointer ${isSelected
                       ? "text-primary-foreground shadow-xs font-semibold"
-                      : "font-medium text-muted-foreground hover:bg-background/50 hover:text-foreground"
+                      : "font-medium text-muted-foreground hover:bg-background/60 hover:text-foreground"
                     }`}
                 >
                   {isSelected && <SlidingTabIndicator layoutId="propfirm-phase-tabs" />}
@@ -250,17 +250,17 @@ export function PropfirmCard({
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-xs font-medium text-violet-700 dark:border-violet-400/20 dark:text-violet-300">
-              <Layers size={12} className="text-violet-600 dark:text-violet-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+              <Layers size={13} />
               <span>{currentPhase?.name || "Challenge limits"}</span>
             </span>
           </div>
         )}
 
         {/* Primary Constraints: 3 Hero Metrics */}
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-muted/25 p-3 dark:border-white/[0.06] dark:bg-white/[0.02]">
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/30 p-3">
           <div className="min-w-0">
-            <span className="block font-medium text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <span className="block text-xs font-medium text-muted-foreground">
               Target
             </span>
             <p className="mt-0.5 truncate font-semibold text-foreground text-sm tracking-tight sm:text-base tabular-nums">
@@ -268,8 +268,8 @@ export function PropfirmCard({
             </p>
           </div>
 
-          <div className="min-w-0 border-x border-border/50 px-2 dark:border-white/[0.06]">
-            <span className="block font-medium text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <div className="min-w-0 border-x border-border px-2">
+            <span className="block text-xs font-medium text-muted-foreground">
               Max DD
             </span>
             <p className="mt-0.5 truncate font-semibold text-foreground text-sm tracking-tight sm:text-base tabular-nums">
@@ -278,7 +278,7 @@ export function PropfirmCard({
           </div>
 
           <div className="min-w-0">
-            <span className="block font-medium text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <span className="block text-xs font-medium text-muted-foreground">
               Daily Limit
             </span>
             <p className="mt-0.5 truncate font-semibold text-foreground text-sm tracking-tight sm:text-base tabular-nums">
@@ -294,15 +294,15 @@ export function PropfirmCard({
               {visibleRules.map((rule, idx) => (
                 <div
                   key={`${rule.label}-${idx}`}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-normal text-[11px] ${rule.tone === "positive"
-                      ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-400 dark:border-emerald-500/20 dark:text-emerald-300"
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${rule.tone === "positive"
+                      ? "border-success/25 bg-success/10 text-success"
                       : rule.tone === "warning"
-                        ? "border-amber-500/20 bg-amber-500/5 text-amber-400 dark:border-amber-500/20 dark:text-amber-300"
-                        : "border-border/60 bg-muted/30 text-muted-foreground dark:border-white/[0.06] dark:bg-white/[0.02]"
+                        ? "border-warning/25 bg-warning/10 text-warning"
+                        : "border-border bg-muted/40 text-muted-foreground"
                     }`}
                 >
                   {rule.icon}
-                  <span className="text-muted-foreground/70">{rule.label}:</span>
+                  <span className="text-muted-foreground">{rule.label}:</span>
                   <span className="font-medium text-foreground">{rule.value}</span>
                 </div>
               ))}
@@ -312,7 +312,7 @@ export function PropfirmCard({
               <button
                 type="button"
                 onClick={() => setShowAllRules(!showAllRules)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-600 transition-colors hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300 active:scale-95 cursor-pointer"
+                className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80 cursor-pointer"
               >
                 <span>{showAllRules ? "Show less" : `+${secondaryRules.length - 4} more rules`}</span>
                 <ChevronDown
@@ -326,11 +326,11 @@ export function PropfirmCard({
       </div>
 
       {/* Action Footer */}
-      <div className="mt-4 pt-3 border-t border-border/50 dark:border-white/[0.06]">
+      <div className="mt-4 border-t border-border pt-3">
         <Button
           type="button"
           onClick={() => onOpen(firm.id)}
-          className="group/btn h-9 w-full justify-between rounded-xl bg-violet-600 px-3.5 text-xs font-medium text-white shadow-sm shadow-violet-950/25 transition-all duration-150 hover:bg-violet-500 hover:shadow-md hover:shadow-violet-900/30 active:scale-[0.98] cursor-pointer motion-reduce:transition-none motion-reduce:active:transform-none"
+          className="group/btn h-9 w-full justify-between rounded-lg px-3.5 text-sm font-medium shadow-none transition-colors"
         >
           <span>Open tracker</span>
           <ArrowRight

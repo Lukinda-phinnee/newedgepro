@@ -159,9 +159,9 @@ function StrategyDetailSkeleton() {
   return (
     <div className="flex flex-col h-full animate-in fade-in duration-150">
       {/* Top Header Skeleton */}
-      <div className="flex items-center justify-between px-6 lg:px-8 pt-5 pb-4 border-b border-border/60 shrink-0">
+      <div className="flex items-center justify-between px-6 lg:px-8 pt-5 pb-4 border-b border-border shrink-0">
         <div className="flex items-center gap-3">
-          <div className="size-3 rounded-full bg-violet-500/40 animate-pulse" />
+          <div className="size-3 rounded-full bg-primary/40 animate-pulse" />
           <div className="h-6 w-52 sm:w-72 rounded-md bg-muted/80 animate-pulse" />
         </div>
         <div className="flex items-center gap-3">
@@ -173,9 +173,9 @@ function StrategyDetailSkeleton() {
       {/* Main Content Skeleton */}
       <div className="flex-1 overflow-y-auto px-6 lg:px-8 py-6 space-y-6 max-w-3xl">
         {/* Section 1: Plan Type Skeleton */}
-        <section className="pb-6 border-b border-border/70 space-y-3">
+        <section className="pb-6 border-b border-border space-y-3">
           <div className="flex items-center gap-2">
-            <div className="size-4 rounded bg-violet-500/30 animate-pulse" />
+            <div className="size-4 rounded bg-primary/30 animate-pulse" />
             <div className="h-4 w-28 rounded bg-muted/80 animate-pulse" />
           </div>
           <div className="h-5 w-48 rounded bg-muted/70 animate-pulse" />
@@ -183,9 +183,9 @@ function StrategyDetailSkeleton() {
         </section>
 
         {/* Section 2: Charting Process Skeleton */}
-        <section className="pb-6 border-b border-border/70 space-y-3">
+        <section className="pb-6 border-b border-border space-y-3">
           <div className="flex items-center gap-2">
-            <div className="size-4 rounded bg-violet-500/30 animate-pulse" />
+            <div className="size-4 rounded bg-primary/30 animate-pulse" />
             <div className="h-4 w-36 rounded bg-muted/80 animate-pulse" />
           </div>
           <div className="space-y-2">
@@ -196,9 +196,9 @@ function StrategyDetailSkeleton() {
         </section>
 
         {/* Section 3: Entry Criteria Skeleton */}
-        <section className="pb-6 border-b border-border/70 space-y-3">
+        <section className="pb-6 border-b border-border space-y-3">
           <div className="flex items-center gap-2">
-            <div className="size-4 rounded bg-violet-500/30 animate-pulse" />
+            <div className="size-4 rounded bg-primary/30 animate-pulse" />
             <div className="h-4 w-32 rounded bg-muted/80 animate-pulse" />
           </div>
           <div className="space-y-2">
@@ -207,7 +207,7 @@ function StrategyDetailSkeleton() {
                 key={i}
                 className="flex items-center gap-3 py-1"
               >
-                <div className="size-4 rounded border border-border/70 bg-muted/50 animate-pulse shrink-0" />
+                <div className="size-4 rounded border border-border bg-muted/50 animate-pulse shrink-0" />
                 <div className="h-3.5 flex-1 rounded bg-muted/60 animate-pulse" />
               </div>
             ))}
@@ -217,7 +217,7 @@ function StrategyDetailSkeleton() {
         {/* Section 4: Rules & Exit Criteria Skeleton */}
         <section className="pb-6 space-y-3">
           <div className="flex items-center gap-2">
-            <div className="size-4 rounded bg-violet-500/30 animate-pulse" />
+            <div className="size-4 rounded bg-primary/30 animate-pulse" />
             <div className="h-4 w-44 rounded bg-muted/80 animate-pulse" />
           </div>
           <div className="space-y-2">
@@ -234,12 +234,12 @@ function StrategyRightPanelSkeleton() {
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       <div className="h-4 w-28 rounded bg-muted/70 animate-pulse" />
-      <div className="rounded-xl border border-border/70 bg-card/70 p-3.5 space-y-2.5 shadow-2xs">
+      <div className="rounded-xl border border-border bg-card/70 p-3.5 space-y-2.5 shadow-2xs">
         <div className="h-3 w-20 rounded bg-muted/60 animate-pulse" />
         <div className="h-8 w-24 rounded bg-muted/80 animate-pulse" />
         <div className="h-12 w-full rounded bg-muted/40 animate-pulse" />
       </div>
-      <div className="rounded-xl border border-border/70 bg-card/70 p-3.5 space-y-2.5 shadow-2xs">
+      <div className="rounded-xl border border-border bg-card/70 p-3.5 space-y-2.5 shadow-2xs">
         <div className="h-3 w-24 rounded bg-muted/60 animate-pulse" />
         <div className="h-3.5 w-full rounded bg-muted/50 animate-pulse" />
         <div className="h-3.5 w-4/5 rounded bg-muted/50 animate-pulse" />
@@ -250,39 +250,39 @@ function StrategyRightPanelSkeleton() {
 
 function EmptyPlaybookRightPanel() {
   return (
-    <aside className="edge-type-scale flex w-full flex-col gap-4">
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-card/60">
+    <aside className="apple-ui flex w-full flex-col gap-4">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center gap-1.5 px-4 pb-2 pt-3.5 text-xs font-semibold text-foreground">
-          <Activity size={13} className="text-violet-400" /> Plan Stats
+          <Activity size={13} className="text-primary" /> Plan Stats
         </div>
         <div className="grid grid-cols-2 gap-px bg-border/40">
           {["Trades Taken", "Win Rate", "Expectancy", "Profit Factor"].map((label) => (
-            <div key={label} className="bg-card/60 px-4 py-3">
+            <div key={label} className="bg-card px-4 py-3">
               <span className="font-mono text-lg font-bold tracking-tight text-muted-foreground/50">—</span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">{label}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-card/60">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center gap-1.5 px-4 pb-2 pt-3.5 text-xs font-semibold text-foreground">
-          <ShieldAlert size={13} className="text-rose-400" /> Risk Controls
+          <ShieldAlert size={13} className="text-destructive" /> Risk Controls
         </div>
         <div className="grid grid-cols-2 gap-px bg-border/40">
           {["Min R:R Ratio", "Risk per trade"].map((label) => (
-            <div key={label} className="bg-card/60 px-4 py-3">
+            <div key={label} className="bg-card px-4 py-3">
               <span className="font-mono text-base font-bold tracking-tight text-muted-foreground/50">—</span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">{label}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{label}</span>
             </div>
           ))}
-          <div className="col-span-2 bg-card/60 px-4 py-3 text-[11px] text-muted-foreground">Add strategy details to define risk controls.</div>
+          <div className="col-span-2 bg-card px-4 py-3 text-xs text-muted-foreground">Add strategy details to define risk controls.</div>
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-card/60">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center gap-1.5 px-4 pb-2 pt-3.5 text-xs font-semibold text-foreground">
-          <Clock size={13} className="text-sky-400" /> Trading Window
+          <Clock size={13} className="text-primary" /> Trading Window
         </div>
-        <div className="px-4 pb-4 text-center text-[11px] text-muted-foreground">No trading hours set</div>
+        <div className="px-4 pb-4 text-center text-xs text-muted-foreground">No trading hours set</div>
       </div>
     </aside>
   );
@@ -630,9 +630,9 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
   return (
     <>
       {/* Full-height 3-column layout */}
-      <div className="flex h-full w-full overflow-hidden">
+      <div className="apple-ui flex h-full w-full overflow-hidden bg-background text-foreground">
         {/* ─── Left: Strategy List with Card Background in Light and Dark Mode ─── */}
-        <div className="hidden md:flex w-[280px] lg:w-[295px] xl:w-[320px] shrink-0 h-full bg-card">
+        <div className="hidden h-full w-[280px] shrink-0 border-r border-border bg-card md:flex lg:w-[295px] xl:w-[320px]">
           <StrategyListPanel
             strategies={strategies}
             selectedStrategyId={selectedId}
@@ -649,15 +649,15 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
         </div>
 
         {/* ─── Center: Strategy Detail with Loading Animation on Selection ─── */}
-        <div className="flex-1 min-w-0 border-r border-border/70 bg-background h-full overflow-hidden">
+        <div className="flex h-full min-w-0 flex-1 overflow-hidden border-r border-border bg-background">
           {blankPlaybookOpen ? (
             <div className="flex h-full flex-col bg-background">
-              <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-5 py-3 lg:px-6">
+              <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3 lg:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setBlankPlaybookOpen(false)} className="h-8 gap-1.5 px-2 text-xs">
                     <ArrowLeft size={14} /> Back
                   </Button>
-                  <span className="size-3 shrink-0 rounded-full bg-violet-500/50" />
+                  <span className="size-3 shrink-0 rounded-full bg-primary/50" />
                   <input
                     aria-label="Playbook title"
                     value={playbookTitle}
@@ -671,10 +671,10 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
                     type="button"
                     aria-pressed={playbookIsActive}
                     onClick={() => setPlaybookIsActive((active) => !active)}
-                    className="flex items-center gap-2 text-xs font-semibold text-foreground"
+                    className="flex min-h-9 items-center gap-2 text-sm font-medium text-foreground"
                   >
-                    <span className={`relative h-5 w-9 rounded-full transition-colors ${playbookIsActive ? "bg-violet-500" : "bg-white/[0.12]"}`}>
-                      <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform ${playbookIsActive ? "translate-x-4" : "translate-x-0.5"}`} />
+                    <span className={`relative inline-flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${playbookIsActive ? "bg-primary" : "bg-muted"}`}>
+                      <span className={`size-5 rounded-full bg-card shadow-sm transition-transform ${playbookIsActive ? "translate-x-6" : "translate-x-0"}`} />
                     </span>
                     <span className="hidden xl:inline">{playbookIsActive ? "Active" : "Calibrating"}</span>
                   </button>
@@ -684,12 +684,12 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
                       setEditingStrategy(null);
                       setAddModalOpen(true);
                     }}
-                    className="flex items-center gap-1.5 text-xs font-medium text-violet-400 transition-colors hover:text-violet-300"
+                    className="flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-muted"
                   >
                     <Edit3 size={13} />
                     <span className="hidden sm:inline">Full Edit</span>
                   </button>
-                  <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5" aria-label="Document page layout">
+                  <div className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5" aria-label="Document page layout">
                     <button type="button" aria-label="Paged layout" title="Paged layout" aria-pressed={!continuousPlaybook} onClick={() => setContinuousPlaybook(false)} className={`rounded-md p-1.5 transition-colors ${!continuousPlaybook ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                       <Files size={15} />
                     </button>
@@ -728,10 +728,10 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-center px-6">
               <Activity className="size-12 text-muted-foreground/20 mb-4" />
-              <h3 className="text-base font-semibold text-foreground mb-1">
+              <h3 className="mb-1 text-lg font-semibold tracking-tight text-foreground">
                 No strategy selected
               </h3>
-              <p className="text-sm text-muted-foreground max-w-sm">
+              <p className="max-w-sm text-sm leading-6 text-muted-foreground">
                 Select a strategy from the library, or create a new one to begin
                 documenting your edge.
               </p>
@@ -741,7 +741,7 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
 
         {/* ─── Right: Stats Panel with Loading Animation on Selection ─── */}
         {(selectedStrategy || blankPlaybookOpen) && (
-          <div className="hidden lg:block w-[280px] xl:w-[320px] shrink-0 overflow-y-auto p-4 bg-background h-full">
+          <div className="hidden h-full w-[280px] shrink-0 overflow-y-auto bg-background p-4 lg:block xl:w-[320px]">
             {loadingId ? (
               <StrategyRightPanelSkeleton />
             ) : blankPlaybookOpen && !blankPlaybookId ? (
@@ -754,19 +754,19 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
       </div>
 
       <Dialog open={addChoiceOpen} onOpenChange={setAddChoiceOpen}>
-        <DialogContent className="max-w-lg p-6">
+        <DialogContent className="apple-ui max-w-2xl rounded-2xl border-border bg-card p-5 shadow-xl sm:p-6">
           <div className="mb-5">
             <DialogTitle>What would you like to create?</DialogTitle>
             <DialogDescription className="mt-1.5">Start with a structured strategy form or a blank playbook document.</DialogDescription>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={handleChooseEmptyPlaybook} className="group rounded-xl border border-border/70 bg-background p-4 text-left transition-colors hover:border-violet-500/60 hover:bg-violet-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-              <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-violet-500/10 text-violet-400"><FileText size={18} /></span>
+            <button type="button" onClick={handleChooseEmptyPlaybook} className="group rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText size={18} /></span>
               <span className="block text-sm font-semibold text-foreground">Empty document</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Open a clean, blank playbook.</span>
             </button>
-            <button type="button" onClick={handleChooseStrategyForm} className="group rounded-xl border border-border/70 bg-background p-4 text-left transition-colors hover:border-violet-500/60 hover:bg-violet-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-              <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400"><ListChecks size={18} /></span>
+            <button type="button" onClick={handleChooseStrategyForm} className="group rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><ListChecks size={18} /></span>
               <span className="block text-sm font-semibold text-foreground">Form</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Create a strategy with the guided form.</span>
             </button>

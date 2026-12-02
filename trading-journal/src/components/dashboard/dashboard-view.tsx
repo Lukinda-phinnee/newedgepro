@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import {
   Activity,
@@ -24,20 +24,19 @@ import type { Strategy } from "@/types/strategy";
 import type { TradingAccount } from "@/types/account";
 import type { RuleEngineStatus, RuleEngineCompliance } from "@/types/rules";
 import { cn } from "@/lib/utils";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import { buildMonthCalendar, DAYS_OF_WEEK, formatDateKey } from "@/lib/trade-calendar";
 import { RoutineBanner } from "@/components/dashboard/routine-banner";
 import { ROUTINE_CHECKIN_EVENT, type RoutineCheckinEventDetail } from "@/lib/routines";
 
 // Apple §4: Spring configs
-const springCard = { type: "spring" as const, damping: 26, stiffness: 260 };
+const springCard = { type: "spring" as const, damping: 30, stiffness: 240 };
 const stagger = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.07 } },
 };
 const cardVariant = {
-  hidden: { opacity: 0, y: 18, scale: 0.97 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: springCard },
+  hidden: { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0, transition: springCard },
 };
 
 function formatTradeTime(isoStr?: string | null): string {
@@ -121,7 +120,7 @@ function PortfolioAreaChart({
   const firstPt = svgPoints[0] ?? { x: padX, y: height / 2 };
   const areaD = `${lineD} L ${lastPt.x.toFixed(1)} ${height} L ${firstPt.x.toFixed(1)} ${height} Z`;
 
-  const color = isPositive ? "#10b981" : "#f43f5e";
+  const color = isPositive ? "var(--primary)" : "var(--destructive)";
   const gradId = isPositive ? "areaGradGreen" : "areaGradRed";
 
   return (
@@ -129,6 +128,8 @@ function PortfolioAreaChart({
       viewBox={`0 0 ${width} ${height}`}
       className="w-full h-full overflow-visible"
       preserveAspectRatio="none"
+      role="img"
+      aria-label={`Portfolio value trend from ${points[0]?.balance.toLocaleString() ?? "0"} to ${points[points.length - 1]?.balance.toLocaleString() ?? "0"}`}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -164,7 +165,6 @@ function PortfolioAreaChart({
         r="6"
         fill={color}
         fillOpacity="0.25"
-        className="animate-pulse"
       />
       <circle cx={lastPt.x} cy={lastPt.y} r="3" fill={color}>
         <title>{`Latest: $${lastPt.balance.toLocaleString()}`}</title>
@@ -195,19 +195,19 @@ function WinRatePieChart({
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: size, height: size }}
       >
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="No trade outcomes recorded">
           <circle
             cx={center}
             cy={center}
             r={radius}
             fill="none"
             stroke="currentColor"
-            className="text-muted/20 dark:text-white/[0.08]"
+            className="text-muted/20 dark:text-primary-foreground/[0.08]"
             strokeWidth="3.5"
             strokeDasharray="4 3"
           />
         </svg>
-        <span className="absolute text-[11px] text-muted-foreground/60 font-medium">
+        <span className="absolute text-[12px] text-muted-foreground/60 font-medium">
           0T
         </span>
       </div>
@@ -215,12 +215,12 @@ function WinRatePieChart({
   }
 
   const slices = [
-    { label: "Wins", count: wins, color: "#10b981", percent: (wins / total) * 100 },
-    { label: "Losses", count: losses, color: "#f43f5e", percent: (losses / total) * 100 },
+    { label: "Wins", count: wins, color: "var(--success)", percent: (wins / total) * 100 },
+    { label: "Losses", count: losses, color: "var(--destructive)", percent: (losses / total) * 100 },
     {
       label: "Breakeven",
       count: breakevens,
-      color: "#818cf8",
+      color: "var(--primary)",
       percent: (breakevens / total) * 100,
     },
   ].filter((s) => s.count > 0);
@@ -235,7 +235,8 @@ function WinRatePieChart({
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
-          className="drop-shadow-sm"
+          role="img"
+          aria-label={`${slices[0].label}: ${slices[0].count} trades`}
         >
           <circle cx={center} cy={center} r={radius} fill={slices[0].color}>
             <title>{`${slices[0].label}: ${slices[0].count} (100%)`}</title>
@@ -276,7 +277,9 @@ function WinRatePieChart({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="drop-shadow-sm overflow-visible"
+        className="overflow-visible"
+        role="img"
+        aria-label={`${wins} wins, ${losses} losses, ${breakevens} break-even trades`}
       >
         {paths.map((p, idx) => (
           <path
@@ -315,14 +318,14 @@ function DisciplineDoughnutChart({
   const strokeDashoffset = circumference - (normalizedScore / 100) * circumference;
 
   const colorHex =
-    score >= 88 ? "#10b981" : score >= 68 ? "#f59e0b" : "#f43f5e";
+    score >= 88 ? "var(--success)" : score >= 68 ? "var(--warning)" : "var(--destructive)";
 
   return (
     <div
       className="relative inline-flex items-center justify-center shrink-0"
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Discipline score ${score} out of 100, grade ${gradeLetter}`}>
         {/* Track */}
         <circle
           cx={center}
@@ -330,7 +333,7 @@ function DisciplineDoughnutChart({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-muted/20 dark:text-white/[0.08]"
+          className="text-muted/20 dark:text-primary-foreground/[0.08]"
           strokeWidth={strokeWidth}
         />
         {/* Active Arc */}
@@ -353,7 +356,7 @@ function DisciplineDoughnutChart({
         </motion.circle>
       </svg>
       {/* Center Grade Letter */}
-      <span className={cn("absolute text-[15px] font-extrabold tracking-tight", gradeColor)}>
+      <span className={cn("absolute text-[15px] font-semibold tracking-tight", gradeColor)}>
         {gradeLetter}
       </span>
     </div>
@@ -379,6 +382,7 @@ function RiskStatusGaugeChart({
   const cx = size.width / 2;
   const cy = size.height - 4;
   const radius = 36;
+  const hasRiskData = totalClosed > 0 || isLocked || isCooldown || escalation !== "Normal";
 
   // Compute risk index 0 to 100
   let riskPercent = 15;
@@ -400,8 +404,9 @@ function RiskStatusGaugeChart({
   const pointerX = Math.round((cx + radius * Math.cos(angle)) * 1_000_000) / 1_000_000;
   const pointerY = Math.round((cy - radius * Math.sin(angle)) * 1_000_000) / 1_000_000;
 
-  const pointerColor =
-    riskPercent >= 75 ? "#f43f5e" : riskPercent >= 45 ? "#f59e0b" : "#10b981";
+  const pointerColor = !hasRiskData
+    ? "var(--muted-foreground)"
+    : riskPercent >= 75 ? "var(--destructive)" : riskPercent >= 45 ? "var(--warning)" : "var(--success)";
 
   const arcD = `M ${cx - radius} ${cy} A ${radius} ${radius} 0 0 1 ${cx + radius} ${cy}`;
 
@@ -415,12 +420,14 @@ function RiskStatusGaugeChart({
         height={size.height}
         viewBox={`0 0 ${size.width} ${size.height}`}
         className="overflow-visible"
+        role="img"
+        aria-label={hasRiskData ? `Risk index ${riskPercent} percent, ${escalation}${isLocked ? ", account locked" : isCooldown ? ", cooldown active" : ""}` : "Risk index is unavailable until you record a closed trade"}
       >
         <defs>
           <linearGradient id="riskGaugeGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#10b981" />
-            <stop offset="50%" stopColor="#f59e0b" />
-            <stop offset="100%" stopColor="#f43f5e" />
+            <stop offset="0%" stopColor="var(--success)" />
+            <stop offset="50%" stopColor="var(--warning)" />
+            <stop offset="100%" stopColor="var(--destructive)" />
           </linearGradient>
         </defs>
 
@@ -459,8 +466,8 @@ function RiskStatusGaugeChart({
         />
       </svg>
       {/* Bottom Arc Label */}
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75 -mt-0.5">
-        {riskPercent >= 75 ? "Danger" : riskPercent >= 45 ? "Caution" : "Safe"}
+      <span className="text-[12px] font-semibold text-muted-foreground -mt-0.5">
+        {!hasRiskData ? "No data" : riskPercent >= 75 ? "Danger" : riskPercent >= 45 ? "Caution" : "Safe"}
       </span>
     </div>
   );
@@ -603,7 +610,7 @@ export function DashboardView({
     const bestStrategy = strategies.find((s) => s.status === "ACTIVE");
     const targetWinRate = bestStrategy?.winRateTarget ?? null;
     const vsTarget =
-      targetWinRate !== null ? winRate - targetWinRate : null;
+      totalClosed > 0 && targetWinRate !== null ? winRate - targetWinRate : null;
 
     return {
       winRate,
@@ -637,11 +644,11 @@ export function DashboardView({
 
     let grade: { letter: string; label: string; color: string };
     if (score === null) grade = { letter: "—", label: "No activity yet", color: "text-muted-foreground" };
-    else if (score >= 95) grade = { letter: "A+", label: "Elite Discipline", color: "text-emerald-400" };
-    else if (score >= 88) grade = { letter: "A", label: "Strong Adherence", color: "text-emerald-300" };
-    else if (score >= 78) grade = { letter: "B", label: "Acceptable", color: "text-amber-300" };
-    else if (score >= 68) grade = { letter: "C", label: "Needs Work", color: "text-orange-400" };
-    else grade = { letter: "F", label: "Breakdown", color: "text-rose-400" };
+    else if (score >= 95) grade = { letter: "A+", label: "Elite Discipline", color: "text-success" };
+    else if (score >= 88) grade = { letter: "A", label: "Strong Adherence", color: "text-success" };
+    else if (score >= 78) grade = { letter: "B", label: "Acceptable", color: "text-warning" };
+    else if (score >= 68) grade = { letter: "C", label: "Needs Work", color: "text-warning" };
+    else grade = { letter: "F", label: "Breakdown", color: "text-destructive" };
 
     return {
       score,
@@ -689,19 +696,19 @@ export function DashboardView({
     let statusLabel: string;
     let StatusIcon: typeof ShieldCheck;
     if (isLocked) {
-      statusColor = "text-rose-400";
+      statusColor = "text-destructive";
       statusLabel = "Account Locked";
       StatusIcon = Lock;
     } else if (escalation === "Severe") {
-      statusColor = "text-rose-400";
+      statusColor = "text-destructive";
       statusLabel = "Severe";
       StatusIcon = ShieldAlert;
     } else if (escalation === "Elevated" || isCooldown) {
-      statusColor = "text-amber-400";
+      statusColor = "text-warning";
       statusLabel = "Elevated";
       StatusIcon = AlertTriangle;
     } else {
-      statusColor = "text-emerald-400";
+      statusColor = "text-success";
       statusLabel = "Normal";
       StatusIcon = ShieldCheck;
     }
@@ -749,7 +756,9 @@ export function DashboardView({
       if (trade.pnl >= 0) break;
       lossStreak += 1;
     }
-    const risk = Math.min(100, Math.round(violations / Math.max(1, closed.length) * 65 + lossStreak * 12 + (riskMetrics.isLocked ? 35 : 0)));
+    const risk = closed.length > 0
+      ? Math.min(100, Math.round(violations / closed.length * 65 + lossStreak * 12 + (riskMetrics.isLocked ? 35 : 0)))
+      : null;
     return { radar, bestAsset, lossStreak, risk, closedCount: closed.length };
   }, [trades, disciplineMetrics, riskMetrics.isLocked]);
 
@@ -842,7 +851,8 @@ export function DashboardView({
   const annualTradeCount = annualMonths.reduce((sum, month) => sum + month.trades, 0);
 
   return (
-    <div className="w-full space-y-5">
+    <MotionConfig reducedMotion="user">
+      <div className="apple-ui w-full space-y-5">
       {/* ─── Daily Routine Tracker Banner ─── */}
       <RoutineBanner
         visible={true}
@@ -861,17 +871,16 @@ export function DashboardView({
         {/* ── 1. Portfolio Value (Area Chart on Right End Side) ── */}
         <motion.article
           variants={cardVariant}
-          className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-sm press-scale-sm cursor-default"
+          className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors"
         >
           {/* Subtle gradient accent */}
-          <div className="pointer-events-none absolute -top-12 -right-12 size-32 rounded-full bg-violet-500/[0.06] blur-2xl transition-opacity group-hover:opacity-100 opacity-60" />
 
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-violet-500/10">
-                <Wallet size={14} className="text-violet-400" />
+              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10">
+                <Wallet size={14} className="text-primary" />
               </span>
-              <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+              <span className="text-[12px] font-medium text-muted-foreground/80">
                 Portfolio Value
               </span>
             </div>
@@ -884,10 +893,10 @@ export function DashboardView({
                 <div className="mt-2 flex items-center gap-1.5">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+                      "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium",
                       portfolioMetrics.isPositive
-                        ? "bg-emerald-500/10 text-emerald-500 dark:text-emerald-400"
-                        : "bg-rose-500/10 text-rose-500 dark:text-rose-400",
+                        ? "bg-success/10 text-success"
+                        : "bg-destructive/10 text-destructive",
                     )}
                   >
                     {portfolioMetrics.isPositive ? (
@@ -913,22 +922,22 @@ export function DashboardView({
           </div>
 
           {/* Bottom border row */}
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
+          <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
             <span>
               Net P&L{" "}
               <span
                 className={cn(
                   "font-medium",
                   portfolioMetrics.isPositive
-                    ? "text-emerald-500 dark:text-emerald-400"
-                    : "text-rose-500 dark:text-rose-400",
+                    ? "text-success"
+                    : "text-destructive",
                 )}
               >
                 {portfolioMetrics.isPositive ? "+" : ""}
                 {fmtCurrency(portfolioMetrics.totalPnl)}
               </span>
             </span>
-            <span className="ml-auto text-muted-foreground/60 text-[10px]">
+            <span className="ml-auto text-muted-foreground/60 text-[12px]">
               {equityPoints.length > 1
                 ? `${equityPoints.length - 1} trades`
                 : "Baseline"}
@@ -939,16 +948,15 @@ export function DashboardView({
         {/* ── 2. Win Rate (Pie Chart on Right End Side) ── */}
         <motion.article
           variants={cardVariant}
-          className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-sm press-scale-sm cursor-default"
+          className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors"
         >
-          <div className="pointer-events-none absolute -top-12 -right-12 size-32 rounded-full bg-emerald-500/[0.06] blur-2xl transition-opacity group-hover:opacity-100 opacity-60" />
 
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10">
-                <TrendingUp size={14} className="text-emerald-400" />
+              <span className="flex size-7 items-center justify-center rounded-lg bg-success/10">
+                <TrendingUp size={14} className="text-success" />
               </span>
-              <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+              <span className="text-[12px] font-medium text-muted-foreground/80">
                 Win Rate
               </span>
             </div>
@@ -957,16 +965,16 @@ export function DashboardView({
               <div>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-[26px] font-semibold tracking-tight text-foreground leading-none">
-                    {winRateMetrics.winRate.toFixed(1)}%
+                    {winRateMetrics.totalClosed > 0 ? `${winRateMetrics.winRate.toFixed(1)}%` : "—"}
                   </span>
                 </div>
-                {winRateMetrics.targetWinRate !== null && (
+                {winRateMetrics.totalClosed > 0 && winRateMetrics.targetWinRate !== null && (
                   <div
                     className={cn(
-                      "mt-1 text-[11px] font-medium",
+                      "mt-1 text-[12px] font-medium",
                       winRateMetrics.isAboveTarget
-                        ? "text-emerald-500 dark:text-emerald-400"
-                        : "text-rose-500 dark:text-rose-400",
+                        ? "text-success"
+                        : "text-destructive",
                     )}
                   >
                     {winRateMetrics.isAboveTarget ? "↑" : "↓"}{" "}
@@ -986,18 +994,18 @@ export function DashboardView({
           </div>
 
           {/* Slices legend */}
-          <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
-            <span className="flex items-center gap-1 text-emerald-500 dark:text-emerald-400 font-medium">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
+          <div className="mt-3 flex items-center gap-3 text-[12px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
+            <span className="flex items-center gap-1 text-success font-medium">
+              <span className="size-1.5 rounded-full bg-success" />
               {winRateMetrics.wins}W
             </span>
-            <span className="flex items-center gap-1 text-rose-500 dark:text-rose-400 font-medium">
-              <span className="size-1.5 rounded-full bg-rose-500" />
+            <span className="flex items-center gap-1 text-destructive font-medium">
+              <span className="size-1.5 rounded-full bg-destructive" />
               {winRateMetrics.losses}L
             </span>
             {winRateMetrics.breakevens > 0 && (
-              <span className="flex items-center gap-1 text-indigo-400 font-medium">
-                <span className="size-1.5 rounded-full bg-indigo-400" />
+              <span className="flex items-center gap-1 text-primary font-medium">
+                <span className="size-1.5 rounded-full bg-primary" />
                 {winRateMetrics.breakevens}BE
               </span>
             )}
@@ -1010,16 +1018,15 @@ export function DashboardView({
         {/* ── 3. Discipline Score (Doughnut Chart on Right End Side) ── */}
         <motion.article
           variants={cardVariant}
-          className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-sm press-scale-sm cursor-default"
+          className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors"
         >
-          <div className="pointer-events-none absolute -top-12 -right-12 size-32 rounded-full bg-amber-500/[0.06] blur-2xl transition-opacity group-hover:opacity-100 opacity-60" />
 
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10">
-                <Activity size={14} className="text-amber-400" />
+              <span className="flex size-7 items-center justify-center rounded-lg bg-warning/10">
+                <Activity size={14} className="text-warning" />
               </span>
-              <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+              <span className="text-[12px] font-medium text-muted-foreground/80">
                 Discipline Score
               </span>
             </div>
@@ -1032,7 +1039,7 @@ export function DashboardView({
                   </span>
                   <span className="text-[13px] text-muted-foreground/60 font-medium">/ 100</span>
                 </div>
-                <div className="mt-1 text-[11px] text-muted-foreground/80">
+                <div className="mt-1 text-[12px] text-muted-foreground/80">
                   Pass rate{" "}
                   <span className="font-medium text-foreground/80">
                     {disciplineMetrics.passRate === null ? "—" : `${disciplineMetrics.passRate.toFixed(1)}%`}
@@ -1051,22 +1058,22 @@ export function DashboardView({
           </div>
 
           {/* Violations details */}
-          <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
+          <div className="mt-3 flex items-center gap-3 text-[12px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
             <span
               className={cn(
-                "rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide",
+                "rounded-md px-1.5 py-0.5 text-[12px] font-semibold",
                 disciplineMetrics.grade.color,
-                "bg-white/[0.04]",
+                "bg-secondary",
               )}
             >
               {disciplineMetrics.grade.label}
             </span>
             {disciplineMetrics.violationsToday > 0 ? (
-              <span className="text-amber-500 dark:text-amber-400 font-medium ml-auto">
+              <span className="text-warning font-medium ml-auto">
                 {disciplineMetrics.violationsToday} today
               </span>
             ) : (
-              <span className="text-emerald-500 dark:text-emerald-400 font-medium ml-auto">
+              <span className="text-success font-medium ml-auto">
                 0 violations today
               </span>
             )}
@@ -1076,18 +1083,8 @@ export function DashboardView({
         {/* ── 4. Rule & Risk Status (Radial Gauge on Right End Side) ── */}
         <motion.article
           variants={cardVariant}
-          className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-sm press-scale-sm cursor-default"
+          className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors"
         >
-          <div
-            className={cn(
-              "pointer-events-none absolute -top-12 -right-12 size-32 rounded-full blur-2xl transition-opacity group-hover:opacity-100 opacity-60",
-              riskMetrics.isLocked || riskMetrics.escalation === "Severe"
-                ? "bg-rose-500/[0.06]"
-                : riskMetrics.escalation === "Elevated"
-                  ? "bg-amber-500/[0.06]"
-                  : "bg-emerald-500/[0.06]",
-            )}
-          />
 
           <div>
             <div className="flex items-center gap-2.5">
@@ -1095,15 +1092,15 @@ export function DashboardView({
                 className={cn(
                   "flex size-7 items-center justify-center rounded-lg",
                   riskMetrics.isLocked || riskMetrics.escalation === "Severe"
-                    ? "bg-rose-500/10"
+                    ? "bg-destructive/10"
                     : riskMetrics.escalation === "Elevated"
-                      ? "bg-amber-500/10"
-                      : "bg-emerald-500/10",
+                      ? "bg-warning/10"
+                      : "bg-success/10",
                 )}
               >
                 <riskMetrics.StatusIcon size={14} className={riskMetrics.statusColor} />
               </span>
-              <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+              <span className="text-[12px] font-medium text-muted-foreground/80">
                 Rule & Risk Status
               </span>
             </div>
@@ -1118,7 +1115,7 @@ export function DashboardView({
                 >
                   {riskMetrics.statusLabel}
                 </span>
-                <div className="mt-1 text-[11px] text-muted-foreground/80">
+                <div className="mt-1 text-[12px] text-muted-foreground/80">
                   {riskMetrics.totalActiveRules} rules · {riskMetrics.activeCategoryCount} cats
                 </div>
               </div>
@@ -1136,19 +1133,19 @@ export function DashboardView({
           </div>
 
           {/* Status / lockout footer */}
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
+          <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground/80 border-t border-border/40 pt-2.5">
             {riskMetrics.isLocked ? (
-              <span className="flex items-center gap-1.5 text-rose-400 font-medium">
+              <span className="flex items-center gap-1.5 text-destructive font-medium">
                 <Lock size={11} />
                 Locked · {riskMetrics.lockRemaining}m left
               </span>
             ) : riskMetrics.isCooldown ? (
-              <span className="flex items-center gap-1.5 text-amber-400 font-medium">
+              <span className="flex items-center gap-1.5 text-warning font-medium">
                 <AlertTriangle size={11} />
                 Cooldown · {riskMetrics.cooldownRemaining}m left
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400 font-medium">
+              <span className="flex items-center gap-1.5 text-success font-medium">
                 <CheckCircle2 size={11} />
                 {riskMetrics.cleanTrades} clean / {riskMetrics.cleanTrades + riskMetrics.tradesWithViolations} trades
               </span>
@@ -1164,23 +1161,23 @@ export function DashboardView({
           variants={cardVariant}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-2 overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm"
+          className="lg:col-span-2 overflow-hidden rounded-xl border border-border bg-card"
         >
           {/* Card Header */}
           <div className="flex items-center justify-between border-b border-border/60 px-4 py-2.5 bg-card/60">
             <div className="flex items-center gap-2">
-              <span className="flex size-6 items-center justify-center rounded-md bg-violet-500/10">
-                <Clock size={13} className="text-violet-400" />
+              <span className="flex size-6 items-center justify-center rounded-md bg-primary/10">
+                <Clock size={13} className="text-primary" />
               </span>
               <div>
-                <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                <h3 className="text-[13px] font-semibold text-foreground">
                   Recent Trades
                 </h3>
               </div>
             </div>
             <Link
               href="/trade-log"
-              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-violet-400 hover:text-violet-300 transition-colors"
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-0.5 rounded-md px-2 text-[13px] font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               View log
               <ChevronRight size={12} />
@@ -1189,9 +1186,10 @@ export function DashboardView({
 
           {/* Compact Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[13px]">
+              <caption className="sr-only">Five most recent trades</caption>
               <thead>
-                <tr className="border-b border-border/50 bg-muted/20 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                <tr className="border-b border-border/50 bg-muted/20 text-[12px] font-semibold text-muted-foreground/80">
                   <th className="py-2 pl-4 pr-2">Instrument</th>
                   <th className="py-2 px-2">Direction</th>
                   <th className="py-2 px-2 text-center">Result</th>
@@ -1205,9 +1203,9 @@ export function DashboardView({
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-8 text-center text-xs text-muted-foreground"
+                      className="py-8 text-center text-[13px] text-muted-foreground"
                     >
-                      No trades recorded yet.
+                      No trades yet. <Link href="/trade-log" className="font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Log your first trade</Link> to see your performance here.
                     </td>
                   </tr>
                 ) : (
@@ -1224,7 +1222,7 @@ export function DashboardView({
                       >
                         {/* 1. INSTRUMENT */}
                         <td className="py-2 pl-4 pr-2 whitespace-nowrap">
-                          <span className="font-normal text-foreground text-[10px]">
+                          <span className="font-normal text-foreground text-[12px]">
                             {t.symbol}
                           </span>
                         </td>
@@ -1233,10 +1231,10 @@ export function DashboardView({
                         <td className="py-2 px-2 whitespace-nowrap">
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 text-[10px] font-normal",
+                              "inline-flex items-center gap-1 text-[12px] font-normal",
                               t.side === "long"
-                                ? "text-emerald-500 dark:text-emerald-400"
-                                : "text-rose-500 dark:text-rose-400",
+                                ? "text-success"
+                                : "text-destructive",
                             )}
                           >
                             {t.side === "long" ? (
@@ -1251,32 +1249,32 @@ export function DashboardView({
                         {/* 3. RESULT */}
                         <td className="py-2 px-2 text-center whitespace-nowrap">
                           {isOpen ? (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-normal uppercase bg-amber-500/10 text-amber-400">
+                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-normal bg-warning/10 text-warning">
                               Open
                             </span>
                           ) : isPositive ? (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-normal uppercase bg-emerald-500/10 text-emerald-400">
+                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-normal bg-success/10 text-success">
                               Win
                             </span>
                           ) : isNegative ? (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-normal uppercase bg-rose-500/10 text-rose-400">
+                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-normal bg-destructive/10 text-destructive">
                               Loss
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-normal uppercase bg-indigo-500/10 text-indigo-400">
+                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-normal bg-primary/10 text-primary">
                               BE
                             </span>
                           )}
                         </td>
 
                         {/* 4. P/L */}
-                        <td className="py-2 px-2 text-right whitespace-nowrap text-[10px] font-normal">
+                        <td className="py-2 px-2 text-right whitespace-nowrap text-[12px] font-normal">
                           <span
                             className={
                               isPositive
-                                ? "text-emerald-500 dark:text-emerald-400"
+                                ? "text-success"
                                 : isNegative
-                                  ? "text-rose-500 dark:text-rose-400"
+                                  ? "text-destructive"
                                   : "text-muted-foreground"
                             }
                           >
@@ -1290,7 +1288,7 @@ export function DashboardView({
 
                         {/* 5. TYPE */}
                         <td className="py-2 px-2 text-center whitespace-nowrap">
-                          <span className="inline-flex items-center rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                          <span className="inline-flex items-center rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[12px] font-normal text-muted-foreground">
                             {instrumentType}
                           </span>
                         </td>
@@ -1299,9 +1297,9 @@ export function DashboardView({
                         <td className="py-2 pl-2 pr-4 text-right whitespace-nowrap">
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-normal capitalize",
+                              "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-normal capitalize",
                               isOpen
-                                ? "bg-blue-500/10 text-blue-400"
+                                ? "bg-primary/10 text-primary"
                                 : "bg-muted/60 text-muted-foreground/80",
                             )}
                           >
@@ -1309,7 +1307,7 @@ export function DashboardView({
                               className={cn(
                                 "size-1.5 rounded-full",
                                 isOpen
-                                  ? "bg-blue-400 animate-pulse"
+                                  ? "bg-primary animate-pulse"
                                   : "bg-muted-foreground/50",
                               )}
                             />
@@ -1330,58 +1328,58 @@ export function DashboardView({
           variants={cardVariant}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-3 flex h-full min-h-[250px] flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm"
+          className="lg:col-span-3 flex h-full min-h-[250px] flex-col overflow-hidden rounded-xl border border-border bg-card"
         >
           <div className="flex items-center justify-between border-b border-border/60 bg-card/60 px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex size-6 items-center justify-center rounded-md bg-violet-500/10">
-                <Activity size={13} className="text-violet-400" />
+              <span className="flex size-6 items-center justify-center rounded-md bg-primary/10">
+                <Activity size={13} className="text-primary" />
               </span>
-              <span className="text-xs font-semibold uppercase tracking-wide text-foreground">
+              <span className="text-[13px] font-semibold text-foreground">
                 Performance & Analytics
               </span>
             </div>
-            <span className="text-[10px] text-muted-foreground uppercase font-medium">
+            <span className="text-[12px] text-muted-foreground font-medium">
               {analytics.closedCount} closed trades
             </span>
           </div>
 
           <div className="grid flex-1 grid-cols-1 divide-y divide-border/60 md:grid-cols-2 md:divide-y-0 md:divide-x xl:grid-cols-3">
             <section className="min-w-0 py-4 md:px-4 md:first:pl-0 md:last:pr-0" aria-label="Behavioral radar">
-              <h3 className="pl-4 text-[11px] font-semibold tracking-wide text-foreground">BEHAVIORAL RADAR</h3>
+              <h3 className="pl-4 text-[13px] font-semibold text-foreground">Behavioral radar</h3>
               <div className="mt-2 flex justify-center">
                 <svg viewBox="0 0 220 190" className="h-[172px] w-full max-w-[250px]" role="img" aria-label={`Radar: ${analytics.radar.map((item) => `${item.label} ${item.value}%`).join(", ")}`}>
                   <g transform="translate(110 92)">
                     {[25, 50, 75, 100].map((level) => <polygon key={level} points={analytics.radar.map((_, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; return `${Math.cos(angle) * 72 * level / 100},${Math.sin(angle) * 72 * level / 100}`; }).join(" ")} fill="none" stroke="currentColor" strokeOpacity="0.12" />)}
                     {analytics.radar.map((item, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; return <line key={item.label} x1="0" y1="0" x2={Math.cos(angle) * 72} y2={Math.sin(angle) * 72} stroke="currentColor" strokeOpacity="0.14" />; })}
-                    <motion.polygon points={analytics.radar.map((item, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; return `${Math.cos(angle) * 72 * item.value / 100},${Math.sin(angle) * 72 * item.value / 100}`; }).join(" ")} fill="rgb(139 92 246 / 0.2)" stroke="#8b5cf6" strokeWidth="2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} />
+                    <motion.polygon points={analytics.radar.map((item, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; return `${Math.cos(angle) * 72 * item.value / 100},${Math.sin(angle) * 72 * item.value / 100}`; }).join(" ")} fill="var(--primary)" fillOpacity="0.16" stroke="var(--primary)" strokeWidth="2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} />
                   </g>
-                  {analytics.radar.map((item, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; const x = 110 + Math.cos(angle) * 88; const y = 92 + Math.sin(angle) * 88; return <text key={item.label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" className="fill-muted-foreground" fontSize="9">{item.label}</text>; })}
+                  {analytics.radar.map((item, i) => { const angle = -Math.PI / 2 + (i * 2 * Math.PI) / analytics.radar.length; const x = 110 + Math.cos(angle) * 88; const y = 92 + Math.sin(angle) * 88; return <text key={item.label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" className="fill-muted-foreground" fontSize="11">{item.label}</text>; })}
                 </svg>
               </div>
             </section>
 
             <section className="min-w-0 py-4 md:px-4 md:first:pl-0 md:last:pr-0" aria-label="Risk runway and analysis">
-              <h3 className="text-[11px] font-semibold tracking-wide text-foreground">RISK RUNWAY &amp; ANALYSIS</h3>
+              <h3 className="text-[13px] font-semibold text-foreground">Risk runway &amp; analysis</h3>
               <div className="mt-5 flex items-end justify-between gap-2">
-                <div><p className="text-3xl font-semibold tracking-tight">{100 - analytics.risk}<span className="text-base text-muted-foreground">/100</span></p><p className="mt-1 text-[10px] text-muted-foreground">Risk runway</p></div>
-                <span className={cn("mb-1 rounded-full px-2 py-1 text-[10px] font-medium", analytics.risk >= 65 ? "bg-rose-500/10 text-rose-500" : analytics.risk >= 35 ? "bg-amber-500/10 text-amber-500" : "bg-emerald-500/10 text-emerald-500")}>{analytics.risk >= 65 ? "Elevated" : analytics.risk >= 35 ? "Watch" : "Steady"}</span>
+                <div><p className="text-3xl font-semibold tracking-tight">{analytics.risk === null ? "—" : 100 - analytics.risk}{analytics.risk !== null && <span className="text-base text-muted-foreground">/100</span>}</p><p className="mt-1 text-[12px] text-muted-foreground">Risk runway</p></div>
+                <span className={cn("mb-1 rounded-full px-2 py-1 text-[12px] font-medium", analytics.risk === null ? "bg-secondary text-muted-foreground" : analytics.risk >= 65 ? "bg-destructive/10 text-destructive" : analytics.risk >= 35 ? "bg-warning/10 text-warning" : "bg-success/10 text-success")}>{analytics.risk === null ? "Awaiting trades" : analytics.risk >= 65 ? "Elevated" : analytics.risk >= 35 ? "Watch" : "Steady"}</span>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><motion.div className={cn("h-full rounded-full", analytics.risk >= 65 ? "bg-rose-500" : analytics.risk >= 35 ? "bg-amber-500" : "bg-emerald-500")} initial={{ width: 0 }} animate={{ width: `${100 - analytics.risk}%` }} transition={{ type: "spring", damping: 24, stiffness: 140 }} /></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><motion.div className={cn("h-full rounded-full", analytics.risk === null ? "bg-muted" : analytics.risk >= 65 ? "bg-destructive" : analytics.risk >= 35 ? "bg-warning" : "bg-success")} initial={{ width: 0 }} animate={{ width: `${analytics.risk === null ? 0 : 100 - analytics.risk}%` }} transition={{ type: "spring", damping: 24, stiffness: 140 }} /></div>
             </section>
 
             <section className="min-w-0 py-4 md:px-4 md:first:pl-0 md:last:pr-0" aria-label="Asset intelligence">
-              <h3 className="text-[11px] font-semibold tracking-wide text-foreground">ASSET INTELLIGENCE</h3>
+              <h3 className="text-[13px] font-semibold text-foreground">Asset intelligence</h3>
               {analytics.bestAsset ? <>
                 <div className="mt-4 flex justify-center">
                   <svg viewBox="0 0 160 160" className="h-44 w-44" role="img" aria-label={`${analytics.bestAsset[0]} is the most profitable pair, with ${fmtCurrency(analytics.bestAsset[1].pnl)} net across ${analytics.bestAsset[1].count} trades`}>
                     <circle cx="80" cy="80" r="58" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="13" />
-                    <motion.circle cx="80" cy="80" r="58" fill="none" stroke={analytics.bestAsset[1].pnl >= 0 ? "#8b5cf6" : "#f43f5e"} strokeWidth="13" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 58}`} strokeDashoffset={2 * Math.PI * 58 * (1 - analytics.bestAsset[1].wins / analytics.bestAsset[1].count)} transform="rotate(-90 80 80)" initial={{ strokeDashoffset: 2 * Math.PI * 58 }} animate={{ strokeDashoffset: 2 * Math.PI * 58 * (1 - analytics.bestAsset[1].wins / analytics.bestAsset[1].count) }} transition={{ type: "spring", damping: 24, stiffness: 120 }} />
+                    <motion.circle cx="80" cy="80" r="58" fill="none" stroke={analytics.bestAsset[1].pnl >= 0 ? "var(--primary)" : "var(--destructive)"} strokeWidth="13" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 58}`} strokeDashoffset={2 * Math.PI * 58 * (1 - analytics.bestAsset[1].wins / analytics.bestAsset[1].count)} transform="rotate(-90 80 80)" initial={{ strokeDashoffset: 2 * Math.PI * 58 }} animate={{ strokeDashoffset: 2 * Math.PI * 58 * (1 - analytics.bestAsset[1].wins / analytics.bestAsset[1].count) }} transition={{ type: "spring", damping: 24, stiffness: 120 }} />
                     <text x="80" y="75" textAnchor="middle" className="fill-foreground" fontSize="13" fontWeight="600">{analytics.bestAsset[0]}</text>
-                    <text x="80" y="94" textAnchor="middle" className="fill-muted-foreground" fontSize="10">TOP PAIR</text>
+                    <text x="80" y="94" textAnchor="middle" className="fill-muted-foreground" fontSize="11">Top pair</text>
                   </svg>
                 </div>
-              </> : <div className="flex min-h-[190px] flex-col items-center justify-center text-center"><TrendingUp size={20} className="text-muted-foreground/50" /><p className="mt-2 text-xs font-medium">Waiting for trade history</p><p className="mt-1 max-w-[200px] text-[10px] text-muted-foreground">Close trades on an instrument to reveal your strongest performer.</p></div>}
+              </> : <div className="flex min-h-[190px] flex-col items-center justify-center px-4 text-center"><TrendingUp size={20} className="text-muted-foreground/50" /><p className="mt-2 text-[13px] font-medium">Waiting for trade history</p><p className="mt-1 max-w-[200px] text-[12px] text-muted-foreground">Close trades on an instrument to reveal your strongest performer.</p><Link href="/trade-log" className="mt-2 inline-flex min-h-9 items-center rounded-md px-2 text-[13px] font-medium text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Log a trade</Link></div>}
             </section>
           </div>
         </motion.div>
@@ -1389,34 +1387,33 @@ export function DashboardView({
 
       {/* ─── Third Row: Trading Activity Calendar + Period Summary ─── */}
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
-        <section className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm lg:col-span-3" aria-label="Trading activities calendar">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card lg:col-span-3" aria-label="Trading activities calendar">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-card/60 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-md bg-violet-500/10"><CalendarDays size={13} className="text-violet-400" /></span>
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-foreground">Trading Activities</h2>
+                <span className="flex size-6 items-center justify-center rounded-md bg-primary/10"><CalendarDays size={13} className="text-primary" /></span>
+                <h2 className="text-[13px] font-semibold text-foreground">Trading Activities</h2>
               </div>
               <div className="relative inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5" role="group" aria-label="Calendar view">
-                {(["weekly", "monthly"] as const).map((view) => <button key={view} type="button" aria-pressed={activityView === view} onClick={() => setActivityView(view)} className={cn("relative rounded-md px-2.5 py-1 text-[10px] font-medium capitalize transition-colors", activityView === view ? "text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                  {activityView === view && <SlidingTabIndicator layoutId="dashboard-activity-view-tabs" />}
+                {(["weekly", "monthly"] as const).map((view) => <button key={view} type="button" aria-pressed={activityView === view} onClick={() => setActivityView(view)} className={cn("relative min-h-11 sm:min-h-8 rounded-md px-3 text-[13px] font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", activityView === view ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>
                   <span className="relative">{view}</span>
                 </button>)}
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground" title="Days you completed reading your trading rules">
-                <BookOpenCheck size={11} className="text-amber-500" aria-hidden />
+              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground" title="Days you completed reading your trading rules">
+                <BookOpenCheck size={11} className="text-warning" aria-hidden />
                 Rules read
               </span>
             </div>
-            <div className={cn("relative isolate overflow-hidden rounded-full border px-3 py-1.5 text-[10px] font-semibold tabular-nums", activityPnl >= 0 ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300")} aria-label={`${periodLabel}, ${Math.round(progressInPeriod * 100)}% through period, ${fmtCurrency(activityPnl)} profit and loss`}>
-              <motion.span aria-hidden="true" className={cn("absolute inset-y-0 left-0 z-0", activityPnl >= 0 ? "bg-emerald-500/45" : "bg-rose-500/45")} initial={{ width: 0 }} animate={{ width: `${Math.min(100, Math.max(0, progressInPeriod * 100))}%` }} transition={{ duration: 0.45, ease: "easeOut" }} />
+            <div className={cn("relative isolate overflow-hidden rounded-full border px-3 py-1.5 text-[12px] font-semibold tabular-nums", activityPnl >= 0 ? "border-success/30 bg-success/15 text-success" : "border-destructive/30 bg-destructive/15 text-destructive")} aria-label={`${periodLabel}, ${Math.round(progressInPeriod * 100)}% through period, ${fmtCurrency(activityPnl)} profit and loss`}>
+              <motion.span aria-hidden="true" className={cn("absolute inset-y-0 left-0 z-0", activityPnl >= 0 ? "bg-success/45" : "bg-destructive/45")} initial={{ width: 0 }} animate={{ width: `${Math.min(100, Math.max(0, progressInPeriod * 100))}%` }} transition={{ duration: 0.45, ease: "easeOut" }} />
               <span className="relative z-10">{periodLabel} <span className="opacity-80">·</span> {activityPnl >= 0 ? "+" : "−"}{fmtCurrency(Math.abs(activityPnl))}</span>
             </div>
           </header>
           <div className="overflow-x-auto p-3">
             <div className={cn("space-y-2", activityView === "monthly" ? "min-w-[760px]" : "min-w-[620px]")}>
-              <div className={cn("grid gap-2 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground", activityView === "monthly" ? "grid-cols-[repeat(7,minmax(0,1fr))_104px]" : "grid-cols-7")}>
+              <div className={cn("grid gap-2 text-[12px] font-semibold text-muted-foreground", activityView === "monthly" ? "grid-cols-[repeat(7,minmax(0,1fr))_104px]" : "grid-cols-7")}>
                 {DAYS_OF_WEEK.map((day) => <div key={day} className="rounded-md bg-secondary/40 py-2 text-center">{day}</div>)}
-                {activityView === "monthly" && <div className="rounded-md bg-secondary/60 py-2 text-center font-bold text-foreground">Week P/L</div>}
+                {activityView === "monthly" && <div className="rounded-md bg-secondary/60 py-2 text-center font-semibold text-foreground">Week P/L</div>}
               </div>
               <div className="space-y-2">
                 {calendarWeeks.map((week) => {
@@ -1432,15 +1429,15 @@ export function DashboardView({
                       const hasTrades = visible && day.tradeCount > 0;
                       const positive = day.totalPnl > 0;
                       const negative = day.totalPnl < 0;
-                      return <div key={day.date} className={cn("group flex min-h-[94px] flex-col justify-between rounded-lg border p-2 transition-colors sm:min-h-[104px]", !visible ? "border-border/20 bg-secondary/5 opacity-20" : hasTrades ? positive ? "border-emerald-500/30 bg-emerald-500/[0.08] dark:bg-emerald-950/20 hover:border-emerald-500/50" : negative ? "border-rose-500/30 bg-rose-500/[0.08] dark:bg-rose-950/20 hover:border-rose-500/50" : "border-border/70 bg-card" : "border-border/50 bg-card/60 hover:bg-secondary/30", day.isToday && "ring-2 ring-blue-500/60 ring-offset-1 ring-offset-background")}>
-                        <div className="flex items-center justify-between gap-1"><span className={cn("flex size-5 items-center justify-center rounded text-[10px] font-semibold", day.isToday ? "bg-blue-600 text-white" : "text-muted-foreground")}>{day.dayOfMonth}</span><span className="flex items-center gap-1">{visible && rulesReadDays.has(day.date) && <span title="Trading rules reviewed" aria-label="Trading rules reviewed" className="flex items-center text-amber-500 dark:text-amber-400"><BookOpenCheck size={11} /></span>}{hasTrades && <span className={cn("rounded-full px-1 py-0.5 text-[8px] font-bold", positive ? "bg-emerald-500/20 text-emerald-400" : negative ? "bg-rose-500/20 text-rose-400" : "bg-secondary text-muted-foreground")}>{day.tradeCount}T</span>}</span></div>
-                        <div className="my-auto">{hasTrades ? <><div className={cn("truncate text-xs font-bold tabular-nums", positive ? "text-emerald-400" : negative ? "text-rose-400" : "text-foreground/80")}>{positive ? "+" : negative ? "−" : ""}{fmtCurrency(Math.abs(day.totalPnl))}</div><div className="mt-0.5 text-[9px] text-muted-foreground">{day.wins}W · {day.losses}L</div></> : <span className="text-[10px] text-muted-foreground/30">—</span>}</div>
-                        <div className="flex flex-wrap gap-1">{hasTrades && Array.from(new Set(day.trades.map((trade) => trade.symbol))).slice(0, 2).map((symbol) => <span key={symbol} className="max-w-full truncate rounded border border-border/60 bg-background/60 px-1 py-0.5 text-[8px] font-medium text-foreground/75">{symbol}</span>)}</div>
+                      return <div key={day.date} role="group" aria-current={day.isToday ? "date" : undefined} aria-label={`${new Date(`${day.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${day.isToday ? ", today" : ""}${hasTrades ? `, ${day.tradeCount} trades, ${positive ? "profit" : negative ? "loss" : "break-even"} ${fmtCurrency(Math.abs(day.totalPnl))}` : ", no trades"}${visible && rulesReadDays.has(day.date) ? ", trading rules reviewed" : ""}`} className={cn("group flex min-h-[94px] flex-col justify-between rounded-lg border p-2 transition-colors sm:min-h-[104px]", !visible ? "border-border/20 bg-secondary/5 opacity-20" : hasTrades ? positive ? "border-success/30 bg-success/[0.08] dark:bg-success/10 hover:border-success/50" : negative ? "border-destructive/30 bg-destructive/[0.08] dark:bg-destructive/10 hover:border-destructive/50" : "border-border/70 bg-card" : "border-border/50 bg-card/60 hover:bg-secondary/30", day.isToday && "ring-2 ring-primary/50 ring-offset-1 ring-offset-background")}>
+                        <div className="flex items-center justify-between gap-1"><span className={cn("flex size-5 items-center justify-center rounded text-[12px] font-semibold", day.isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{day.dayOfMonth}</span><span className="flex items-center gap-1">{visible && rulesReadDays.has(day.date) && <span title="Trading rules reviewed" aria-label="Trading rules reviewed" className="flex items-center text-warning"><BookOpenCheck size={11} /></span>}{hasTrades && <span className={cn("rounded-full px-1 py-0.5 text-[11px] font-semibold", positive ? "bg-success/20 text-success" : negative ? "bg-destructive/20 text-destructive" : "bg-secondary text-muted-foreground")}>{day.tradeCount}T</span>}</span></div>
+                        <div className="my-auto">{hasTrades ? <><div className={cn("truncate text-[13px] font-semibold tabular-nums", positive ? "text-success" : negative ? "text-destructive" : "text-foreground/80")}>{positive ? "+" : negative ? "−" : ""}{fmtCurrency(Math.abs(day.totalPnl))}</div><div className="mt-0.5 text-[12px] text-muted-foreground">{day.wins}W · {day.losses}L</div></> : <span className="text-[12px] text-muted-foreground">—</span>}</div>
+                        <div className="flex flex-wrap gap-1">{hasTrades && Array.from(new Set(day.trades.map((trade) => trade.symbol))).slice(0, 2).map((symbol) => <span key={symbol} className="max-w-full truncate rounded border border-border/60 bg-background/60 px-1 py-0.5 text-[11px] font-medium text-foreground/75">{symbol}</span>)}</div>
                       </div>;
                     })}
-                    {activityView === "monthly" && <div className={cn("flex flex-col justify-between rounded-lg border p-2.5", weekTrades ? weekPnl > 0 ? "border-emerald-500/35 bg-emerald-500/[0.1] dark:bg-emerald-950/30" : weekPnl < 0 ? "border-rose-500/35 bg-rose-500/[0.1] dark:bg-rose-950/30" : "border-border/70 bg-secondary/40" : "border-border/50 bg-secondary/20")}>
-                      <div><div className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{week.weekLabel}</div><div className={cn("mt-2 text-sm font-extrabold tabular-nums", weekPnl > 0 ? "text-emerald-400" : weekPnl < 0 ? "text-rose-400" : "text-muted-foreground")}>{weekPnl > 0 ? "+" : weekPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(weekPnl))}</div></div>
-                      <div className="mt-2 border-t border-border/50 pt-2 text-[9px] text-muted-foreground"><div className="flex justify-between gap-1"><span>Trades</span><b className="text-foreground">{weekTrades}</b></div><div className="flex justify-between gap-1"><span>Record</span><b className="text-foreground">{weekWins}W · {weekLosses}L</b></div></div>
+                    {activityView === "monthly" && <div className={cn("flex flex-col justify-between rounded-lg border p-2.5", weekTrades ? weekPnl > 0 ? "border-success/35 bg-success/[0.1] dark:bg-success/10" : weekPnl < 0 ? "border-destructive/35 bg-destructive/[0.1] dark:bg-destructive/10" : "border-border/70 bg-secondary/40" : "border-border/50 bg-secondary/20")}>
+                      <div><div className="text-[12px] font-semibold text-muted-foreground">{week.weekLabel}</div><div className={cn("mt-2 text-sm font-semibold tabular-nums", weekPnl > 0 ? "text-success" : weekPnl < 0 ? "text-destructive" : "text-muted-foreground")}>{weekPnl > 0 ? "+" : weekPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(weekPnl))}</div></div>
+                      <div className="mt-2 border-t border-border/50 pt-2 text-[12px] text-muted-foreground"><div className="flex justify-between gap-1"><span>Trades</span><b className="text-foreground">{weekTrades}</b></div><div className="flex justify-between gap-1"><span>Record</span><b className="text-foreground">{weekWins}W · {weekLosses}L</b></div></div>
                     </div>}
                   </div>;
                 })}
@@ -1449,19 +1446,19 @@ export function DashboardView({
           </div>
         </section>
 
-        <section className="flex min-w-0 flex-col rounded-xl border border-border/80 bg-card p-4 shadow-sm lg:col-span-2" aria-label="Trading period summary">
-          <div className="flex items-center justify-between border-b border-border/60 pb-3"><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/10"><Activity size={13} className="text-emerald-400" /></span><h2 className="text-xs font-semibold uppercase tracking-wide">Period Summary</h2></div><span className="text-[10px] text-muted-foreground">{activityView === "weekly" ? "This week" : "This month"}</span></div>
+        <section className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 lg:col-span-2" aria-label="Trading period summary">
+          <div className="flex items-center justify-between border-b border-border/60 pb-3"><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-success/10"><Activity size={13} className="text-success" /></span><h2 className="text-[13px] font-semibold">Period Summary</h2></div><span className="text-[12px] text-muted-foreground">{activityView === "weekly" ? "This week" : "This month"}</span></div>
           <div className="mb-3 mt-3 flex items-center gap-2 rounded-md border border-border/50 bg-muted/20 px-2.5 py-2" aria-label="Heatmap legend: loss to profit">
-            <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Heatmap Legend</span>
-            <span className="text-[9px] text-rose-400">Loss</span>
+            <span className="shrink-0 text-[12px] font-semibold text-muted-foreground">Heatmap Legend</span>
+            <span className="text-[12px] text-destructive">Loss</span>
             <span className="h-2 flex-1 rounded-full bg-gradient-to-r from-rose-500/80 via-muted to-emerald-500/80" aria-hidden="true" />
-            <span className="text-[9px] text-emerald-400">Profit</span>
+            <span className="text-[12px] text-success">Profit</span>
           </div>
-          <div className="mt-4"><p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Net P&amp;L</p><p className={cn("mt-1 text-3xl font-semibold tracking-tight tabular-nums", activityPnl > 0 ? "text-emerald-400" : activityPnl < 0 ? "text-rose-400" : "text-foreground")}>{activityPnl > 0 ? "+" : activityPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(activityPnl))}</p></div>
-          <div className="mt-4 grid grid-cols-2 gap-2 text-[11px]"><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Trades</p><p className="mt-1 font-semibold">{activityTradeCount}</p></div><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Win rate</p><p className="mt-1 font-semibold">{activityTradeCount ? Math.round(activityWins / activityTradeCount * 100) : 0}%</p></div></div>
-          <div className="mt-4 space-y-3 border-t border-border/50 pt-3 text-[11px]"><div className="flex items-center justify-between"><span className="text-muted-foreground">Record</span><b>{activityWins}W · {activityLosses}L</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Profitable days</span><b className="text-emerald-400">{activityProfitDays}</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Losing days</span><b className="text-rose-400">{activityLossDays}</b></div><div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-muted-foreground"><BookOpenCheck size={11} className="text-amber-500" aria-hidden />Rules read</span><b className="text-amber-500 dark:text-amber-400">{rulesReadInPeriod} {rulesReadInPeriod === 1 ? "day" : "days"}</b></div></div>
+          <div className="mt-4"><p className="text-[12px] font-medium text-muted-foreground">Net P&amp;L</p><p className={cn("mt-1 text-3xl font-semibold tracking-tight tabular-nums", activityPnl > 0 ? "text-success" : activityPnl < 0 ? "text-destructive" : "text-foreground")}>{activityPnl > 0 ? "+" : activityPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(activityPnl))}</p></div>
+          <div className="mt-4 grid grid-cols-2 gap-2 text-[12px]"><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Trades</p><p className="mt-1 font-semibold">{activityTradeCount}</p></div><div className="rounded-lg bg-muted/40 p-2.5"><p className="text-muted-foreground">Win rate</p><p className="mt-1 font-semibold">{activityTradeCount ? Math.round(activityWins / activityTradeCount * 100) : 0}%</p></div></div>
+          <div className="mt-4 space-y-3 border-t border-border/50 pt-3 text-[12px]"><div className="flex items-center justify-between"><span className="text-muted-foreground">Record</span><b>{activityWins}W · {activityLosses}L</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Profitable days</span><b className="text-success">{activityProfitDays}</b></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Losing days</span><b className="text-destructive">{activityLossDays}</b></div><div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-muted-foreground"><BookOpenCheck size={11} className="text-warning" aria-hidden />Rules read</span><b className="text-warning">{rulesReadInPeriod} {rulesReadInPeriod === 1 ? "day" : "days"}</b></div></div>
           {activityView === "monthly" && <div className="mt-4 border-t border-border/50 pt-3">
-            <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Weekly P&amp;L</h3>
+            <h3 className="mb-2 text-[12px] font-semibold text-muted-foreground">Weekly P&amp;L</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {activityMonth.weeks.map((week) => {
                 const days = week.days.filter((day) => day.isCurrentMonth);
@@ -1470,15 +1467,15 @@ export function DashboardView({
                 const wins = days.reduce((sum, day) => sum + day.wins, 0);
                 const losses = days.reduce((sum, day) => sum + day.losses, 0);
                 const winRate = trades ? Math.round((wins / trades) * 100) : 0;
-                return <article key={week.startDate} className={cn("rounded-lg border p-2.5", pnl > 0 ? "border-emerald-500/25 bg-emerald-500/[0.06]" : pnl < 0 ? "border-rose-500/25 bg-rose-500/[0.06]" : "border-border/60 bg-muted/20")}>
+                return <article key={week.startDate} className={cn("rounded-lg border p-2.5", pnl > 0 ? "border-success/25 bg-success/[0.06]" : pnl < 0 ? "border-destructive/25 bg-destructive/[0.06]" : "border-border/60 bg-muted/20")}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{week.weekLabel}</span>
-                    <b className={cn("text-sm font-extrabold tabular-nums", pnl > 0 ? "text-emerald-400" : pnl < 0 ? "text-rose-400" : "text-muted-foreground")}>{pnl > 0 ? "+" : pnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(pnl))}</b>
+                    <span className="text-[12px] font-semibold text-muted-foreground">{week.weekLabel}</span>
+                    <b className={cn("text-sm font-semibold tabular-nums", pnl > 0 ? "text-success" : pnl < 0 ? "text-destructive" : "text-muted-foreground")}>{pnl > 0 ? "+" : pnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(pnl))}</b>
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-border/40 pt-2 text-[9px]">
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-border/40 pt-2 text-[12px]">
                     <div><p className="text-muted-foreground">Trades</p><p className="mt-0.5 font-semibold tabular-nums text-foreground">{trades}</p></div>
                     <div><p className="text-muted-foreground">Win rate</p><p className="mt-0.5 font-semibold tabular-nums text-foreground">{winRate}%</p></div>
-                    <div><p className="text-muted-foreground">Record</p><p className="mt-0.5 font-semibold tabular-nums"><span className="text-emerald-400">{wins}W</span><span className="text-muted-foreground"> · </span><span className="text-rose-400">{losses}L</span></p></div>
+                    <div><p className="text-muted-foreground">Record</p><p className="mt-0.5 font-semibold tabular-nums"><span className="text-success">{wins}W</span><span className="text-muted-foreground"> · </span><span className="text-destructive">{losses}L</span></p></div>
                   </div>
                 </article>;
               })}
@@ -1488,39 +1485,40 @@ export function DashboardView({
       </div>
 
       {/* ─── Fourth Row: Trading Year At A Glance ─── */}
-      <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm" aria-label="Trading year at a glance">
+        <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Trading year at a glance">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-card/60 px-4 py-2.5">
-          <div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-violet-500/10"><TrendingUp size={13} className="text-violet-400" /></span><h2 className="text-sm font-semibold uppercase tracking-wide">Trading Year At A Glance</h2></div>
+          <div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-primary/10"><TrendingUp size={13} className="text-primary" /></span><h2 className="text-sm font-semibold">Trading Year At A Glance</h2></div>
           <div className="flex items-center gap-3">
-            {activeTradingYear !== undefined && <div className="hidden items-center gap-3 text-[10px] sm:flex"><span className="text-muted-foreground">{annualTradeCount} trades</span><b className={cn("tabular-nums", annualPnl > 0 ? "text-emerald-400" : annualPnl < 0 ? "text-rose-400" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</b></div>}
+            {activeTradingYear !== undefined && <div className="hidden items-center gap-3 text-[12px] sm:flex"><span className="text-muted-foreground">{annualTradeCount} trades</span><b className={cn("tabular-nums", annualPnl > 0 ? "text-success" : annualPnl < 0 ? "text-destructive" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</b></div>}
             <label className="sr-only" htmlFor="trading-year-select">Select trading year</label>
-            <select id="trading-year-select" value={activeTradingYear ?? ""} disabled={tradingYears.length === 0} onChange={(event) => setSelectedTradingYear(event.target.value ? Number(event.target.value) : null)} className="h-8 rounded-md border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:text-muted-foreground">
+            <select id="trading-year-select" value={activeTradingYear ?? ""} disabled={tradingYears.length === 0} onChange={(event) => setSelectedTradingYear(event.target.value ? Number(event.target.value) : null)} className="h-11 sm:h-9 rounded-md border border-border bg-background px-2.5 text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground">
               {tradingYears.length === 0 ? <option value="">No years with trades</option> : tradingYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </div>
         </header>
-        {activeTradingYear === undefined ? <div className="flex min-h-[220px] flex-col items-center justify-center p-6 text-center"><CalendarDays size={22} className="text-muted-foreground/50" /><p className="mt-2 text-xs font-medium">No trading history yet</p><p className="mt-1 text-[10px] text-muted-foreground">Years will appear here once trades are recorded.</p></div> : <div className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-3 sm:hidden"><span className="text-[10px] text-muted-foreground">{annualTradeCount} trades</span><b className={cn("text-xs tabular-nums", annualPnl > 0 ? "text-emerald-400" : annualPnl < 0 ? "text-rose-400" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</b></div>
+        {activeTradingYear === undefined ? <div className="flex min-h-[220px] flex-col items-center justify-center p-6 text-center"><CalendarDays size={22} className="text-muted-foreground/50" /><p className="mt-2 text-[13px] font-medium">No trading history yet</p><p className="mt-1 text-[12px] text-muted-foreground">Your trading year will appear here after you log trades.</p><Link href="/trade-log" className="mt-2 inline-flex min-h-9 items-center rounded-md px-2 text-[13px] font-medium text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Log a trade</Link></div> : <div className="p-4">
+          <div className="mb-3 flex items-center justify-between gap-3 sm:hidden"><span className="text-[12px] text-muted-foreground">{annualTradeCount} trades</span><b className={cn("text-[13px] tabular-nums", annualPnl > 0 ? "text-success" : annualPnl < 0 ? "text-destructive" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</b></div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
             {annualMonths.map((month, index) => {
               const positive = month.pnl > 0;
               const negative = month.pnl < 0;
-              return <div key={`${activeTradingYear}-${index}`} className={cn("flex min-h-[112px] flex-col rounded-lg border px-2.5 py-2 transition-colors", positive ? "border-emerald-500/30 bg-emerald-500/[0.08] dark:bg-emerald-950/20 hover:border-emerald-500/50" : negative ? "border-rose-500/30 bg-rose-500/[0.08] dark:bg-rose-950/20 hover:border-rose-500/50" : "border-border/50 bg-background/30 hover:bg-muted/30")} aria-label={`${new Date(activeTradingYear, index, 1).toLocaleDateString("en-US", { month: "long" })}: ${month.trades} trades, ${month.pnl >= 0 ? "profit" : "loss"} ${fmtCurrency(Math.abs(month.pnl))}, ${month.wins} winning and ${month.losses} losing trades`}>
-                <div className="text-center text-[10px] font-semibold text-foreground">{new Date(activeTradingYear, index, 1).toLocaleDateString("en-US", { month: "short" })}</div>
+              return <div key={`${activeTradingYear}-${index}`} className={cn("flex min-h-[112px] flex-col rounded-lg border px-2.5 py-2 transition-colors", positive ? "border-success/30 bg-success/[0.08] dark:bg-success/10 hover:border-success/50" : negative ? "border-destructive/30 bg-destructive/[0.08] dark:bg-destructive/10 hover:border-destructive/50" : "border-border/50 bg-background/30 hover:bg-muted/30")} aria-label={`${new Date(activeTradingYear, index, 1).toLocaleDateString("en-US", { month: "long" })}: ${month.trades} trades, ${month.pnl >= 0 ? "profit" : "loss"} ${fmtCurrency(Math.abs(month.pnl))}, ${month.wins} winning and ${month.losses} losing trades`}>
+                <div className="text-center text-[12px] font-semibold text-foreground">{new Date(activeTradingYear, index, 1).toLocaleDateString("en-US", { month: "short" })}</div>
                 <div className="mt-auto border-t border-border/50 pt-2">
-                  <div className={cn("text-center text-[11px] font-semibold tabular-nums", positive ? "text-emerald-500" : negative ? "text-rose-500" : "text-foreground")}>{month.pnl > 0 ? "+" : month.pnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(month.pnl))}</div>
-                  <div className="mt-1 flex justify-between gap-1 text-[9px] tabular-nums text-muted-foreground"><span>{month.trades} {month.trades === 1 ? "trade" : "trades"}</span><span><b className="font-medium text-emerald-500">W {month.wins}</b> <b className="font-medium text-rose-500">L {month.losses}</b></span></div>
+                  <div className={cn("text-center text-[12px] font-semibold tabular-nums", positive ? "text-success" : negative ? "text-destructive" : "text-foreground")}>{month.pnl > 0 ? "+" : month.pnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(month.pnl))}</div>
+                  <div className="mt-1 flex justify-between gap-1 text-[12px] tabular-nums text-muted-foreground"><span>{month.trades} {month.trades === 1 ? "trade" : "trades"}</span><span><b className="font-medium text-success">W {month.wins}</b> <b className="font-medium text-destructive">L {month.losses}</b></span></div>
                 </div>
               </div>;
             })}
             <aside className="flex min-h-[232px] flex-col rounded-lg border border-border/70 bg-muted/20 p-2 lg:col-start-7 lg:row-span-2 lg:row-start-1" aria-label={`Year summary for ${activeTradingYear}`}>
-              <h3 className="text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Year Summary</h3>
-              <div className="mt-2 text-center"><div className={cn("text-lg font-bold tabular-nums", annualPnl > 0 ? "text-emerald-500" : annualPnl < 0 ? "text-rose-500" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</div><div className="text-[9px] text-muted-foreground">Net P&amp;L</div></div>
-              <div className="mt-3 grid grid-cols-2 gap-x-1 border-y border-border/50 py-2 text-center"><div><div className="text-xs font-semibold tabular-nums">{annualTradeCount}</div><div className="text-[9px] text-muted-foreground">Trades</div></div><div><div className="text-xs font-semibold tabular-nums"><span className="text-emerald-500">{annualMonths.reduce((sum, month) => sum + month.wins, 0)}</span><span className="text-muted-foreground">/</span><span className="text-rose-500">{annualMonths.reduce((sum, month) => sum + month.losses, 0)}</span></div><div className="text-[9px] text-muted-foreground">Wins / Losses</div></div></div>
+              <h3 className="text-center text-[12px] font-semibold text-muted-foreground">Year Summary</h3>
+              <div className="mt-2 text-center"><div className={cn("text-lg font-semibold tabular-nums", annualPnl > 0 ? "text-success" : annualPnl < 0 ? "text-destructive" : "text-foreground")}>{annualPnl > 0 ? "+" : annualPnl < 0 ? "−" : ""}{fmtCurrency(Math.abs(annualPnl))}</div><div className="text-[12px] text-muted-foreground">Net P&amp;L</div></div>
+              <div className="mt-3 grid grid-cols-2 gap-x-1 border-y border-border/50 py-2 text-center"><div><div className="text-[13px] font-semibold tabular-nums">{annualTradeCount}</div><div className="text-[12px] text-muted-foreground">Trades</div></div><div><div className="text-[13px] font-semibold tabular-nums"><span className="text-success">{annualMonths.reduce((sum, month) => sum + month.wins, 0)}</span><span className="text-muted-foreground">/</span><span className="text-destructive">{annualMonths.reduce((sum, month) => sum + month.losses, 0)}</span></div><div className="text-[12px] text-muted-foreground">Wins / Losses</div></div></div>
             </aside>
           </div>
         </div>}
       </section>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

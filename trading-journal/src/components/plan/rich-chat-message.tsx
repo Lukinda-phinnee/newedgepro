@@ -23,10 +23,10 @@ export function parseInline(text: string, isUser = false): React.ReactNode[] {
         <code
           key={key}
           className={cn(
-            "rounded px-1.5 py-0.5 font-mono text-[11px] font-medium border",
+            "rounded px-1.5 py-0.5 font-mono text-xs font-medium border",
             isUser
-              ? "bg-white/20 text-white border-white/30"
-              : "bg-muted/80 text-violet-300 border-violet-500/20"
+              ? "bg-muted text-foreground border-border"
+              : "bg-muted/80 text-primary border-primary/20"
           )}
         >
           {token.slice(1, -1)}
@@ -34,13 +34,13 @@ export function parseInline(text: string, isUser = false): React.ReactNode[] {
       );
     } else if (token.startsWith("**") && token.endsWith("**")) {
       elements.push(
-        <strong key={key} className={cn("font-semibold", isUser ? "text-white" : "text-foreground")}>
+        <strong key={key} className={cn("font-semibold", isUser ? "text-foreground" : "text-foreground")}>
           {token.slice(2, -2)}
         </strong>
       );
     } else if (token.startsWith("*") && token.endsWith("*")) {
       elements.push(
-        <em key={key} className={cn("italic", isUser ? "text-white/95" : "text-foreground/90")}>
+        <em key={key} className={cn("italic", isUser ? "text-foreground/95" : "text-foreground")}>
           {token.slice(1, -1)}
         </em>
       );
@@ -55,7 +55,7 @@ export function parseInline(text: string, isUser = false): React.ReactNode[] {
             rel="noopener noreferrer"
             className={cn(
               "underline inline-flex items-center gap-0.5 font-medium",
-              isUser ? "text-white hover:text-white/80" : "text-violet-400 hover:text-violet-300"
+              isUser ? "text-primary hover:text-primary/80" : "text-primary hover:text-primary/80"
             )}
           >
             {linkMatch[1]}
@@ -100,7 +100,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
       blocks.push(
         <hr
           key={`hr-${i}`}
-          className={cn("my-2.5", isUser ? "border-white/30" : "border-border/60")}
+          className={cn("my-2.5", isUser ? "border-border" : "border-border/60")}
         />
       );
       i++;
@@ -122,12 +122,12 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
         <div
           key={`code-${i}`}
           className={cn(
-            "my-2 rounded-xl border p-2.5 font-mono text-[11px] overflow-x-auto select-text",
-            isUser ? "border-white/30 bg-black/25 text-white" : "border-border/70 bg-muted/40 text-foreground/90"
+            "my-2 rounded-xl border p-2.5 font-mono text-xs overflow-x-auto select-text",
+            isUser ? "border-border bg-muted/80 text-foreground" : "border-border/70 bg-muted/40 text-foreground"
           )}
         >
           {lang && (
-            <div className={cn("text-[9px] uppercase font-semibold mb-1 tracking-wider", isUser ? "text-white/70" : "text-muted-foreground/60")}>
+            <div className={cn("text-xs font-semibold mb-1 ", isUser ? "text-foreground" : "text-muted-foreground")}>
               {lang}
             </div>
           )}
@@ -163,14 +163,14 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
             key={`table-${i}`}
             className={cn(
               "my-2.5 overflow-x-auto rounded-xl border shadow-2xs",
-              isUser ? "border-white/30 bg-black/20" : "border-border/70 bg-card"
+              isUser ? "border-border bg-black/20" : "border-border/70 bg-card"
             )}
           >
-            <table className="w-full text-left text-[11px] border-collapse">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className={cn("border-b", isUser ? "border-white/20 bg-white/10" : "border-border/70 bg-muted/50")}>
+                <tr className={cn("border-b", isUser ? "border-white/20 bg-muted/50" : "border-border/70 bg-muted/50")}>
                   {headerRow.map((h, hIdx) => (
-                    <th key={`th-${hIdx}`} className={cn("p-2 font-semibold", isUser ? "text-white" : "text-foreground/90")}>
+                    <th key={`th-${hIdx}`} className={cn("p-2 font-semibold", isUser ? "text-foreground" : "text-foreground")}>
                       {parseInline(h, isUser)}
                     </th>
                   ))}
@@ -178,9 +178,9 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
               </thead>
               <tbody className={cn("divide-y", isUser ? "divide-white/15" : "divide-border/50")}>
                 {bodyRows.map((row, rIdx) => (
-                  <tr key={`tr-${rIdx}`} className={cn(isUser ? "hover:bg-white/5" : "hover:bg-muted/20", "transition-colors")}>
+                  <tr key={`tr-${rIdx}`} className={cn(isUser ? "hover:bg-muted/5" : "hover:bg-muted/20", "transition-colors")}>
                     {row.map((cell, cIdx) => (
-                      <td key={`td-${cIdx}`} className={cn("p-2", isUser ? "text-white/95" : "text-foreground/80")}>
+                      <td key={`td-${cIdx}`} className={cn("p-2", isUser ? "text-foreground/95" : "text-foreground")}>
                         {parseInline(cell, isUser)}
                       </td>
                     ))}
@@ -199,7 +199,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
       blocks.push(
         <h4
           key={`h4-${i}`}
-          className={cn("mt-3 mb-1 text-xs font-semibold tracking-tight", isUser ? "text-white" : "text-foreground")}
+          className={cn("mt-3 mb-1 text-xs font-semibold tracking-tight", isUser ? "text-foreground" : "text-foreground")}
         >
           {parseInline(line.slice(5), isUser)}
         </h4>
@@ -214,10 +214,10 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
           key={`h3-${i}`}
           className={cn(
             "mt-3.5 mb-1.5 text-xs font-bold tracking-tight flex items-center gap-1.5",
-            isUser ? "text-white" : "text-violet-300"
+            isUser ? "text-foreground" : "text-primary"
           )}
         >
-          <span className={cn("size-1.5 rounded-full", isUser ? "bg-white" : "bg-violet-400")} />
+          <span className={cn("size-1.5 rounded-full", isUser ? "bg-muted" : "bg-primary")} />
           <span>{parseInline(line.slice(4), isUser)}</span>
         </h3>
       );
@@ -231,7 +231,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
           key={`h2-${i}`}
           className={cn(
             "mt-4 mb-2 text-sm font-bold border-b pb-1",
-            isUser ? "border-white/30 text-white" : "border-border/50 text-foreground"
+            isUser ? "border-border text-foreground" : "border-border/50 text-foreground"
           )}
         >
           {parseInline(line.slice(3), isUser)}
@@ -245,7 +245,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
       blocks.push(
         <h1
           key={`h1-${i}`}
-          className={cn("mt-4 mb-2 text-base font-extrabold", isUser ? "text-white" : "text-foreground")}
+          className={cn("mt-4 mb-2 text-base font-semibold", isUser ? "text-foreground" : "text-foreground")}
         >
           {parseInline(line.slice(2), isUser)}
         </h1>
@@ -265,8 +265,8 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
         <blockquote
           key={`quote-${i}`}
           className={cn(
-            "my-2 border-l-2 px-2.5 py-1.5 rounded-r-lg italic text-[11px] leading-relaxed",
-            isUser ? "border-white/60 bg-white/10 text-white/95" : "border-violet-500 bg-violet-500/5 text-muted-foreground"
+            "my-2 border-l-2 px-2.5 py-1.5 rounded-r-lg italic text-sm leading-relaxed",
+            isUser ? "border-border bg-muted/50 text-foreground/95" : "border-primary bg-primary/5 text-muted-foreground"
           )}
         >
           {parseInline(quoteLines.join(" "), isUser)}
@@ -289,11 +289,11 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
           {taskItems.map((task, tIdx) => (
             <div key={`task-${tIdx}`} className="flex items-start gap-2 text-xs leading-snug">
               {task.checked ? (
-                <CheckSquare size={13} className={cn("mt-0.5 shrink-0", isUser ? "text-white" : "text-emerald-400")} />
+                <CheckSquare size={13} className={cn("mt-0.5 shrink-0", isUser ? "text-foreground" : "text-success")} />
               ) : (
-                <Square size={13} className={cn("mt-0.5 shrink-0", isUser ? "text-white/60" : "text-muted-foreground/60")} />
+                <Square size={13} className={cn("mt-0.5 shrink-0", isUser ? "text-foreground/60" : "text-muted-foreground")} />
               )}
-              <span className={cn(task.checked ? (isUser ? "text-white/70 line-through" : "text-foreground line-through opacity-70") : isUser ? "text-white" : "text-foreground")}>
+              <span className={cn(task.checked ? (isUser ? "text-foreground line-through" : "text-foreground line-through opacity-70") : isUser ? "text-foreground" : "text-foreground")}>
                 {parseInline(task.text, isUser)}
               </span>
             </div>
@@ -314,12 +314,12 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
         <ul
           key={`ul-${i}`}
           className={cn(
-            "my-2 space-y-1 pl-4 list-disc text-xs leading-relaxed",
-            isUser ? "marker:text-white/80" : "marker:text-violet-400"
+            "my-2 space-y-1 pl-4 list-disc text-sm leading-relaxed",
+            isUser ? "marker:text-foreground" : "marker:text-primary"
           )}
         >
           {items.map((item, itemIdx) => (
-            <li key={`li-${itemIdx}`} className={cn("pl-0.5", isUser ? "text-white" : "text-foreground/90")}>
+            <li key={`li-${itemIdx}`} className={cn("pl-0.5", isUser ? "text-foreground" : "text-foreground")}>
               {parseInline(item, isUser)}
             </li>
           ))}
@@ -339,12 +339,12 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
         <ol
           key={`ol-${i}`}
           className={cn(
-            "my-2 space-y-1 pl-4 list-decimal text-xs leading-relaxed",
-            isUser ? "marker:text-white marker:font-semibold" : "marker:text-violet-400 marker:font-semibold"
+            "my-2 space-y-1 pl-4 list-decimal text-sm leading-relaxed",
+            isUser ? "marker:text-foreground marker:font-semibold" : "marker:text-primary marker:font-semibold"
           )}
         >
           {items.map((item, itemIdx) => (
-            <li key={`oli-${itemIdx}`} className={cn("pl-0.5", isUser ? "text-white" : "text-foreground/90")}>
+            <li key={`oli-${itemIdx}`} className={cn("pl-0.5", isUser ? "text-foreground" : "text-foreground")}>
               {parseInline(item, isUser)}
             </li>
           ))}
@@ -357,7 +357,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
     blocks.push(
       <p
         key={`p-${i}`}
-        className={cn("my-1.5 text-xs leading-relaxed", isUser ? "text-white" : "text-foreground/90")}
+        className={cn("my-1.5 text-sm leading-relaxed", isUser ? "text-foreground" : "text-foreground")}
       >
         {parseInline(line, isUser)}
       </p>
@@ -369,7 +369,7 @@ export function RichChatMessage({ content, isUser = false, className }: RichChat
     <div
       className={cn(
         "rich-chat-content w-full select-text leading-relaxed",
-        isUser ? "text-white" : "text-foreground",
+        isUser ? "text-foreground" : "text-foreground",
         className
       )}
     >

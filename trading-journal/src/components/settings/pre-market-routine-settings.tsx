@@ -190,7 +190,7 @@ export function PreMarketRoutineSettings() {
   };
 
   return (
-    <section role="tabpanel" aria-label="Daily Routine Settings" className="max-w-[1000px] pt-6 space-y-6">
+    <section role="tabpanel" aria-label="Daily Routine Settings" className="max-w-[1000px] space-y-6 pt-6">
       {/* Header */}
       <div>
         <h2 className="text-base font-semibold text-foreground">Trading Routine Tracking</h2>
@@ -210,22 +210,22 @@ export function PreMarketRoutineSettings() {
               key={phase}
               type="button"
               onClick={() => setActivePhase(phase)}
-              className={`relative flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+              className={`relative flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
                 isSelected
                   ? "border-primary text-primary-foreground"
                   : "border-border/70 bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               }`}
             >
               {isSelected && <SlidingTabIndicator layoutId="routine-settings-phase-tabs" className="rounded-xl" />}
-              {phase === "premarket" && <Sun size={14} className={isSelected ? "text-primary-foreground" : "text-amber-400"} />}
-              {phase === "intraday" && <Zap size={14} className={isSelected ? "text-primary-foreground" : "text-violet-400"} />}
-              {phase === "postmarket" && <Moon size={14} className={isSelected ? "text-primary-foreground" : "text-indigo-400"} />}
+              {phase === "premarket" && <Sun size={14} className={isSelected ? "text-primary-foreground" : "text-warning"} />}
+              {phase === "intraday" && <Zap size={14} className={isSelected ? "text-primary-foreground" : "text-primary"} />}
+              {phase === "postmarket" && <Moon size={14} className={isSelected ? "text-primary-foreground" : "text-muted-foreground"} />}
 
               <span className="relative">{ROUTINE_PHASE_CONFIG[phase].label}</span>
 
               <span
                 className={`size-2 rounded-full ${
-                  isPhaseEnabled ? "bg-emerald-500" : "bg-muted-foreground/40"
+                  isPhaseEnabled ? "bg-success" : "bg-muted-foreground/40"
                 }`}
                 title={isPhaseEnabled ? "Active" : "Disabled"}
               />
@@ -235,7 +235,7 @@ export function PreMarketRoutineSettings() {
       </div>
 
       {/* Phase Description */}
-      <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
         {ROUTINE_PHASE_CONFIG[activePhase].description}
       </div>
 
@@ -255,17 +255,17 @@ export function PreMarketRoutineSettings() {
               aria-label={label}
               disabled={loading}
               onClick={() => patchCurrent({ [key]: !currentDraft[key] })}
-              className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
-                currentDraft[key] ? "bg-violet-500" : "bg-muted"
+              className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+                currentDraft[key] ? "bg-primary" : "bg-muted"
               }`}
             >
               <span
-                className={`pointer-events-none block size-3.5 rounded-full bg-white shadow-sm transition-[margin] duration-150 ${
-                  currentDraft[key] ? "ml-3.5" : "ml-0"
+                className={`pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                  currentDraft[key] ? "translate-x-4" : "translate-x-0"
                 }`}
               />
             </button>
-            <span className="text-xs font-medium">{label}</span>
+            <span className="text-sm font-medium">{label}</span>
             <span title={help} className="text-muted-foreground cursor-help">
               <Info size={13} />
             </span>
@@ -274,7 +274,7 @@ export function PreMarketRoutineSettings() {
       </div>
 
       {/* Reset time */}
-      <label className="block w-[250px] space-y-1.5 text-xs text-muted-foreground">
+      <label className="block w-[250px] space-y-2 text-sm font-medium text-muted-foreground">
         Daily reset time (Europe/Paris)
         <Input
           type="time"
@@ -289,10 +289,10 @@ export function PreMarketRoutineSettings() {
       {/* Steps Table header */}
       <div className="flex max-w-[986px] items-center justify-between gap-3 pt-2">
         <div>
-          <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
             {ROUTINE_PHASE_CONFIG[activePhase].shortLabel} Steps ({currentDraft.steps.length} / 8)
           </h3>
-          <p className="text-xs text-muted-foreground">Customize titles and link actions to open EdgePro tools.</p>
+          <p className="text-sm text-muted-foreground">Customize titles and link actions to open EdgePro tools.</p>
         </div>
 
         <Button size="sm" variant="outline" onClick={resetToDefault}>
@@ -302,7 +302,7 @@ export function PreMarketRoutineSettings() {
 
       {/* Steps List */}
       <div className="max-w-[986px]">
-        <div className="grid grid-cols-[20px_36px_minmax(160px,1fr)_minmax(160px,220px)_36px] items-center gap-2 border-b border-border/70 px-1 pb-2 text-xs text-muted-foreground">
+        <div className="grid grid-cols-[20px_36px_minmax(160px,1fr)_minmax(160px,220px)_36px] items-center gap-2 border-b border-border/70 px-1 pb-2 text-sm text-muted-foreground">
           <span />
           <span>Icon</span>
           <span>Step Title</span>
@@ -334,12 +334,12 @@ export function PreMarketRoutineSettings() {
                 <span
                   className={`flex size-8 items-center justify-center rounded-lg ${
                     step.icon === "calendar"
-                      ? "bg-blue-500/10 text-blue-500"
+                      ? "bg-primary/10 text-primary"
                       : step.icon === "plan"
-                      ? "bg-red-500/10 text-red-500"
+                      ? "bg-destructive/10 text-destructive"
                       : step.icon === "meditation"
-                      ? "bg-emerald-500/10 text-emerald-500"
-                      : "bg-violet-500/10 text-violet-500"
+                      ? "bg-success/10 text-success"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   <Icon size={16} />
@@ -371,7 +371,7 @@ export function PreMarketRoutineSettings() {
                       ),
                     })
                   }
-                  className="h-9 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 min-w-0 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {actions.map((a) => (
                     <option key={a.value} value={a.value}>
@@ -390,7 +390,7 @@ export function PreMarketRoutineSettings() {
                       steps: currentDraft.steps.filter((s) => s.id !== step.id),
                     })
                   }
-                  className="size-8 text-muted-foreground hover:text-rose-500"
+                  className="size-8 text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 size={14} />
                 </Button>

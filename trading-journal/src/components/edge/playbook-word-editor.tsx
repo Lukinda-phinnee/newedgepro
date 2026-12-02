@@ -50,21 +50,19 @@ interface PlaybookWordEditorProps {
 
 const colorPalette = [
   { label: "Default", color: "inherit" },
-  { label: "Violet", color: "#8b5cf6" },
-  { label: "Emerald", color: "#10b981" },
-  { label: "Amber", color: "#f59e0b" },
-  { label: "Rose", color: "#f43f5e" },
-  { label: "Sky", color: "#0ea5e9" },
-  { label: "Muted", color: "#a1a1aa" },
+  { label: "Accent", color: "var(--primary)" },
+  { label: "Success", color: "var(--success)" },
+  { label: "Warning", color: "var(--warning)" },
+  { label: "Destructive", color: "var(--destructive)" },
+  { label: "Muted", color: "var(--muted-foreground)" },
 ];
 
 const highlightPalette = [
   { label: "None", color: "transparent" },
-  { label: "Violet Tint", color: "rgba(139, 92, 246, 0.25)" },
-  { label: "Emerald Tint", color: "rgba(16, 185, 129, 0.25)" },
-  { label: "Amber Tint", color: "rgba(245, 158, 11, 0.25)" },
-  { label: "Rose Tint", color: "rgba(244, 63, 94, 0.25)" },
-  { label: "Sky Tint", color: "rgba(14, 165, 233, 0.25)" },
+  { label: "Accent tint", color: "color-mix(in oklab, var(--primary) 25%, transparent)" },
+  { label: "Success tint", color: "color-mix(in oklab, var(--success) 25%, transparent)" },
+  { label: "Warning tint", color: "color-mix(in oklab, var(--warning) 25%, transparent)" },
+  { label: "Destructive tint", color: "color-mix(in oklab, var(--destructive) 25%, transparent)" },
 ];
 
 export const defaultPlaybookTemplate = `
@@ -696,9 +694,9 @@ export function PlaybookWordEditor({
       />
 
       {/* ─── MICROSOFT WORD STYLE COMMAND RIBBON / TOOLBAR ─── */}
-      <header className="shrink-0 border-b border-border/70 bg-card/90 px-3 py-2 flex flex-wrap items-center gap-1.5 select-none z-20">
+      <header className="shrink-0 border-b border-border bg-card px-3 py-2 flex flex-wrap items-center gap-1.5 select-none z-20">
         {/* Undo / Redo */}
-        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => exec("undo")}
@@ -718,11 +716,11 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Style Selector (Normal, Heading 1, 2, 3) */}
-        <div className="flex items-center pr-1.5 border-r border-border/60">
+        <div className="flex items-center pr-1.5 border-r border-border">
           <select
             onChange={(e) => handleHeadingChange(e.target.value)}
             defaultValue="p"
-            className="h-7 px-2 text-xs font-medium rounded-md border border-border/60 bg-muted/40 text-foreground cursor-pointer focus:outline-hidden"
+            className="h-7 px-2 text-xs font-medium rounded-md border border-border bg-muted/40 text-foreground cursor-pointer focus:outline-hidden"
             title="Text Style"
           >
             <option value="p">Normal Text</option>
@@ -733,7 +731,7 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Text Styling: Bold, Italic, Underline, Strikethrough */}
-        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => exec("bold")}
@@ -769,7 +767,7 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Text Color & Highlight Pickers */}
-        <div className="relative flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+        <div className="relative flex items-center gap-0.5 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => setShowColorPicker(!showColorPicker)}
@@ -780,7 +778,7 @@ export function PlaybookWordEditor({
             <ChevronDown size={10} />
           </button>
           {showColorPicker && (
-            <div className="absolute top-9 left-0 z-30 p-2 rounded-xl border border-border/70 bg-card shadow-lg flex gap-1.5">
+            <div className="absolute top-9 left-0 z-30 p-2 rounded-xl border border-border bg-card shadow-lg flex gap-1.5">
               {colorPalette.map((c) => (
                 <button
                   key={c.label}
@@ -789,7 +787,7 @@ export function PlaybookWordEditor({
                     exec("foreColor", c.color);
                     setShowColorPicker(false);
                   }}
-                  className="size-5 rounded-full border border-border/60 hover:scale-110 transition-transform cursor-pointer"
+                  className="size-5 rounded-full border border-border hover:scale-110 transition-transform cursor-pointer"
                   style={{ backgroundColor: c.color === "inherit" ? "#ffffff" : c.color }}
                   title={c.label}
                 />
@@ -807,7 +805,7 @@ export function PlaybookWordEditor({
             <ChevronDown size={10} />
           </button>
           {showHighlightPicker && (
-            <div className="absolute top-9 left-10 z-30 p-2 rounded-xl border border-border/70 bg-card shadow-lg flex gap-1.5">
+            <div className="absolute top-9 left-10 z-30 p-2 rounded-xl border border-border bg-card shadow-lg flex gap-1.5">
               {highlightPalette.map((h) => (
                 <button
                   key={h.label}
@@ -816,7 +814,7 @@ export function PlaybookWordEditor({
                     exec("hiliteColor", h.color);
                     setShowHighlightPicker(false);
                   }}
-                  className="size-5 rounded-md border border-border/60 hover:scale-110 transition-transform cursor-pointer"
+                  className="size-5 rounded-md border border-border hover:scale-110 transition-transform cursor-pointer"
                   style={{ backgroundColor: h.color === "transparent" ? "#27272a" : h.color }}
                   title={h.label}
                 />
@@ -826,7 +824,7 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Text Alignment */}
-        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => exec("justifyLeft")}
@@ -862,20 +860,20 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Line Spacing (User Adjustable, defaults to 1.5) */}
-        <div className="relative flex items-center pr-1.5 border-r border-border/60">
+        <div className="relative flex items-center pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => setShowSpacingPicker(!showSpacingPicker)}
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer text-xs font-mono"
             title="Line Spacing (User Adjustable)"
           >
-            <ArrowUpDown size={13} className="text-violet-400" />
+            <ArrowUpDown size={13} className="text-primary" />
             <span>{lineSpacing}×</span>
             <ChevronDown size={10} />
           </button>
           {showSpacingPicker && (
-            <div className="absolute top-9 left-0 z-30 p-1.5 rounded-xl border border-border/70 bg-card shadow-lg flex flex-col w-36 space-y-0.5">
-              <span className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="absolute top-9 left-0 z-30 p-1.5 rounded-xl border border-border bg-card shadow-lg flex flex-col w-36 space-y-0.5">
+              <span className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Line Spacing
               </span>
               {[
@@ -893,7 +891,7 @@ export function PlaybookWordEditor({
                   className={cn(
                     "w-full text-left px-2 py-1 rounded-md text-xs transition-colors cursor-pointer flex items-center justify-between",
                     lineSpacing === opt.value
-                      ? "bg-violet-600 text-white font-medium"
+                      ? "bg-primary text-primary-foreground font-medium"
                       : "text-foreground hover:bg-muted/60"
                   )}
                 >
@@ -906,7 +904,7 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Lists & Tasks */}
-        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+        <div className="flex items-center gap-0.5 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => exec("insertUnorderedList")}
@@ -934,21 +932,21 @@ export function PlaybookWordEditor({
         </div>
 
         {/* Insert Table & Images */}
-        <div className="relative flex items-center gap-1 pr-1.5 border-r border-border/60">
+        <div className="relative flex items-center gap-1 pr-1.5 border-r border-border">
           <button
             type="button"
             onClick={() => setShowTablePicker(!showTablePicker)}
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-xs text-foreground font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Create Table"
           >
-            <TableIcon size={14} className="text-violet-400" />
+            <TableIcon size={14} className="text-primary" />
             <span>Table</span>
             <ChevronDown size={10} />
           </button>
 
           {showTablePicker && (
-            <div className="absolute top-9 left-0 z-30 p-3 rounded-xl border border-border/70 bg-card shadow-xl w-56 space-y-2.5">
-              <span className="text-[11px] font-semibold text-foreground uppercase tracking-wider block">
+            <div className="absolute top-9 left-0 z-30 p-3 rounded-xl border border-border bg-card shadow-xl w-56 space-y-2.5">
+              <span className="text-xs font-semibold text-foreground uppercase tracking-wider block">
                 Insert Table Grid
               </span>
               <div className="grid grid-cols-5 gap-1 p-1 bg-muted/30 rounded-lg">
@@ -961,7 +959,7 @@ export function PlaybookWordEditor({
                       className={cn(
                         "size-5 rounded-xs border transition-colors cursor-pointer",
                         r <= tableGrid.rows && c <= tableGrid.cols
-                          ? "bg-violet-500/40 border-violet-400"
+                          ? "bg-primary/40 border-primary"
                           : "border-border/40 hover:border-border"
                       )}
                     />
@@ -975,7 +973,7 @@ export function PlaybookWordEditor({
                 <button
                   type="button"
                   onClick={() => insertTable(tableGrid.rows, tableGrid.cols)}
-                  className="px-2 py-0.5 rounded bg-violet-600 text-white font-medium hover:bg-violet-500 cursor-pointer text-[11px]"
+                  className="px-2 py-0.5 rounded bg-primary text-primary-foreground font-medium hover:bg-primary/90 cursor-pointer text-xs"
                 >
                   Insert
                 </button>
@@ -990,7 +988,7 @@ export function PlaybookWordEditor({
             className="px-2 py-1 rounded-md hover:bg-muted/70 text-xs text-foreground font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Insert Image (Upload or Paste)"
           >
-            <ImageIcon size={14} className="text-violet-400" />
+            <ImageIcon size={14} className="text-primary" />
             <span>Image</span>
           </button>
         </div>
@@ -1021,10 +1019,10 @@ export function PlaybookWordEditor({
             <button
               type="button"
               onClick={onManualSave}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-border/70 hover:border-violet-500/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-border hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
               title="Save playbook to database (Ctrl+S)"
             >
-              <Cloud size={12} className="text-violet-400" />
+              <Cloud size={12} className="text-primary" />
               <span>Save</span>
             </button>
           )}
@@ -1032,10 +1030,10 @@ export function PlaybookWordEditor({
           <button
             type="button"
             onClick={resetToTemplate}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-border/70 hover:border-violet-500/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-border hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             title="Load standard Edge Playbook template"
           >
-            <Sparkles size={12} className="text-violet-400" />
+            <Sparkles size={12} className="text-primary" />
             <span>Template</span>
           </button>
         </div>
@@ -1043,28 +1041,28 @@ export function PlaybookWordEditor({
 
       {/* ─── CONTEXTUAL TABLE EDITING TOOLBAR (When cursor is inside a table) ─── */}
       {activeTable && (
-        <div className="shrink-0 bg-violet-500/10 border-b border-violet-500/30 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs z-10 animate-in fade-in">
-          <span className="font-semibold text-violet-400 flex items-center gap-1 text-[11px] uppercase tracking-wider">
+        <div className="shrink-0 bg-primary/10 border-b border-primary/30 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs z-10 animate-in fade-in">
+          <span className="font-semibold text-primary flex items-center gap-1 text-xs uppercase tracking-wider">
             <TableIcon size={13} /> Table Tools:
           </span>
           <button
             type="button"
             onClick={() => addTableRow(true)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Row Above
           </button>
           <button
             type="button"
             onClick={() => addTableRow(false)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Row Below
           </button>
           <button
             type="button"
             onClick={deleteTableRow}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-rose-500/20 text-rose-300 cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-destructive/20 text-destructive cursor-pointer text-xs flex items-center gap-1"
           >
             <Trash2 size={11} /> Delete Row
           </button>
@@ -1072,21 +1070,21 @@ export function PlaybookWordEditor({
           <button
             type="button"
             onClick={() => addTableColumn(true)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Col Left
           </button>
           <button
             type="button"
             onClick={() => addTableColumn(false)}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Plus size={11} /> Col Right
           </button>
           <button
             type="button"
             onClick={deleteTableColumn}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-rose-500/20 text-rose-300 cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-destructive/20 text-destructive cursor-pointer text-xs flex items-center gap-1"
           >
             <Trash2 size={11} /> Delete Col
           </button>
@@ -1094,7 +1092,7 @@ export function PlaybookWordEditor({
           <button
             type="button"
             onClick={deleteTable}
-            className="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-medium cursor-pointer text-[11px] flex items-center gap-1 ml-auto"
+            className="px-2 py-0.5 rounded bg-destructive/20 hover:bg-destructive/30 text-destructive font-medium cursor-pointer text-xs flex items-center gap-1 ml-auto"
           >
             <Trash2 size={11} /> Remove Table
           </button>
@@ -1103,8 +1101,8 @@ export function PlaybookWordEditor({
 
       {/* ─── CONTEXTUAL IMAGE RESIZE TOOLBAR (When image is clicked) ─── */}
       {selectedImage && (
-        <div className="shrink-0 bg-violet-600/15 border-b border-violet-500/40 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs z-10 animate-in fade-in">
-          <span className="font-semibold text-violet-400 flex items-center gap-1 text-[11px] uppercase tracking-wider">
+        <div className="shrink-0 bg-primary/15 border-b border-primary/40 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs z-10 animate-in fade-in">
+          <span className="font-semibold text-primary flex items-center gap-1 text-xs uppercase tracking-wider">
             <ImageIcon size={13} /> Resize Image:
           </span>
           <div className="flex items-center gap-1">
@@ -1113,46 +1111,46 @@ export function PlaybookWordEditor({
                 key={pct}
                 type="button"
                 onClick={() => resizeSelectedImage(pct)}
-                className="px-2 py-0.5 rounded border border-border/70 hover:bg-violet-500/20 text-foreground font-mono text-[11px] cursor-pointer"
+                className="px-2 py-0.5 rounded border border-border hover:bg-primary/20 text-foreground font-mono text-xs cursor-pointer"
               >
                 {pct}%
               </button>
             ))}
           </div>
           <span className="text-muted-foreground/40">•</span>
-          <span className="text-[11px] text-muted-foreground">Align:</span>
+          <span className="text-xs text-muted-foreground">Align:</span>
           <button
             type="button"
             onClick={() => alignSelectedImage("left")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Left
           </button>
           <button
             type="button"
             onClick={() => alignSelectedImage("center")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Center
           </button>
           <button
             type="button"
             onClick={() => alignSelectedImage("right")}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px]"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs"
           >
             Right
           </button>
           <button
             type="button"
             onClick={() => setLightboxImage({ src: selectedImage.src, title: selectedImage.alt || "Playbook chart" })}
-            className="px-2 py-0.5 rounded border border-border/60 hover:bg-muted/60 text-foreground cursor-pointer text-[11px] flex items-center gap-1"
+            className="px-2 py-0.5 rounded border border-border hover:bg-muted/60 text-foreground cursor-pointer text-xs flex items-center gap-1"
           >
             <Eye size={11} /> View Full
           </button>
           <button
             type="button"
             onClick={deleteSelectedImage}
-            className="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-medium cursor-pointer text-[11px] flex items-center gap-1 ml-auto"
+            className="px-2 py-0.5 rounded bg-destructive/20 hover:bg-destructive/30 text-destructive font-medium cursor-pointer text-xs flex items-center gap-1 ml-auto"
           >
             <Trash2 size={11} /> Delete Image
           </button>
@@ -1186,13 +1184,13 @@ export function PlaybookWordEditor({
             "[&_ul:not([data-type='taskList'])]:list-disc [&_ul:not([data-type='taskList'])]:pl-5 [&_ul:not([data-type='taskList'])]:mb-3",
             "[&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-3",
             "[&_li]:mb-1",
-            "[&_hr]:my-5 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border/60",
+            "[&_hr]:my-5 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border",
             /* Tables */
             "[&_table]:w-full [&_table]:border-collapse [&_table]:my-3",
-            "[&_th]:border [&_th]:border-border/70 [&_th]:bg-muted/40 [&_th]:p-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-xs",
-            "[&_td]:border [&_td]:border-border/70 [&_td]:p-2.5 [&_td]:text-xs",
+            "[&_th]:border [&_th]:border-border [&_th]:bg-muted/40 [&_th]:p-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-xs",
+            "[&_td]:border [&_td]:border-border [&_td]:p-2.5 [&_td]:text-xs",
             /* Images */
-            "[&_img]:max-w-full [&_img]:rounded-lg [&_img]:transition-all [&_img:hover]:ring-2 [&_img:hover]:ring-violet-500/50"
+            "[&_img]:max-w-full [&_img]:rounded-lg [&_img]:transition-all [&_img:hover]:ring-2 [&_img:hover]:ring-primary/50"
           )}
         />
 
@@ -1204,7 +1202,7 @@ export function PlaybookWordEditor({
             className="playbook-slash-menu absolute z-50 w-64 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl animate-in fade-in zoom-in-95 duration-100"
             style={{ top: slashPosition.top, left: slashPosition.left }}
           >
-            <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Insert Block
             </div>
             {filteredSlashOptions.map((option, idx) => {
@@ -1217,15 +1215,15 @@ export function PlaybookWordEditor({
                   onClick={option.action}
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer text-xs",
-                    idx === slashActiveIdx ? "bg-violet-600 text-white font-medium" : "hover:bg-muted text-foreground"
+                    idx === slashActiveIdx ? "bg-primary text-primary-foreground font-medium" : "hover:bg-muted text-foreground"
                   )}
                 >
                   <span
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-md border text-xs",
                       idx === slashActiveIdx
-                        ? "border-violet-400 bg-violet-700 text-white"
-                        : "border-border/60 bg-muted/60 text-muted-foreground"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-muted/60 text-muted-foreground"
                     )}
                   >
                     <Icon size={13} />
@@ -1234,8 +1232,8 @@ export function PlaybookWordEditor({
                     <span className="block font-medium truncate">{option.label}</span>
                     <span
                       className={cn(
-                        "block text-[10px] truncate",
-                        idx === slashActiveIdx ? "text-violet-200" : "text-muted-foreground"
+                        "block text-xs truncate",
+                        idx === slashActiveIdx ? "text-primary" : "text-muted-foreground"
                       )}
                     >
                       {option.description}
@@ -1252,7 +1250,7 @@ export function PlaybookWordEditor({
       </div>
 
       {/* ─── MICROSOFT WORD STATUS STRIP (Bottom) ─── */}
-      <footer className="shrink-0 border-t border-border/70 bg-card/90 px-4 py-2 flex flex-wrap items-center justify-between text-[11px] text-muted-foreground select-none gap-2">
+      <footer className="shrink-0 border-t border-border bg-card px-4 py-2 flex flex-wrap items-center justify-between text-xs text-muted-foreground select-none gap-2">
         <div className="flex items-center gap-3">
           <span>Page 1 of 1</span>
           <span>•</span>
@@ -1267,16 +1265,16 @@ export function PlaybookWordEditor({
                 onClick={onToggleReviewed}
                 disabled={reviewed}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold transition-colors cursor-pointer",
                   reviewed
-                    ? "bg-emerald-600 text-white"
-                    : "bg-violet-600 text-white hover:bg-violet-500 shadow-xs"
+                    ? "bg-success text-white"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
                 )}
               >
                 <Check size={12} />
                 <span>{reviewed ? "Reviewed" : "Mark as reviewed"}</span>
               </button>
-              <span className="hidden sm:inline text-foreground text-[10px]">
+              <span className="hidden sm:inline text-foreground text-xs">
                 {reviewedAt ? `Last reviewed ${new Date(reviewedAt).toLocaleString()}` : "Not reviewed"}
               </span>
             </>
@@ -1290,21 +1288,21 @@ export function PlaybookWordEditor({
             className="hover:text-foreground transition-colors font-mono cursor-pointer flex items-center gap-1"
             title="Adjust Line Spacing"
           >
-            <ArrowUpDown size={11} className="text-violet-400" />
+            <ArrowUpDown size={11} className="text-primary" />
             <span>Spacing: {lineSpacing}×</span>
           </button>
           <span>•</span>
           {saveStatus === "saving" ? (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-violet-400 animate-pulse">
+            <span className="flex items-center gap-1 font-mono text-xs text-primary animate-pulse">
               <Cloud size={11} className="animate-spin" />
               Saving to database...
             </span>
           ) : saveStatus === "failed" ? (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-rose-400">
+            <span className="flex items-center gap-1 font-mono text-xs text-destructive">
               Save failed
             </span>
           ) : (
-            <span className="flex items-center gap-1 font-mono text-[10px] text-emerald-400">
+            <span className="flex items-center gap-1 font-mono text-xs text-success">
               <Check size={11} />
               Saved
             </span>

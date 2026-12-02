@@ -27,6 +27,7 @@ export function PlanView({ initialPlans }: PlanViewProps) {
   });
 
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [mobilePane, setMobilePane] = useState<"plans" | "document" | "copilot">("document");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -231,21 +232,36 @@ export function PlanView({ initialPlans }: PlanViewProps) {
   };
 
   return (
-    <div className="w-full h-full min-h-0 flex-1 flex flex-col lg:flex-row gap-4 bg-transparent overflow-hidden">
+    <div className="apple-ui w-full h-full min-h-0 flex-1 flex flex-col gap-3 overflow-hidden lg:flex-row lg:gap-4">
+      <div role="group" aria-label="Trading plan workspace" className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/50 p-1 lg:hidden">
+        {([["plans", "Plans"], ["document", "Plan"], ["copilot", "Copilot"]] as const).map(([pane, label]) => (
+          <button
+            key={pane}
+            type="button"
+            aria-pressed={mobilePane === pane}
+            onClick={() => setMobilePane(pane)}
+            className={`min-h-9 rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${mobilePane === pane ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
       {/* ─── Left Sidebar (Different Trading Plans) ─── */}
-      <PlanSidebar
-        plans={plans}
-        activePlanId={activePlanId}
-        onSelectPlan={setActivePlanId}
-        onCreatePlan={handleCreatePlan}
-        onDuplicatePlan={handleDuplicatePlan}
-        onDeletePlan={handleDeletePlan}
-        isOpen={leftSidebarOpen}
-        onToggle={() => setLeftSidebarOpen(!leftSidebarOpen)}
-      />
+      <div className={`${mobilePane === "plans" ? "flex" : "hidden"} min-h-0 flex-1 lg:flex lg:flex-none`}>
+        <PlanSidebar
+          plans={plans}
+          activePlanId={activePlanId}
+          onSelectPlan={setActivePlanId}
+          onCreatePlan={handleCreatePlan}
+          onDuplicatePlan={handleDuplicatePlan}
+          onDeletePlan={handleDeletePlan}
+          isOpen={leftSidebarOpen || mobilePane === "plans"}
+          className={leftSidebarOpen || mobilePane === "plans" ? "!h-full !w-full lg:!w-64 xl:!w-72" : "!h-full !w-full lg:!w-9"}
+          onToggle={() => setLeftSidebarOpen(!leftSidebarOpen)}
+        />
+      </div>
 
       {/* ─── Center Section (Microsoft Word Style Editor) ─── */}
-      <section className="flex-1 min-w-0 h-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs flex flex-col">
+      <section aria-label="Trading plan document" className={`${mobilePane === "document" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-card shadow-xs flex-col lg:flex`}>
         {activePlan ? (
           <PlanWordEditor
             plan={activePlan}
@@ -265,16 +281,18 @@ export function PlanView({ initialPlans }: PlanViewProps) {
       </section>
 
       {/* ─── AI Sidebar (Right End Side) ─── */}
-      <PlanAiSidebar
-        activePlan={activePlan}
-        onPlanCreated={(newPlan) => {
-          setPlans((prev) => [
-            newPlan,
-            ...prev.filter((p) => p.id !== newPlan.id),
-          ]);
-          setActivePlanId(newPlan.id);
-        }}
-      />
+      <div className={`${mobilePane === "copilot" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 lg:flex lg:flex-none`}>
+        <PlanAiSidebar
+          activePlan={activePlan}
+          onPlanCreated={(newPlan) => {
+            setPlans((prev) => [
+              newPlan,
+              ...prev.filter((p) => p.id !== newPlan.id),
+            ]);
+            setActivePlanId(newPlan.id);
+          }}
+        />
+      </div>
     </div>
   );
 }

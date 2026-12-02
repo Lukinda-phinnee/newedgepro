@@ -98,37 +98,37 @@ const CONSEQUENCE_CONFIGS: Record<
   BLOCK_TRADE: {
     label: "Block Trade",
     icon: ShieldAlert,
-    color: "text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+    color: "text-destructive bg-destructive/10 border-destructive/20",
     desc: "Hard stop: prevents trade execution",
   },
   BLOCK: {
     label: "Block",
     icon: ShieldAlert,
-    color: "text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+    color: "text-destructive bg-destructive/10 border-destructive/20",
     desc: "Rejects order submission",
   },
   WARN: {
     label: "Warning",
     icon: AlertTriangle,
-    color: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+    color: "text-warning bg-warning/10 border-warning/20",
     desc: "Permits trade with alert notice",
   },
   REDUCE_RISK: {
     label: "Reduce Risk",
     icon: Sliders,
-    color: "text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+    color: "text-primary bg-primary/10 border-primary/20",
     desc: "Caps sizing to half nominal risk",
   },
   COOLDOWN: {
     label: "Cooldown",
     icon: Clock,
-    color: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+    color: "text-warning bg-warning/10 border-warning/20",
     desc: "Enforces mandatory pause",
   },
   LOCK_ACCOUNT: {
     label: "Lock Account",
     icon: Lock,
-    color: "text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+    color: "text-destructive bg-destructive/10 border-destructive/20",
     desc: "Halts all new orders for session",
   },
   REQUIRE_REVIEW: {
@@ -146,13 +146,13 @@ const CONSEQUENCE_CONFIGS: Record<
   SIZE_REDUCTION: {
     label: "Size Reduction",
     icon: Sliders,
-    color: "text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+    color: "text-primary bg-primary/10 border-primary/20",
     desc: "Cuts lot size to comply with risk limit",
   },
   AUDIT_FAIL: {
     label: "Audit Flag",
     icon: Shield,
-    color: "text-orange-700 dark:text-orange-400 bg-orange-500/10 border-orange-500/20",
+    color: "text-warning bg-warning/10 border-warning/20",
     desc: "Marks trade for post-analysis",
   },
 };
@@ -450,44 +450,44 @@ export function RuleEditorModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="apple-ui max-h-[90vh] w-full max-w-xl overflow-y-auto p-0 sm:max-w-xl">
+      <DialogContent className="apple-ui max-h-[min(90dvh,920px)] w-full max-w-4xl overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-xl sm:max-w-4xl">
         {/* Header - Apple style: Clean, purposeful, zero gimmicks */}
-        <div className="relative border-b border-border/80 bg-card p-5 sm:p-6">
+        <div className="relative border-b border-border bg-card px-5 py-5 sm:px-7 sm:py-6">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close dialog"
-            className="absolute top-5 right-5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-5 top-5 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:right-7 sm:top-6"
           >
             <X size={18} />
           </button>
 
-          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+          <DialogTitle className="pr-10 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             {initialRule ? "Edit Guardrail" : "New Guardrail"}
           </DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
+          <DialogDescription className="mt-1 text-sm text-muted-foreground">
             {initialRule
               ? "Modify the trigger condition or enforcement consequence."
-              : "Define a deterministic constraint to protect risk and execution discipline."}
+              : "Set a clear condition and response to protect risk and trading discipline."}
           </DialogDescription>
         </div>
 
         {/* Content Body */}
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-6 p-5 sm:p-7">
           {/* Apple Shortcuts-style Live Rule Sentence Preview */}
-          <div className="rounded-xl border border-border/70 bg-background/50 p-3.5 space-y-1.5">
-            <span className="text-[12px] font-semibold  text-muted-foreground block">
+          <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
+            <span className="block text-sm font-semibold text-foreground">
               Rule Statement
             </span>
-            <div className="flex items-center gap-2 font-mono text-[13px] flex-wrap leading-relaxed">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-sm leading-relaxed">
               <span className="text-muted-foreground">IF</span>
               <span className="font-semibold text-foreground">{currentMetric.label}</span>
               <span className="font-semibold text-primary">{operator}</span>
-              <span className="font-semibold text-foreground bg-muted px-2 py-0.5 rounded border border-border/70">
+              <span className="rounded-md border border-border bg-card px-2.5 py-1 font-semibold text-foreground">
                 {thresholdDisplay}
               </span>
               <ArrowRight size={12} className="text-muted-foreground shrink-0" />
-              <span className="font-semibold text-rose-700 dark:text-rose-400">
+              <span className="font-semibold text-destructive">
                 {CONSEQUENCE_CONFIGS[consequence]?.label || consequence}
               </span>
             </div>
@@ -495,26 +495,27 @@ export function RuleEditorModal({
 
           {/* Category Segmented Control (Apple iOS Segmented Control) */}
           <div className="space-y-1.5">
-            <Label className="text-[13px] font-medium text-foreground">Rule Category</Label>
-            <div className="relative flex p-0.5 rounded-lg bg-secondary/50 border border-border overflow-x-auto no-scrollbar">
+            <Label className="text-sm font-medium text-foreground">Rule Category</Label>
+            <div role="group" aria-label="Rule category" className="relative flex gap-0.5 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1 no-scrollbar">
               {CATEGORIES.map((cat) => {
                 const isSelected = category === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleCategoryChange(cat)}
                     className={cn(
-                      "relative flex-1 min-w-[70px] h-9 text-[13px] font-medium rounded-md text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring z-10",
+                      "relative z-10 flex min-h-10 min-w-[76px] flex-1 items-center justify-center rounded-lg text-sm font-medium text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected
-                        ? "bg-primary/10 text-primary font-semibold"
+                        ? "bg-card text-foreground font-semibold shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="rule-category-pill"
-                        className="absolute inset-0 rounded-md bg-primary/10 border border-primary/20"
+                        className="absolute inset-0 rounded-lg border border-border bg-card shadow-sm"
                         transition={springPill}
                       />
                     )}
@@ -526,18 +527,19 @@ export function RuleEditorModal({
           </div>
 
           {/* Group 1: Condition & Threshold */}
-          <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-3.5">
-            <span className="text-[12px] font-semibold  text-muted-foreground block">
+          <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
+            <span className="block text-sm font-semibold text-foreground">
               Condition & Threshold
             </span>
 
             {/* Metric Selection */}
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1">Target Metric</Label>
+              <Label htmlFor="rule-target-metric" className="mb-2 block text-sm font-medium text-foreground">Target metric</Label>
               <select
+                id="rule-target-metric"
                 value={selectedMetricId}
                 onChange={(e) => handleMetricChange(e.target.value)}
-                className="w-full h-9 rounded-lg border border-border/70 bg-background/50 px-3 text-[13px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {currentSchema.metrics.map((m) => (
                   <option key={m.id} value={m.id} className="bg-popover text-popover-foreground">
@@ -545,7 +547,7 @@ export function RuleEditorModal({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[12px] text-muted-foreground/70 leading-relaxed">
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                 {currentMetric.description}
               </p>
             </div>
@@ -553,11 +555,12 @@ export function RuleEditorModal({
             {/* Operator + Value */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label className="text-[13px] text-muted-foreground block mb-1">Comparator</Label>
+                <Label htmlFor="rule-comparator" className="mb-2 block text-sm font-medium text-foreground">Comparator</Label>
                 <select
+                  id="rule-comparator"
                   value={operator}
                   onChange={(e) => setOperator(e.target.value as ComparisonOperator)}
-                  className="w-full h-9 rounded-lg border border-border/70 bg-background/50 px-3 text-[13px] font-mono text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {currentMetric.allowedOperators.map((op) => (
                     <option key={op} value={op} className="bg-popover text-popover-foreground font-mono">
@@ -568,7 +571,7 @@ export function RuleEditorModal({
               </div>
 
               <div className="sm:col-span-2">
-                <Label className="text-[13px] text-muted-foreground block mb-1">
+                <Label className="mb-2 block text-sm font-medium text-foreground">
                   Threshold Value ({currentMetric.unit})
                 </Label>
 
@@ -600,7 +603,7 @@ export function RuleEditorModal({
                             }
                           }}
                           placeholder="Search instrument to add (e.g. EURUSD, NQ, BTC, Gold)..."
-                          className="h-9 pl-9 text-[13px] bg-background/50 border-border/70 font-mono"
+                          className="h-10 pl-9 text-sm bg-background border-border font-mono"
                         />
                         {isSearchingInstruments && (
                           <Loader2
@@ -621,30 +624,30 @@ export function RuleEditorModal({
                                 type="button"
                                 onClick={() => handleAddListItem(inst.symbol)}
                                 className={cn(
-                                  "w-full flex items-center justify-between px-3 py-2 text-left rounded-lg text-[13px] transition press-scale-sm",
+                                  "w-full flex items-center justify-between px-3 py-2 text-left rounded-lg text-sm transition press-scale-sm",
                                   isAdded
                                     ? "opacity-60 bg-muted/40 cursor-default"
                                     : "hover:bg-accent hover:text-accent-foreground cursor-pointer",
                                 )}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono font-semibold text-foreground text-[13px]">
+                                  <span className="font-mono font-semibold text-foreground text-sm">
                                     {inst.symbol}
                                   </span>
-                                  <span className="text-[12px] text-muted-foreground truncate">
+                                  <span className="text-xs text-muted-foreground truncate">
                                     {inst.name}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                                  <span className="text-[12px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/60">
+                                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
                                     {inst.type}
                                   </span>
                                   {isAdded ? (
-                                    <span className="flex items-center gap-1 text-[12px] text-emerald-700 dark:text-emerald-400 font-medium">
+                                    <span className="flex items-center gap-1 text-xs text-success font-medium">
                                       <Check size={12} /> Added
                                     </span>
                                   ) : (
-                                    <span className="text-[12px] text-primary font-semibold">
+                                    <span className="text-xs text-primary font-semibold">
                                       + Add
                                     </span>
                                   )}
@@ -655,14 +658,14 @@ export function RuleEditorModal({
 
                           {instrumentResults.length === 0 && !isSearchingInstruments && instrumentQuery.trim() && (
                             <div className="p-2 text-center">
-                              <p className="text-[13px] text-muted-foreground mb-1.5">
+                              <p className="text-sm text-muted-foreground mb-1.5">
                                 No standard instrument matching "{instrumentQuery}".
                               </p>
                               <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => handleAddListItem(instrumentQuery)}
-                                className="h-7 text-[13px] bg-primary hover:bg-primary/90 text-primary-foreground"
+                                className="h-7 text-sm bg-primary hover:bg-primary/90 text-primary-foreground"
                               >
                                 Add "{instrumentQuery.toUpperCase()}" anyway
                               </Button>
@@ -674,7 +677,7 @@ export function RuleEditorModal({
 
                     {/* Quick Add Popular Chips */}
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[12px] text-muted-foreground">Quick add:</span>
+                      <span className="text-xs text-muted-foreground">Quick add:</span>
                       {POPULAR_PAIRS.filter((p) => !listThreshold.includes(p))
                         .slice(0, 6)
                         .map((p) => (
@@ -682,7 +685,7 @@ export function RuleEditorModal({
                             key={p}
                             type="button"
                             onClick={() => handleAddListItem(p)}
-                            className="px-2 py-0.5 rounded-md text-[12px] font-mono font-medium bg-muted text-foreground border border-border hover:border-primary/50 hover:text-primary transition press-scale-sm"
+                            className="px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-muted text-foreground border border-border hover:border-primary/50 hover:text-primary transition press-scale-sm"
                           >
                             + {p}
                           </button>
@@ -691,7 +694,7 @@ export function RuleEditorModal({
 
                     {/* Selected Threshold List — High Contrast, Clean Spec Chips */}
                     <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">
                           Allowed Whitelist ({listThreshold.length})
                         </span>
@@ -699,24 +702,24 @@ export function RuleEditorModal({
                           <button
                             type="button"
                             onClick={() => setListThreshold([])}
-                            className="text-muted-foreground hover:text-rose-400 underline transition"
+                            className="text-muted-foreground hover:text-destructive underline transition"
                           >
                             Clear all
                           </button>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl bg-background/60 border border-border/80">
+                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl bg-muted/30 border border-border">
                         {listThreshold.map((item) => (
                           <span
                             key={item}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[13px] font-mono font-semibold bg-muted text-foreground border border-border shadow-xs hover:border-foreground/30 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-mono font-semibold bg-muted text-foreground border border-border shadow-xs hover:border-foreground/30 transition-colors"
                           >
                             <span>{item}</span>
                             <button
                               type="button"
                               onClick={() => handleRemoveListItem(item)}
-                              className="text-muted-foreground hover:text-rose-400 p-0.5 rounded transition-colors"
+                              className="text-muted-foreground hover:text-destructive p-0.5 rounded transition-colors"
                               title={`Remove ${item}`}
                             >
                               <X size={12} />
@@ -724,7 +727,7 @@ export function RuleEditorModal({
                           </span>
                         ))}
                         {listThreshold.length === 0 && (
-                          <span className="text-[13px] text-muted-foreground italic p-1">
+                          <span className="text-sm text-muted-foreground italic p-1">
                             No pairs selected. Search and select above to whitelist instruments.
                           </span>
                         )}
@@ -746,9 +749,9 @@ export function RuleEditorModal({
                               else handleAddListItem(s);
                             }}
                             className={cn(
-                              "px-3 py-1.5 rounded-lg text-[13px] font-semibold transition press-scale-sm border",
+                              "px-3 py-1.5 rounded-lg text-sm font-semibold transition press-scale-sm border",
                               isSelected
-                                ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                ? "bg-primary/10 text-primary border-primary/25"
                                 : "bg-muted text-muted-foreground border-border hover:text-foreground",
                             )}
                           >
@@ -773,9 +776,9 @@ export function RuleEditorModal({
                               else handleAddListItem(d);
                             }}
                             className={cn(
-                              "px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition press-scale-sm border",
+                              "px-2.5 py-1.5 rounded-lg text-sm font-semibold transition press-scale-sm border",
                               isSelected
-                                ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                ? "bg-primary/10 text-primary border-primary/25"
                                 : "bg-muted text-muted-foreground border-border hover:text-foreground",
                             )}
                           >
@@ -794,30 +797,30 @@ export function RuleEditorModal({
                         onChange={(e) => setNewItemInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddListItem())}
                         placeholder="Add item..."
-                        className="h-9 text-[13px] bg-background/50 border-border/70 uppercase font-mono"
+                        className="h-10 text-sm bg-background border-border uppercase font-mono"
                       />
                       <Button
                         type="button"
                         size="sm"
                         onClick={() => handleAddListItem()}
-                        className="h-9 px-3 text-[13px] bg-primary hover:bg-primary/90 text-primary-foreground press-scale-sm"
+                        className="h-10 px-3 text-sm bg-primary hover:bg-primary/90 text-primary-foreground press-scale-sm"
                       >
                         <Plus size={14} className="mr-1" /> Add
                       </Button>
                     </div>
 
                     {/* High contrast tags */}
-                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded-xl bg-background/60 border border-border/80">
+                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded-xl bg-muted/30 border border-border">
                       {listThreshold.map((item) => (
                         <span
                           key={item}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[13px] font-mono font-semibold bg-muted text-foreground border border-border shadow-xs hover:border-foreground/30 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-mono font-semibold bg-muted text-foreground border border-border shadow-xs hover:border-foreground/30 transition-colors"
                         >
                           <span>{item}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveListItem(item)}
-                            className="text-muted-foreground hover:text-rose-400 p-0.5 rounded transition-colors"
+                            className="text-muted-foreground hover:text-destructive p-0.5 rounded transition-colors"
                             title={`Remove ${item}`}
                           >
                             <X size={12} />
@@ -825,7 +828,7 @@ export function RuleEditorModal({
                         </span>
                       ))}
                       {listThreshold.length === 0 && (
-                        <span className="text-[13px] text-muted-foreground italic p-1">
+                        <span className="text-sm text-muted-foreground italic p-1">
                           No items added. Add at least one item.
                         </span>
                       )}
@@ -833,7 +836,7 @@ export function RuleEditorModal({
                   </div>
                 ) : currentMetric.unit === "boolean" ? (
                   /* Case E: Boolean Gate */
-                  <div className="flex items-center h-9 px-3 rounded-lg border border-border/70 bg-background/50 text-[13px] text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-center h-10 px-3 rounded-lg border border-border bg-background text-sm text-success">
                     <CheckCircle2 size={14} className="mr-2 shrink-0" /> Required checklist gate
                   </div>
                 ) : (
@@ -843,7 +846,7 @@ export function RuleEditorModal({
                     step="0.1"
                     value={numericThreshold}
                     onChange={(e) => setNumericThreshold(Number(e.target.value))}
-                    className="h-9 text-[13px] bg-background/50 border-border/70 font-mono"
+                    className="h-10 text-sm bg-background border-border font-mono"
                   />
                 )}
               </div>
@@ -851,11 +854,12 @@ export function RuleEditorModal({
 
             {/* Scope */}
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1">Evaluation Scope</Label>
+              <Label htmlFor="rule-evaluation-scope" className="mb-2 block text-sm font-medium text-foreground">Evaluation scope</Label>
               <select
+                id="rule-evaluation-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as EvaluationScope)}
-                className="w-full h-9 rounded-lg border border-border/70 bg-background/50 px-3 text-[13px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {currentMetric.allowedScopes.map((s) => (
                   <option key={s} value={s} className="bg-popover text-popover-foreground">
@@ -870,18 +874,19 @@ export function RuleEditorModal({
           </div>
 
           {/* Group 2: Enforcement & Action */}
-          <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-3.5">
-            <span className="text-[12px] font-semibold  text-muted-foreground block">
+          <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
+            <span className="block text-sm font-semibold text-foreground">
               Enforcement & Actions
             </span>
 
             {/* Consequence selector */}
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1">Action on Breach</Label>
+              <Label htmlFor="rule-action-on-breach" className="mb-2 block text-sm font-medium text-foreground">Action on breach</Label>
               <select
+                id="rule-action-on-breach"
                 value={consequence}
                 onChange={(e) => setConsequence(e.target.value as ConsequenceType)}
-                className="w-full h-9 rounded-lg border border-border/70 bg-background/50 px-3 text-[13px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {currentSchema.allowedConsequences.map((c) => {
                   const cfg = CONSEQUENCE_CONFIGS[c];
@@ -898,7 +903,7 @@ export function RuleEditorModal({
             {(consequence === "COOLDOWN" || consequence === "LOCK_ACCOUNT") && (
               <div className="flex items-center gap-3">
                 <div className="w-36">
-                  <Label className="text-[13px] text-muted-foreground block mb-1">
+                  <Label className="mb-2 block text-sm font-medium text-foreground">
                     Duration (Minutes)
                   </Label>
                   <Input
@@ -906,10 +911,10 @@ export function RuleEditorModal({
                     min="1"
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="h-9 text-[13px] bg-background/50 border-border/70 font-mono"
+                    className="h-10 border-input bg-background font-mono text-sm"
                   />
                 </div>
-                <p className="text-[12px] text-muted-foreground pt-5">
+                <p className="text-xs text-muted-foreground pt-5">
                   Trading remains halted until the cooldown timer expires.
                 </p>
               </div>
@@ -920,7 +925,7 @@ export function RuleEditorModal({
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <div className="w-36">
-                    <Label className="text-[13px] text-muted-foreground block mb-1">
+                    <Label className="mb-2 block text-sm font-medium text-foreground">
                       Reduced Risk Per Trade (%)
                     </Label>
                     <Input
@@ -930,16 +935,16 @@ export function RuleEditorModal({
                       step="0.1"
                       value={reducedRiskPercent}
                       onChange={(e) => setReducedRiskPercent(Number(e.target.value))}
-                      className="h-9 text-[13px] bg-background/50 border-border/70 font-mono"
+                      className="h-10 border-input bg-background font-mono text-sm"
                     />
                   </div>
-                  <p className="text-[12px] text-muted-foreground pt-5">
+                  <p className="text-xs text-muted-foreground pt-5">
                     Max risk allowed per trade while the loss streak is active.
                   </p>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2.5">
-                  <Clock size={13} className="text-amber-700 dark:text-amber-400 mt-0.5 shrink-0" />
-                  <p className="text-[12px] text-amber-700 dark:text-amber-300/90 leading-relaxed">
+                <div className="flex items-start gap-2.5 rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-3">
+                  <Clock size={15} className="mt-0.5 shrink-0 text-warning" />
+                  <p className="text-xs leading-5 text-warning">
                     <span className="font-semibold">Exit condition:</span> This reduced risk limit stays enforced on every subsequent trade until the loss streak is broken by a winning trade.
                   </p>
                 </div>
@@ -948,22 +953,23 @@ export function RuleEditorModal({
 
             {/* Severity Pill Selector */}
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1.5">Severity Level</Label>
-              <div className="grid grid-cols-5 gap-1.5 p-1 rounded-xl bg-background/50 border border-border/60">
+              <Label className="mb-2 block text-sm font-medium text-foreground">Severity level</Label>
+              <div role="group" aria-label="Severity level" className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-muted/50 p-1.5 sm:grid-cols-5">
                 {SEVERITIES.map((sev) => {
                   const isSel = severity === sev;
                   return (
                     <button
                       key={sev}
                       type="button"
+                      aria-pressed={isSel}
                       onClick={() => setSeverity(sev)}
                       className={cn(
-                        "py-1.5 text-[12px] font-semibold rounded-lg text-center transition press-scale-sm",
+                        "min-h-9 rounded-lg border border-transparent px-2 py-1.5 text-xs font-semibold text-center transition-colors",
                         isSel
                           ? sev === "CRITICAL"
-                            ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/30"
+                            ? "bg-destructive/10 text-destructive border border-destructive/30"
                             : sev === "HIGH"
-                              ? "bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-500/30"
+                              ? "bg-warning/10 text-warning border border-warning/30"
                               : "bg-primary/10 text-primary border border-primary/30"
                           : "text-muted-foreground hover:text-foreground",
                       )}
@@ -977,40 +983,40 @@ export function RuleEditorModal({
           </div>
 
           {/* Group 3: Labeling & Toggle */}
-          <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-3.5">
-            <span className="text-[12px] font-semibold  text-muted-foreground block">
+          <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
+            <span className="block text-sm font-semibold text-foreground">
               Identity & Messaging
             </span>
 
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1">Rule Name</Label>
+              <Label className="mb-2 block text-sm font-medium text-foreground">Rule name</Label>
               <Input
                 value={ruleName}
                 onChange={(e) => setRuleName(e.target.value)}
                 placeholder="e.g. Max Risk per Trade (2%)"
-                className="h-9 text-[13px] bg-background/50 border-border/70"
+                className="h-10 border-input bg-background text-sm"
               />
             </div>
 
             <div>
-              <Label className="text-[13px] text-muted-foreground block mb-1">
+              <Label className="mb-2 block text-sm font-medium text-foreground">
                 Trader Warning Notice (Optional)
               </Label>
               <Input
                 value={userMessage}
                 onChange={(e) => setUserMessage(e.target.value)}
                 placeholder="Notice displayed to trader on breach"
-                className="h-9 text-[13px] bg-background/50 border-border/70"
+                className="h-10 border-input bg-background text-sm"
               />
             </div>
 
             {/* Apple Spring Toggle Switch */}
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
               <div>
-                <span className="text-[13px] font-semibold text-foreground block">
+                <span className="block text-sm font-semibold text-foreground">
                   Enable Guardrail
                 </span>
-                <span className="text-[12px] text-muted-foreground">
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
                   Active rules are evaluated in real-time on all trade intents.
                 </span>
               </div>
@@ -1019,9 +1025,10 @@ export function RuleEditorModal({
                 type="button"
                 role="switch"
                 aria-checked={isActive}
+                aria-label="Enable guardrail"
                 onClick={() => setIsActive(!isActive)}
                 className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative inline-flex h-7 w-12 min-h-7 shrink-0 items-center justify-start cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive ? "bg-primary" : "bg-secondary",
                 )}
               >
@@ -1029,8 +1036,8 @@ export function RuleEditorModal({
                   layout
                   transition={springSwitch}
                   className={cn(
-                    "pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-0",
-                    isActive ? "translate-x-5" : "translate-x-0",
+                    "pointer-events-none inline-block size-5 rounded-full bg-card shadow-sm ring-0",
+                    isActive ? "translate-x-6" : "translate-x-0",
                   )}
                 />
               </button>
@@ -1039,12 +1046,12 @@ export function RuleEditorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-border/80 bg-muted/20 px-5 py-4 sm:px-6">
+        <div className="flex flex-col items-stretch justify-end gap-2 border-t border-border bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:gap-2.5 sm:px-7">
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-[13px] text-muted-foreground hover:text-foreground press-scale-sm"
+            className="h-9 text-sm text-muted-foreground hover:text-foreground"
           >
             Cancel
           </Button>
@@ -1052,7 +1059,7 @@ export function RuleEditorModal({
             type="button"
             onClick={handleSave}
             disabled={isSubmitting}
-            className="h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 rounded-lg px-4 text-sm font-medium shadow-none"
           >
             {isSubmitting ? "Saving..." : initialRule ? "Save Changes" : "Create Guardrail"}
           </Button>

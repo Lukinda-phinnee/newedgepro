@@ -19,7 +19,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SlidingTabIndicator } from "@/components/ui/sliding-tab-indicator";
 import { cn } from "@/lib/utils";
 import {
   ACTION_LINKS,
@@ -238,20 +237,20 @@ export function RoutineBanner({
         role="banner"
         aria-label="Daily trading routine tracker"
         className={cn(
-          "relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden rounded-2xl border p-4 shadow-sm transition-all duration-300",
+          "relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden rounded-xl border p-4 transition-colors duration-200",
           allPhasesDone
-            ? "border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-950/20"
-            : "border-border/80 bg-card/85 dark:bg-card/60 backdrop-blur-md"
+            ? "border-success/30 bg-success/[0.06] dark:bg-success/10"
+            : "border-border bg-card"
         )}
       >
         {/* Left Side: Icon, Phase Chips, and Context Message */}
         <div className="flex items-center gap-3.5 min-w-0">
           <span
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl font-bold shadow-xs transition-colors",
+              "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
               allPhasesDone
-                ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30"
-                : "bg-violet-500/15 text-violet-400 border border-violet-500/30"
+                ? "bg-success/10 text-success border border-success/25"
+                : "bg-primary/10 text-primary border border-primary/20"
             )}
           >
             {allPhasesDone ? <Flame size={20} /> : <Sparkles size={20} />}
@@ -281,17 +280,17 @@ export function RoutineBanner({
                         setModalOpen(true);
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-all cursor-pointer border",
+                        "inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         done
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                          ? "bg-success/15 text-success border-success/30"
                           : isCurrent
-                          ? "bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/40 ring-1 ring-violet-500/30 font-semibold"
+                          ? "bg-primary/10 text-primary border-primary/25 font-semibold"
                           : "bg-muted/50 text-muted-foreground border-border/60 hover:bg-muted"
                       )}
                     >
                       {done ? <Check size={10} strokeWidth={3} /> : <Circle size={8} />}
                       <span>{ROUTINE_PHASE_CONFIG[p].shortLabel}</span>
-                      <span className="font-mono text-[9px] opacity-80">
+                      <span className="font-mono text-[12px] opacity-80">
                         {count}/{total}
                       </span>
                     </button>
@@ -300,9 +299,9 @@ export function RoutineBanner({
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-[13px] text-muted-foreground truncate">
               {allPhasesDone ? (
-                <span className="text-emerald-500 dark:text-emerald-400 font-medium">
+                <span className="text-success font-medium">
                   ✓ All daily routines completed — logged with today&apos;s trades for discipline tracking.
                 </span>
               ) : (
@@ -332,10 +331,10 @@ export function RoutineBanner({
               setModalOpen(true);
             }}
             className={cn(
-              "gap-1.5 font-medium transition-all shadow-xs",
+              "h-11 sm:h-9 gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors shadow-none focus-visible:ring-2 focus-visible:ring-ring",
               allPhasesDone
-                ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                : "bg-violet-600 hover:bg-violet-500 text-white"
+                ? "bg-success hover:bg-success/90 text-primary-foreground dark:bg-success dark:hover:bg-success/90"
+                : "bg-primary hover:bg-primary/90 text-primary-foreground"
             )}
           >
             <span>{buttonLabel}</span>
@@ -346,7 +345,7 @@ export function RoutineBanner({
             type="button"
             aria-label="Dismiss banner"
             onClick={() => setDismissed(true)}
-            className="rounded-lg p-1.5 text-muted-foreground/70 transition hover:bg-muted hover:text-foreground cursor-pointer"
+            className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -359,27 +358,27 @@ export function RoutineBanner({
           role="dialog"
           aria-modal="true"
           aria-label="Daily Routine Checklist"
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 animate-in fade-in duration-200 motion-reduce:animate-none"
         >
           {/* Backdrop */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-black/65 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/45 backdrop-blur-sm"
             onClick={() => setModalOpen(false)}
           />
 
           {/* Modal Panel */}
-          <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/80 bg-card text-card-foreground shadow-2xl flex flex-col max-h-[90vh]">
+          <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-t-xl sm:rounded-xl border border-border bg-card text-card-foreground shadow-xl flex flex-col max-h-[90vh]">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border/70 px-6 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={18} className="text-violet-500" />
+                  <ShieldCheck size={18} className="text-primary" />
                   <h2 className="text-base font-semibold text-foreground">
                     Trading Routine Checklist
                   </h2>
                 </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
                   {new Date().toLocaleDateString("en-US", {
                     weekday: "long",
                     month: "long",
@@ -393,14 +392,28 @@ export function RoutineBanner({
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground cursor-pointer"
+                className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             {/* Phase Selector Tabs */}
-            <div className="relative flex border-b border-border/60 bg-muted/30 px-3 pt-2 gap-1 overflow-x-auto">
+            <div
+              role="tablist"
+              aria-label="Routine phase"
+              onKeyDown={(event) => {
+                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+                const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
+                if (currentIndex < 0) return;
+                event.preventDefault();
+                const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                tabs[nextIndex].focus();
+                setActiveTab((tabs[nextIndex].dataset.phase ?? "premarket") as RoutinePhase);
+              }}
+              className="flex border-b border-border bg-secondary/50 px-3 pt-2 gap-1 overflow-x-auto"
+            >
               {(["premarket", "intraday", "postmarket"] as RoutinePhase[]).map((phase) => {
                 const isSelected = activeTab === phase;
                 const comp = completions[phase];
@@ -412,28 +425,33 @@ export function RoutineBanner({
                   <button
                     key={phase}
                     type="button"
+                    role="tab"
+                    id={`routine-tab-${phase}`}
+                    aria-selected={isSelected}
+                    aria-controls={`routine-panel-${phase}`}
+                    tabIndex={isSelected ? 0 : -1}
+                    data-phase={phase}
                     onClick={() => setActiveTab(phase)}
                     className={cn(
-                      "relative flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap",
+                      "relative flex min-h-11 sm:min-h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected
-                        ? "text-primary-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     )}
                   >
-                    {isSelected && <SlidingTabIndicator layoutId="routine-phase-tabs" className="rounded-t-lg rounded-b-none" />}
-                    {phase === "premarket" && <Sun size={13} className={isSelected ? "text-primary-foreground" : done ? "text-emerald-500" : "text-amber-400"} />}
-                    {phase === "intraday" && <Zap size={13} className={isSelected ? "text-primary-foreground" : done ? "text-emerald-500" : "text-violet-400"} />}
-                    {phase === "postmarket" && <Moon size={13} className={isSelected ? "text-primary-foreground" : done ? "text-emerald-500" : "text-indigo-400"} />}
+                    {phase === "premarket" && <Sun size={13} className={isSelected ? "text-primary" : done ? "text-success" : "text-warning"} />}
+                    {phase === "intraday" && <Zap size={13} className={isSelected ? "text-primary" : done ? "text-success" : "text-primary"} />}
+                    {phase === "postmarket" && <Moon size={13} className={isSelected ? "text-primary" : done ? "text-success" : "text-primary"} />}
 
                     <span className="relative">{ROUTINE_PHASE_CONFIG[phase].label}</span>
 
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.2 text-[10px] font-mono",
+                        "rounded-full px-1.5 py-0.2 text-[12px] font-mono",
                         isSelected
-                          ? "bg-primary-foreground/20 text-primary-foreground font-bold"
+                          ? "bg-primary/10 text-primary font-semibold"
                           : done
-                          ? "bg-emerald-500/20 text-emerald-500 font-bold"
+                          ? "bg-success/20 text-success font-semibold"
                           : "bg-muted/50 text-muted-foreground"
                       )}
                     >
@@ -455,17 +473,17 @@ export function RoutineBanner({
               const pct = totalSteps > 0 ? Math.round((count / totalSteps) * 100) : 0;
 
               return (
-                <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
+                <div id={`routine-panel-${activeTab}`} role="tabpanel" aria-labelledby={`routine-tab-${activeTab}`} tabIndex={0} className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4 focus-visible:outline-none">
                   {/* Phase Description and Progress */}
                   <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[13px] text-muted-foreground">
                         {ROUTINE_PHASE_CONFIG[activeTab].description}
                       </p>
                       <span
                         className={cn(
-                          "text-xs font-semibold font-mono",
-                          isPhaseComplete ? "text-emerald-500" : "text-violet-400"
+                          "text-[13px] font-semibold font-mono",
+                          isPhaseComplete ? "text-success" : "text-primary"
                         )}
                       >
                         {pct}% ({count}/{totalSteps})
@@ -475,8 +493,8 @@ export function RoutineBanner({
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-300",
-                          isPhaseComplete ? "bg-emerald-500" : "bg-violet-600"
+                          "h-full rounded-full transition-all duration-300 motion-reduce:transition-none",
+                          isPhaseComplete ? "bg-success" : "bg-primary"
                         )}
                         style={{ width: `${pct}%` }}
                       />
@@ -494,23 +512,29 @@ export function RoutineBanner({
                       return (
                         <li key={step.id}>
                           <div
-                            onClick={() => toggleStep(activeTab, step.id, isDone)}
                             className={cn(
-                              "group flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-all cursor-pointer select-none",
+                              "group flex items-center justify-between gap-3 rounded-xl border p-3 transition-colors",
                               isDone
-                                ? "border-emerald-500/30 bg-emerald-500/[0.06] text-foreground"
-                                : "border-border/70 bg-card/60 hover:border-violet-500/30 hover:bg-violet-500/[0.03]",
-                              isSaving && "opacity-60 cursor-wait"
+                                ? "border-success/30 bg-success/[0.06] text-foreground"
+                                : "border-border bg-card hover:border-ring/50",
+                              isSaving && "opacity-60"
                             )}
                           >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isDone}
+                              disabled={isSaving}
+                              onClick={() => toggleStep(activeTab, step.id, isDone)}
+                              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
+                            >
                               {/* Step Checkbox Pill */}
                               <span
                                 className={cn(
-                                  "flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-all",
+                                  "flex size-7 shrink-0 items-center justify-center rounded-lg border text-[13px] font-semibold transition-all",
                                   isDone
-                                    ? "bg-emerald-500 border-emerald-500 text-white"
-                                    : "border-border/80 bg-background text-muted-foreground group-hover:border-violet-500"
+                                    ? "bg-success border-success text-white dark:bg-success dark:border-success"
+                                    : "border-border bg-background text-muted-foreground group-hover:border-primary"
                                 )}
                               >
                                 {isDone ? <Check size={13} strokeWidth={3} /> : idx + 1}
@@ -521,7 +545,7 @@ export function RoutineBanner({
                                 className={cn(
                                   "flex size-7 shrink-0 items-center justify-center rounded-md",
                                   isDone
-                                    ? "bg-emerald-500/15 text-emerald-500"
+                                    ? "bg-success/15 text-success"
                                     : "bg-muted text-muted-foreground"
                                 )}
                               >
@@ -537,14 +561,14 @@ export function RoutineBanner({
                               >
                                 {step.title}
                               </span>
-                            </div>
+                            </button>
 
                             {/* Action Link button */}
                             {actionUrl && (
                               <a
                                 href={actionUrl}
                                 onClick={(e) => e.stopPropagation()}
-                                className="shrink-0 text-xs font-medium text-violet-500 hover:text-violet-400 hover:underline px-2 py-1 rounded-md hover:bg-violet-500/10 transition-colors"
+                                className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center rounded-md px-2 text-[13px] font-medium text-primary transition-colors hover:bg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 Open →
                               </a>
@@ -557,7 +581,7 @@ export function RoutineBanner({
 
                   {/* Phase Complete Banner */}
                   {isPhaseComplete && (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-500 dark:text-emerald-400">
+                    <div className="flex items-center gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5 text-[13px] text-success">
                       <Flame size={16} className="shrink-0" />
                       <span>
                         <strong>{ROUTINE_PHASE_CONFIG[activeTab].shortLabel} complete!</strong> Great discipline. This is recorded in your journal for performance correlation.
@@ -569,7 +593,7 @@ export function RoutineBanner({
             })()}
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-between border-t border-border/60 bg-muted/20 px-6 py-3.5 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between border-t border-border/60 bg-muted/20 px-6 py-3.5 text-[13px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <Clock size={13} />
                 <span>Resets daily at 00:00 · Configurable in Settings</span>

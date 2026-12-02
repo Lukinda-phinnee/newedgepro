@@ -106,6 +106,7 @@ export function JournalView({ initialTrades }: JournalViewProps) {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [logModalOpen, setLogModalOpen] = useState(false);
 
+
   // Filtered trades by search and filters
   const filteredTrades = useMemo(() => {
     return trades.filter((trade) => {

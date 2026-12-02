@@ -194,7 +194,7 @@ export function InstrumentSearchSelect({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex h-9 w-full min-w-0 rounded-md border border-input bg-background pl-8 pr-16 text-[13px] uppercase font-medium text-foreground transition-colors",
+            "flex h-10 w-full min-w-0 rounded-lg border border-input bg-background pl-9 pr-16 text-sm uppercase font-medium text-foreground transition-colors",
             "placeholder:text-muted-foreground/50 placeholder:normal-case placeholder:font-normal",
             "hover:border-border",
             "focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30",
@@ -212,7 +212,7 @@ export function InstrumentSearchSelect({
               type="button"
               onClick={handleClear}
               aria-label="Clear instrument"
-              className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Clear instrument"
             >
               <X size={13} />
@@ -223,12 +223,12 @@ export function InstrumentSearchSelect({
 
       {/* Selected meta subtitle preview */}
       {selectedMeta && !isOpen && (
-        <div className="mt-1 flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
           <span className="min-w-0 truncate text-foreground/80 font-medium">
             {selectedMeta.name}
           </span>
           {selectedMeta.exchange && (
-            <span className="shrink-0 text-[11px] text-muted-foreground/70">
+            <span className="shrink-0 text-xs text-muted-foreground/70">
               · {selectedMeta.exchange}
             </span>
           )}
@@ -237,7 +237,7 @@ export function InstrumentSearchSelect({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute left-0 top-full z-50 mt-1.5 w-full min-w-[300px] max-w-[420px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none">
+        <div className="absolute left-0 top-full z-50 mt-2 w-full min-w-0 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none">
           <ul ref={listRef} role="listbox" aria-label="Market symbols" className="max-h-56 overflow-y-auto py-1 space-y-0.5">
             {results.map((item, idx) => {
               const isSelected = idx === selectedIndex;
@@ -251,14 +251,14 @@ export function InstrumentSearchSelect({
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => handleSelect(item)}
                   className={cn(
-                    "flex min-h-10 items-center gap-3 rounded-md px-2.5 py-2 text-[13px] cursor-pointer transition-colors motion-reduce:transition-none",
+                    "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors motion-reduce:transition-none",
                     isSelected
                       ? "bg-accent text-accent-foreground"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                     isCurrent && !isSelected && "bg-muted/60"
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium text-foreground">
+                  <span className="min-w-0 flex-1 truncate text-left text-sm font-medium text-foreground">
                     {item.name}
                   </span>
 
@@ -269,7 +269,7 @@ export function InstrumentSearchSelect({
                       </span>
                     )}
                     {isCurrent && (
-                      <Check size={12} className="text-emerald-400 ml-0.5" />
+                      <Check size={14} className="ml-0.5 text-success" />
                     )}
                   </div>
                 </li>
@@ -277,7 +277,7 @@ export function InstrumentSearchSelect({
             })}
 
             {results.length === 0 && !loading && (
-              <div className="px-3 py-4 text-center text-[13px] text-muted-foreground">
+              <div className="px-3 py-4 text-center text-sm text-muted-foreground">
                 No market symbols found for &quot;{query}&quot;
               </div>
             )}
@@ -290,7 +290,7 @@ export function InstrumentSearchSelect({
                 onMouseEnter={() => setSelectedIndex(results.length)}
                 onClick={handleSelectCustom}
                 className={cn(
-                  "border-t border-border mt-1 pt-1.5 flex min-h-10 items-center justify-between rounded-md px-2.5 py-2 text-[13px] cursor-pointer transition-colors motion-reduce:transition-none",
+                  "mt-1 flex min-h-10 items-center justify-between rounded-lg border-t border-border px-3 py-2 pt-2.5 text-sm cursor-pointer transition-colors motion-reduce:transition-none",
                   selectedIndex === results.length
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -298,11 +298,11 @@ export function InstrumentSearchSelect({
               >
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs">Use custom ticker:</span>
-                  <span className="font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded text-[13px]">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">
                     {trimmedQuery}
                   </span>
                 </div>
-                <span className="text-[11px] text-muted-foreground/70">
+                <span className="text-xs text-muted-foreground/70">
                   Custom
                 </span>
               </li>

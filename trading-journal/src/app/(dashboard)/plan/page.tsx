@@ -25,31 +25,31 @@ const defaultStarterPlanContent = `<h1>Daily Trading Plan - NY AM Session</h1>
 <p>Execution matrix for today's active tickers:</p>
 <table style="width: 100%; border-collapse: collapse; margin: 12px 0;">
   <thead>
-    <tr style="background-color: rgba(255, 255, 255, 0.05);">
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Asset</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Model</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Entry Zone</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Invalidation</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">Target</th>
-      <th style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left;">R:R</th>
+    <tr style="background-color: var(--muted);">
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Asset</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Model</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Entry Zone</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Invalidation</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">Target</th>
+      <th style="border: 1px solid var(--border); padding: 8px 12px; text-align: left;">R:R</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;"><strong>NQ</strong></td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">Liquidity Sweep + FVG</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,420 - 21,435</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,390</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">21,580</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">1:2.6R</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;"><strong>NQ</strong></td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">Liquidity Sweep + FVG</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,420 - 21,435</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,390</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">21,580</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">1:2.6R</td>
     </tr>
     <tr>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;"><strong>ES</strong></td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">Opening Range Break</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,845 - 5,848</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,836</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">5,870</td>
-      <td style="border: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px;">1:2.3R</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;"><strong>ES</strong></td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">Opening Range Break</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,845 - 5,848</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,836</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">5,870</td>
+      <td style="border: 1px solid var(--border); padding: 8px 12px;">1:2.3R</td>
     </tr>
   </tbody>
 </table>
@@ -57,10 +57,10 @@ const defaultStarterPlanContent = `<h1>Daily Trading Plan - NY AM Session</h1>
 <h2>3. Risk Guardrails & Execution Directives</h2>
 <p>Discipline parameters enforced for this session:</p>
 <ul data-type="taskList" style="list-style: none; padding-left: 0;">
-  <li style="margin: 6px 0;"><input type="checkbox" checked/> Max Daily Loss: 1.0% ($500 hard circuit breaker)</li>
-  <li style="margin: 6px 0;"><input type="checkbox" checked/> Maximum executions allowed: 3 trades</li>
-  <li style="margin: 6px 0;"><input type="checkbox"/> Pause trading 5 minutes before and after high-impact news releases</li>
-  <li style="margin: 6px 0;"><input type="checkbox"/> Minimum 30-minute cooling off period after any consecutive loss</li>
+  <li style="margin: 6px 0;"><input type="checkbox" checked/><span>Max Daily Loss: 1.0% ($500 hard circuit breaker)</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox" checked/><span>Maximum executions allowed: 3 trades</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox"/><span>Pause trading 5 minutes before and after high-impact news releases</span></li>
+  <li style="margin: 6px 0;"><input type="checkbox"/><span>Minimum 30-minute cooling off period after any consecutive loss</span></li>
 </ul>
 <p><br></p>`;
 

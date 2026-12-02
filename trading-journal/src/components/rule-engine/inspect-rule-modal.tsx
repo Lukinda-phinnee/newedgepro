@@ -60,14 +60,14 @@ export function InspectRuleModal({
                   onClick={() => onToggleActive(rule.id, !rule.isActive)}
                   title={rule.isActive ? "Click to deactivate rule" : "Click to activate rule"}
                   className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring press-scale-sm",
+                    "relative inline-flex h-7 w-12 min-h-7 shrink-0 items-center justify-start cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring press-scale-sm",
                     rule.isActive ? "bg-primary" : "bg-secondary border border-border",
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-4 rounded-full bg-white shadow-sm transition-transform duration-200",
-                      rule.isActive ? "translate-x-4" : "translate-x-0",
+                      "pointer-events-none inline-block size-5 rounded-full bg-card shadow-sm transition-transform duration-200",
+                      rule.isActive ? "translate-x-6" : "translate-x-0",
                     )}
                   />
                 </button>
