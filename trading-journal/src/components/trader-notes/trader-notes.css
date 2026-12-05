@@ -185,7 +185,7 @@ html.dark .tn-scope {
 .tn-workspace-card-details .tn-workspace-card-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
 .tn-workspace-card-opened { margin-left: auto; white-space: nowrap; }
 .tn-workspace-count { display: inline-flex; min-width: 30px; height: 30px; align-items: center; justify-content: center; padding: 0 8px; border: 1px solid var(--tn-border); border-radius: 999px; background: var(--tn-surface); color: var(--tn-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tn-workspace-card-icon { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border: 1px solid var(--tn-border); border-radius: 12px; background: var(--tn-surface); font-size: 22px; }
+.tn-workspace-card-icon { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border: 1px solid var(--tn-border) !important; border-radius: 12px; background: var(--tn-surface) !important; font-size: 22px; }
 .tn-cover-choice { position: relative; height: 54px; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: var(--tn-canvas-soft); }
 .tn-cover-choice[data-selected="true"] { border-color: var(--tn-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--tn-accent) 20%, transparent); }
 .tn-media-picker { position: absolute; z-index: 20; width: min(300px, calc(100vw - 40px)); border: 1px solid var(--tn-border); border-radius: 14px; background: var(--tn-surface); padding: 12px; box-shadow: 0 14px 42px oklch(0 0 0 / 18%); }
@@ -232,6 +232,121 @@ html.dark .tn-scope {
 .tn-page-hero-icon { left: 20px; }
 @media (min-width: 640px) { .tn-page-hero-icon { left: 32px; } }
 @media (min-width: 1164px) { .tn-page-hero-icon { left: calc((100% - 1100px) / 2 + 32px); } }
+.tn-rich-editor { display: flex; min-height: 100%; flex: 1 1 auto; flex-direction: column; }
+.tn-novel-editor { display: flex; min-height: 100%; flex: 1 1 auto; flex-direction: column; border: 0; background: transparent; color: var(--tn-text); }
+.tn-novel-editor .ProseMirror { min-height: 100%; flex: 1 1 auto; padding: 10px 0 24px; color: var(--tn-text); }
+.tn-novel-editor .ProseMirror:focus { outline: none; }
+/* novel-lightweight injects a Tailwind reset at runtime; keep its document
+   headings and Trader Notes controls aligned with the app's visual hierarchy. */
+.tn-scope .tn-novel-editor .ProseMirror h1,
+.tn-scope .tn-novel-editor .ProseMirror h2,
+.tn-scope .tn-novel-editor .ProseMirror h3 {
+  color: var(--tn-text) !important;
+  font-family: inherit !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em;
+}
+.tn-scope .tn-novel-editor .ProseMirror h1 { margin: 0.35em 0 0.55em !important; font-size: 2em !important; line-height: 1.18 !important; }
+.tn-scope .tn-novel-editor .ProseMirror h2 { margin: 1.2em 0 0.45em !important; font-size: 1.55em !important; line-height: 1.25 !important; }
+.tn-scope .tn-novel-editor .ProseMirror h3 { margin: 1em 0 0.4em !important; font-size: 1.25em !important; line-height: 1.35 !important; }
+.tn-scope .tn-btn-primary { background-color: var(--tn-accent) !important; color: var(--primary-foreground) !important; }
+.tn-scope .tn-btn-primary:hover:not(:disabled) { background-color: var(--tn-accent-hover) !important; }
+.tn-scope .tn-btn-secondary { background-color: var(--tn-surface) !important; color: var(--tn-text) !important; }
+.tn-scope .tn-btn-secondary:hover:not(:disabled) { background-color: var(--tn-surface-hover) !important; }
+.tn-scope .tn-workspace-hero-icon { border-color: var(--tn-border) !important; background-color: var(--tn-surface) !important; }
+.tn-scope .tn-icon-choice { border-color: var(--tn-border) !important; background-color: var(--tn-surface) !important; }
+.tn-scope .tn-icon-choice[data-selected="true"] { border-color: var(--tn-accent) !important; background-color: var(--tn-accent-soft) !important; }
+.tn-scope .tn-workspace-card-icon { border-color: var(--tn-border) !important; background-color: var(--tn-surface) !important; }
+.tn-scope .tn-workspace-title,
+.tn-scope .tn-page-title {
+  display: block;
+  color: var(--tn-text) !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em;
+}
+.tn-scope .tn-workspace-title { font-size: 26px !important; }
+.tn-scope .tn-page-title { font-size: 28px !important; }
+@media (min-width: 640px) {
+  .tn-scope .tn-workspace-title { font-size: 30px !important; }
+}
+.tn-scope .tn-workspace-card-details h3,
+.tn-scope .tn-page-card h3 {
+  color: var(--tn-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+.tn-scope .tn-overview-title {
+  color: var(--tn-text) !important;
+  font-size: 28px !important;
+  font-weight: 650 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 640px) {
+  .tn-scope .tn-overview-title { font-size: 32px !important; }
+}
+.tn-scope .tn-section-heading,
+.tn-scope .tn-empty-heading {
+  color: var(--tn-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+#slash-command {
+  width: 280px !important;
+  max-height: min(360px, calc(100vh - 24px)) !important;
+  padding: 6px !important;
+  overflow-y: auto !important;
+  border: 1px solid color-mix(in oklab, var(--border) 78%, transparent) !important;
+  border-radius: 15px !important;
+  background: color-mix(in oklab, var(--popover) 94%, transparent) !important;
+  color: var(--popover-foreground) !important;
+  box-shadow: 0 16px 44px oklch(0 0 0 / 18%), 0 2px 8px oklch(0 0 0 / 7%) !important;
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#slash-command button {
+  min-height: 48px;
+  gap: 10px !important;
+  padding: 6px 8px !important;
+  border-radius: 10px !important;
+  color: var(--foreground) !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+#slash-command button:hover,
+#slash-command button.novel-bg-stone-100 {
+  background: color-mix(in oklab, var(--primary) 9%, var(--popover)) !important;
+  color: var(--foreground) !important;
+}
+#slash-command button:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--primary) 70%, transparent);
+  outline-offset: -2px;
+}
+#slash-command button > div:first-child {
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: color-mix(in oklab, var(--primary) 8%, var(--card)) !important;
+  color: var(--primary) !important;
+}
+#slash-command button > div:last-child { min-width: 0; }
+#slash-command button p:first-child {
+  color: var(--foreground) !important;
+  font-size: 13px;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+#slash-command button p:last-child {
+  margin-top: 2px;
+  color: var(--muted-foreground) !important;
+  font-size: 11px;
+  line-height: 1.35;
+}
 @media (max-width: 1023px) { .tn-cover-hero-action { opacity: 1; } }
 @media (max-width: 1023px) { .tn-inline-item-actions { opacity: 1; } }
 
@@ -263,8 +378,8 @@ html.dark .tn-scope {
 }
 
 .tn-workspace-tile {
-  background: var(--tn-accent-soft);
-  color: var(--tn-accent);
+  background: var(--tn-accent-soft) !important;
+  color: var(--tn-accent) !important;
 }
 
 .tn-label {

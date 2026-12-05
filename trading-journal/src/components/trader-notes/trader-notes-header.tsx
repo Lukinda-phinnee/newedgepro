@@ -60,12 +60,28 @@ export function TraderNotesHeader({
               aria-hidden="true"
               className="hidden shrink-0 text-[var(--tn-text-tertiary)] md:inline"
             />
-            <span
-              aria-current="page"
-              className="truncate font-medium text-[var(--tn-text)]"
-            >
-              {activeWorkspace.title}
-            </span>
+            {activePage ? (
+              <>
+                <Link
+                  href={`/trader-notes/workspace/${activePage.workspaceId}`}
+                  className="hidden max-w-[180px] truncate text-[var(--tn-text-secondary)] transition-colors hover:text-[var(--tn-text)] lg:inline"
+                >
+                  {activeWorkspace.title}
+                </Link>
+                <ChevronRight
+                  size={13}
+                  aria-hidden="true"
+                  className="hidden shrink-0 text-[var(--tn-text-tertiary)] lg:inline"
+                />
+                <span aria-current="page" className="truncate font-medium text-[var(--tn-text)]">
+                  {activePage.title || "Untitled"}
+                </span>
+              </>
+            ) : (
+              <span aria-current="page" className="truncate font-medium text-[var(--tn-text)]">
+                {activeWorkspace.title}
+              </span>
+            )}
           </>
         ) : (
           <span
