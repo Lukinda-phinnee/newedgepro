@@ -20,7 +20,7 @@ interface TradeLogViewProps {
 }
 
 export function TradeLogView({ initialTrades }: TradeLogViewProps) {
-  const { activeAccount } = useActiveAccount();
+  const { activeAccount, refreshAccounts } = useActiveAccount();
   const { showFeedback, confirmAction } = useOperationFeedback();
 
   // Local trades state (synced with mutations)
@@ -173,6 +173,14 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
       ) : (
         <TradeTableView
           trades={trades}
+          onTradeUpdated={(updated) => {
+            setTrades((current) => current.map((trade) => trade.id === updated.id ? updated : trade));
+            window.dispatchEvent(new Event("trade-log:updated"));
+            void fetch("/api/accounts").then((response) => response.ok ? response.json() : null).then((data) => {
+              if (Array.isArray(data?.accounts)) refreshAccounts(data.accounts);
+            }).catch(() => undefined);
+            showFeedback({ kind: "success", title: "Trade closed", description: `${updated.symbol} closed with ${updated.pnl >= 0 ? "a gain" : "a loss"} of ${activeAccount?.currency ?? "USD"} ${Math.abs(updated.pnl).toFixed(2)}.` });
+          }}
           onDeleteTrade={handleDeleteTrade}
           onLogTradeClick={() => setLogModalOpen(true)}
           currency={activeAccount?.currency || "USD"}

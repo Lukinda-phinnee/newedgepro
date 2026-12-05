@@ -120,8 +120,11 @@ export interface TradeIntent {
   entryPrice: number;
   stopLoss?: number | null;
   takeProfit?: number | null;
-  quantity: number; // or lot size
+  quantity: number; // standard Forex lots in the Forex risk evaluator
   lotSize?: number;
+  accountCurrency?: string;
+  quoteToAccountRate?: number | null;
+  fees?: number;
   riskPercent?: number;
   marketSession?: string;
   marketCondition?: string;

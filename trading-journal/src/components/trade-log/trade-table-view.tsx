@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { TradeDetailDialog } from "@/components/trade-log/trade-detail-dialog";
 import { useActiveAccount } from "@/components/active-account-context";
 import { calculatePipInfo } from "@/lib/pips";
+import { calculateForexPipInfo, calculateForexRisk, calculateRiskPercent as calculateForexRiskPercent, getForexPair } from "@/lib/forex-financials.mjs";
 import type { Trade } from "@/types/trade";
 import type { TradingAccount } from "@/types/account";
 
@@ -27,6 +28,7 @@ interface TradeTableViewProps {
   onDeleteTrade?: (id: string) => void;
   onLogTradeClick?: () => void;
   currency?: string;
+  onTradeUpdated?: (trade: Trade) => void;
 }
 
 export function TradeTableView({
@@ -34,6 +36,7 @@ export function TradeTableView({
   onDeleteTrade,
   onLogTradeClick,
   currency = "USD",
+  onTradeUpdated,
 }: TradeTableViewProps) {
   const { accounts } = useActiveAccount();
   const [search, setSearch] = useState("");
@@ -278,7 +281,9 @@ export function TradeTableView({
               filteredTrades.map((trade) => {
                 const isProfitable = trade.pnl > 0;
                 const isLosing = trade.pnl < 0;
-                const pipInfo = calculatePipInfo(trade.symbol, trade.entryPrice, trade.exitPrice, trade.side, trade.stopLoss, trade.takeProfit);
+                const pipInfo = getForexPair(trade.symbol)
+                  ? calculateForexPipInfo({ symbol: trade.symbol, entryPrice: trade.entryPrice, exitPrice: trade.exitPrice, side: trade.side, stopLoss: trade.stopLoss, takeProfit: trade.takeProfit })!
+                  : calculatePipInfo(trade.symbol, trade.entryPrice, trade.exitPrice, trade.side, trade.stopLoss, trade.takeProfit);
                 const riskPercent = calculateRiskPercent(trade, accounts.find((account) => account.id === trade.accountId));
 
                 const dateObj = new Date(trade.openedAt);
@@ -519,33 +524,31 @@ export function TradeTableView({
           if (!open) setSelectedTrade(null);
         }}
         currency={currency}
+        onTradeUpdated={(updated) => { setSelectedTrade(updated); onTradeUpdated?.(updated); }}
       />
     </div>
   );
 }
 
-const FX_CURRENCIES = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
-const STANDARD_FOREX_LOT_UNITS = 100_000;
-
 function calculateRiskPercent(trade: Trade, account?: TradingAccount): number | null {
   if (!account || !trade.stopLoss || trade.entryPrice <= 0 || trade.quantity <= 0) return null;
-
-  const pair = trade.symbol.toUpperCase().replace(/[^A-Z]/g, "");
-  if (pair.length !== 6) return null;
-  const baseCurrency = pair.slice(0, 3);
-  const quoteCurrency = pair.slice(3, 6);
-  if (!FX_CURRENCIES.has(baseCurrency) || !FX_CURRENCIES.has(quoteCurrency)) return null;
-
-  // Standard FX lots represent 100,000 units of the base currency.
-  const riskInQuoteCurrency = Math.abs(trade.entryPrice - trade.stopLoss) * trade.quantity * STANDARD_FOREX_LOT_UNITS;
-  const accountCurrency = account.currency.toUpperCase();
-  const riskInAccountCurrency = accountCurrency === quoteCurrency
-    ? riskInQuoteCurrency
-    : accountCurrency === baseCurrency
-      ? riskInQuoteCurrency / trade.entryPrice
-      : null;
   const balance = account.currentBalance > 0 ? account.currentBalance : account.startingBalance;
-
-  if (riskInAccountCurrency == null || balance <= 0) return null;
-  return (riskInAccountCurrency / balance) * 100;
+  const pair = getForexPair(trade.symbol);
+  const accountCurrency = account.currency.toUpperCase();
+  if (!pair || (accountCurrency !== pair.baseCurrency && accountCurrency !== pair.quoteCurrency) || balance <= 0) return null;
+  try {
+    const risk = calculateForexRisk({
+      symbol: trade.symbol,
+      side: trade.side,
+      entryPrice: trade.entryPrice,
+      stopLoss: trade.stopLoss,
+      quantityLots: trade.quantity,
+      contractSize: trade.contractSize ?? 100_000,
+      accountCurrency,
+      fees: trade.fees ?? 0,
+    });
+    return calculateForexRiskPercent(risk, balance);
+  } catch {
+    return null;
+  }
 }

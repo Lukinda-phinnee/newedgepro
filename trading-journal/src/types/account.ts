@@ -39,6 +39,7 @@ export interface TradingAccount {
 
   createdAt: string;
   updatedAt: string;
+  tradeSubmissionVersion?: number;
 
   // Real-time or computed metrics
   metrics?: AccountMetrics;

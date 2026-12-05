@@ -55,6 +55,7 @@ function mapAccountRow(row: Record<string, unknown>): TradingAccount {
     maxTradesPerDay,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+    tradeSubmissionVersion: Number(row.trade_submission_version ?? 0),
     metrics: {
       netPnl,
       netPnlPercent,
@@ -164,6 +165,7 @@ export async function updateTradingAccount(
       profit_target_percent = COALESCE(${data.profitTargetPercent ?? null}, profit_target_percent),
       risk_per_trade_percent = COALESCE(${data.riskPerTradePercent ?? null}, risk_per_trade_percent),
       max_trades_per_day = COALESCE(${data.maxTradesPerDay ?? null}, max_trades_per_day),
+      trade_submission_version = trade_submission_version + 1,
       updated_at = NOW()
     WHERE user_id = ${userId} AND id = ${accountId}
     RETURNING *
@@ -187,6 +189,7 @@ export async function resetTradingAccountBalance(
     UPDATE trading_accounts
     SET
       current_balance = ${targetBalance},
+      trade_submission_version = trade_submission_version + 1,
       status = 'active',
       updated_at = NOW()
     WHERE user_id = ${userId} AND id = ${accountId}

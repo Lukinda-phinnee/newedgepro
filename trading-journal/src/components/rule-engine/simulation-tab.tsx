@@ -158,17 +158,10 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
         ? Math.abs(intent.takeProfit - intent.entryPrice)
         : 0;
     const rr = slDist > 0 && tpDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
-    const qty = intent.lotSize || intent.quantity || 1;
-    const balance = intent.accountBalance || 50000;
-    const estimatedRiskAmount = slDist * qty * (intent.symbol.includes("USD") ? 100000 : 1);
-    const estimatedRiskPct =
-      balance > 0 ? Math.min(100, (slDist * qty * 100) / balance) : 0;
-
     return {
       slDist,
       tpDist,
       rr,
-      estimatedRiskPct: Number(estimatedRiskPct.toFixed(2)),
     };
   }, [intent]);
 

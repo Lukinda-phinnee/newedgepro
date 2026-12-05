@@ -115,6 +115,7 @@ ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS max_drawdown_percent NUMER
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS profit_target_percent NUMERIC(6, 2);
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS is_default BOOLEAN DEFAULT false;
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS current_balance NUMERIC(18, 2);
+ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS trade_submission_version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS broker_name VARCHAR(100);
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS account_number VARCHAR(50);
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
@@ -186,6 +187,14 @@ CREATE TABLE IF NOT EXISTS trades (
   take_profit DECIMAL(18, 8),
   pnl DECIMAL(18, 8),
   pnl_percentage DECIMAL(10, 4),
+  fees NUMERIC(18, 8) NOT NULL DEFAULT 0 CONSTRAINT trades_fees_nonnegative_check CHECK (fees >= 0),
+  contract_size NUMERIC(18, 6) NOT NULL DEFAULT 100000 CONSTRAINT trades_contract_size_positive_check CHECK (contract_size > 0),
+  quote_to_account_rate NUMERIC(24, 12),
+  calculation_version TEXT,
+  account_currency CHAR(3),
+  calculation_inputs JSONB,
+  conversion_source TEXT,
+  conversion_timestamp TIMESTAMPTZ,
   status VARCHAR(10) NOT NULL DEFAULT 'closed' CHECK (status IN ('open', 'closed')),
   strategy VARCHAR(100),
   notes TEXT,
@@ -220,6 +229,22 @@ ALTER TABLE trades ADD COLUMN IF NOT EXISTS rule_verdict VARCHAR(20);
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS rule_violations_count INTEGER DEFAULT 0;
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS rule_evaluation JSONB;
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS fees NUMERIC(18, 8) NOT NULL DEFAULT 0;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS contract_size NUMERIC(18, 6) NOT NULL DEFAULT 100000;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS quote_to_account_rate NUMERIC(24, 12);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS calculation_version TEXT;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS account_currency CHAR(3);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS calculation_inputs JSONB;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS conversion_source TEXT;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS conversion_timestamp TIMESTAMPTZ;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_fees_nonnegative_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_fees_nonnegative_check CHECK (fees >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_contract_size_positive_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_contract_size_positive_check CHECK (contract_size > 0);
+  END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS trades_user_id_account_id_idx ON trades (user_id, account_id, opened_at DESC);
 CREATE INDEX IF NOT EXISTS trades_user_review_status_idx ON trades (user_id, review_status, opened_at DESC);
 CREATE INDEX IF NOT EXISTS trades_rule_verdict_idx ON trades (user_id, rule_verdict);
@@ -299,11 +324,109 @@ CREATE TABLE IF NOT EXISTS rule_violations (
   severity VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
   action_taken VARCHAR(50) NOT NULL DEFAULT 'WARN',
   metadata JSONB DEFAULT '{}'::jsonb,
+  blocked_attempt_id UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE rule_violations ADD COLUMN IF NOT EXISTS blocked_attempt_id UUID;
 
 CREATE INDEX IF NOT EXISTS rule_violations_user_id_idx ON rule_violations (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS rule_violations_account_id_idx ON rule_violations (account_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS blocked_trade_attempts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL,
+  account_id UUID NOT NULL REFERENCES trading_accounts(id) ON DELETE CASCADE,
+  idempotency_key VARCHAR(128) NOT NULL,
+  request_hash CHAR(64) NOT NULL,
+  attempted_trade JSONB NOT NULL,
+  rule_evaluation JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, account_id, idempotency_key)
+);
+
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'rule_violations_blocked_attempt_fk'
+      AND conrelid = 'rule_violations'::regclass
+  ) THEN
+    ALTER TABLE rule_violations
+      ADD CONSTRAINT rule_violations_blocked_attempt_fk
+      FOREIGN KEY (blocked_attempt_id) REFERENCES blocked_trade_attempts(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS blocked_trade_attempts_user_created_idx ON blocked_trade_attempts (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS blocked_trade_attempts_account_created_idx ON blocked_trade_attempts (account_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS trade_idempotency (
+  user_id TEXT NOT NULL,
+  account_id UUID NOT NULL REFERENCES trading_accounts(id) ON DELETE CASCADE,
+  operation VARCHAR(12) NOT NULL CHECK (operation IN ('CREATE', 'CLOSE')),
+  idempotency_key VARCHAR(128) NOT NULL,
+  request_hash CHAR(64) NOT NULL,
+  claim_token UUID NOT NULL,
+  response_status SMALLINT,
+  response_body JSONB,
+  trade_id UUID REFERENCES trades(id) ON DELETE SET NULL,
+  blocked_attempt_id UUID REFERENCES blocked_trade_attempts(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, account_id, operation, idempotency_key),
+  CHECK ((response_status IS NULL) = (response_body IS NULL)),
+  CHECK (response_status IS NULL OR response_status BETWEEN 200 AND 499)
+);
+CREATE INDEX IF NOT EXISTS trade_idempotency_created_idx ON trade_idempotency (created_at);
+
+CREATE TABLE IF NOT EXISTS trade_lifecycle_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL,
+  account_id UUID NOT NULL REFERENCES trading_accounts(id) ON DELETE CASCADE,
+  trade_id UUID NOT NULL REFERENCES trades(id) ON DELETE CASCADE,
+  event_type VARCHAR(12) NOT NULL CHECK (event_type IN ('CREATED', 'OPENED', 'CLOSED')),
+  idempotency_key VARCHAR(128),
+  details JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS trade_lifecycle_events_trade_created_idx ON trade_lifecycle_events (trade_id, created_at);
+
+-- Any change to the effective rules invalidates in-flight trade evaluations.
+CREATE OR REPLACE FUNCTION invalidate_trade_submissions_for_rule_set()
+RETURNS TRIGGER AS $$
+DECLARE
+  affected_user TEXT;
+  affected_rule_set UUID;
+BEGIN
+  IF TG_TABLE_NAME = 'rules' THEN
+    affected_rule_set := COALESCE(NEW.rule_set_id, OLD.rule_set_id);
+    UPDATE rule_sets
+    SET version = version + 1, updated_at = clock_timestamp()
+    WHERE id = affected_rule_set
+    RETURNING user_id INTO affected_user;
+  ELSE
+    affected_user := COALESCE(NEW.user_id, OLD.user_id);
+  END IF;
+
+  UPDATE trading_accounts
+  SET trade_submission_version = trade_submission_version + 1,
+      updated_at = clock_timestamp()
+  WHERE user_id = affected_user;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS rules_invalidate_trade_submissions ON rules;
+CREATE TRIGGER rules_invalidate_trade_submissions
+AFTER INSERT OR UPDATE OR DELETE ON rules
+FOR EACH ROW EXECUTE FUNCTION invalidate_trade_submissions_for_rule_set();
+
+DROP TRIGGER IF EXISTS rule_sets_invalidate_trade_submissions ON rule_sets;
+CREATE TRIGGER rule_sets_invalidate_trade_submissions
+AFTER INSERT OR UPDATE OR DELETE ON rule_sets
+FOR EACH ROW EXECUTE FUNCTION invalidate_trade_submissions_for_rule_set();
 
 -- Trading accounts link to current rule set and safety enforcement states
 ALTER TABLE trading_accounts ADD COLUMN IF NOT EXISTS current_rule_set_id UUID REFERENCES rule_sets(id) ON DELETE SET NULL;
@@ -372,11 +495,19 @@ CREATE TABLE IF NOT EXISTS note_workspaces (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id TEXT NOT NULL,
   title VARCHAR(160) NOT NULL,
+  description VARCHAR(280),
   emoji VARCHAR(32),
   cover_image_url TEXT,
+  last_opened_at TIMESTAMPTZ,
+  is_pinned BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE note_workspaces ADD COLUMN IF NOT EXISTS last_opened_at TIMESTAMPTZ;
+ALTER TABLE note_workspaces ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE note_workspaces ADD COLUMN IF NOT EXISTS description VARCHAR(280);
 
 CREATE TABLE IF NOT EXISTS note_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -386,6 +517,7 @@ CREATE TABLE IF NOT EXISTS note_documents (
   cover_image_url TEXT,
   content TEXT NOT NULL DEFAULT '',
   share_token UUID UNIQUE,
+  last_opened_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -408,10 +540,26 @@ CREATE TABLE IF NOT EXISTS note_attachments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS note_media (
+  object_key TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  workspace_id UUID NOT NULL REFERENCES note_workspaces(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  content_type VARCHAR(120) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE note_documents ADD COLUMN IF NOT EXISTS last_opened_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS note_workspaces_user_updated_idx ON note_workspaces (user_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS note_workspaces_user_pinned_updated_idx ON note_workspaces (user_id, is_pinned DESC, updated_at DESC);
+-- Workspace names are unique per trader, case-insensitively, so the Trader Notes
+-- UI can reject duplicates at the database level as well as in the server action.
+CREATE UNIQUE INDEX IF NOT EXISTS note_workspaces_user_title_key ON note_workspaces (user_id, lower(title));
 CREATE INDEX IF NOT EXISTS note_documents_workspace_updated_idx ON note_documents (workspace_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS note_comments_document_created_idx ON note_comments (document_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS note_attachments_document_idx ON note_attachments (document_id);
+CREATE INDEX IF NOT EXISTS note_media_workspace_idx ON note_media (workspace_id);
 
 -- TRADING PLANS MODULE
 CREATE TABLE IF NOT EXISTS trading_plans (

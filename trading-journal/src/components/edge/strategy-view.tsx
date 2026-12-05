@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, AlignJustify, ArrowLeft, Check, Clock, Edit3, Files, FileText, ListChecks, ShieldAlert } from "lucide-react";
-import { PlaybookWordEditor, defaultPlaybookTemplate } from "@/components/edge/playbook-word-editor";
+import { Activity, AlignJustify, ArrowLeft, Check, Clock, Edit3, Files, FileText, ListChecks, Plus, ShieldAlert } from "lucide-react";
+import { PlaybookWordEditor } from "@/components/edge/playbook-word-editor";
 import { StrategyListPanel } from "@/components/edge/strategy-list-panel";
 import { StrategyDetail } from "@/components/edge/strategy-detail";
 import { StrategyRightPanel } from "@/components/edge/strategy-right-panel";
@@ -290,14 +290,17 @@ function EmptyPlaybookRightPanel() {
 
 export function StrategyView({ initialStrategies }: StrategyViewProps) {
   const { showFeedback, showProcessing } = useOperationFeedback();
+  const initialSelectedStrategy = initialStrategies.find((strategy) => strategy.status !== "ARCHIVED");
   const [strategies, setStrategies] = useState<Strategy[]>(initialStrategies);
   const [selectedId, setSelectedId] = useState<string | null>(
-    initialStrategies[0]?.id || null
+    initialSelectedStrategy?.id ?? null
   );
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addChoiceOpen, setAddChoiceOpen] = useState(false);
-  const initialPlaybook = initialStrategies.find((strategy) => strategy.id === initialStrategies[0]?.id && strategy.playbookContent !== null);
+  const initialPlaybook = initialSelectedStrategy && initialSelectedStrategy.playbookContent !== null
+    ? initialSelectedStrategy
+    : undefined;
   const [blankPlaybookOpen, setBlankPlaybookOpen] = useState(!!initialPlaybook);
   const [blankPlaybookId, setBlankPlaybookId] = useState<string | null>(initialPlaybook?.id ?? null);
   const [continuousPlaybook, setContinuousPlaybook] = useState(initialPlaybook?.playbookContinuous ?? false);
@@ -406,7 +409,7 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
     setSelectedId(null);
     setPlaybookIsActive(false);
     setContinuousPlaybook(false);
-    setPlaybookContent(defaultPlaybookTemplate);
+    setPlaybookContent("<p><br></p>");
     setPlaybookReviewed(false);
     setPlaybookReviewedAt(null);
     setPlaybookSaveState("saving");
@@ -416,7 +419,7 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
     void fetch("/api/strategies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Untitled playbook", status: "CALIBRATING", playbookContent: defaultPlaybookTemplate }),
+      body: JSON.stringify({ name: "Untitled playbook", status: "CALIBRATING", playbookContent: "<p><br></p>" }),
     }).then(async (response) => {
       if (!response.ok) throw new Error("Could not create empty playbook");
       const result = await response.json();
@@ -527,6 +530,11 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
   const handleStatusChange = async (id: string, status: StrategyStatus) => {
     showProcessing("Updating strategy status…");
     const previousStatus = strategies.find((strategy) => strategy.id === id)?.status;
+    if (status === "ARCHIVED" && selectedId === id) {
+      setSelectedId(null);
+      setBlankPlaybookOpen(false);
+      setBlankPlaybookId(null);
+    }
     // Optimistic update
     setStrategies((prev) =>
       prev.map((s) => (s.id === id ? { ...s, status } : s))
@@ -541,7 +549,17 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
       showToast(`Status changed to ${status.toLowerCase()}`);
     } catch (err) {
       console.error("Failed to update status:", err);
-      if (previousStatus) setStrategies((prev) => prev.map((strategy) => strategy.id === id ? { ...strategy, status: previousStatus } : strategy));
+      if (previousStatus) {
+        setStrategies((prev) => prev.map((strategy) => strategy.id === id ? { ...strategy, status: previousStatus } : strategy));
+        if (status === "ARCHIVED" && selectedId === null && previousStatus !== "ARCHIVED") {
+          setSelectedId(id);
+          const restoredStrategy = strategies.find((strategy) => strategy.id === id);
+          if (restoredStrategy?.playbookContent !== null && restoredStrategy) {
+            setBlankPlaybookId(id);
+            setBlankPlaybookOpen(true);
+          }
+        }
+      }
       showFeedback({ kind: "failure", title: "Status wasn’t changed", description: err instanceof Error ? err.message : "Please try again." });
     }
   };
@@ -726,7 +744,7 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
               onOpenPlaybook={handleOpenPlaybook}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center h-full text-center px-6">
+            <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
               <Activity className="size-12 text-muted-foreground/20 mb-4" />
               <h3 className="mb-1 text-lg font-semibold tracking-tight text-foreground">
                 No strategy selected
@@ -735,6 +753,9 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
                 Select a strategy from the library, or create a new one to begin
                 documenting your edge.
               </p>
+              <Button type="button" onClick={handleOpenAddModal} className="mt-5 gap-2">
+                <Plus size={16} /> Add strategy
+              </Button>
             </div>
           )}
         </div>

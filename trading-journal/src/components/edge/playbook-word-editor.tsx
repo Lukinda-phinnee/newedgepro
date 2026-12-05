@@ -1173,7 +1173,7 @@ export function PlaybookWordEditor({
           onPaste={handlePaste}
           style={{ "--playbook-line-spacing": lineSpacing, lineHeight: "var(--playbook-line-spacing)" } as React.CSSProperties}
           className={cn(
-            "mx-auto w-full max-w-[900px] min-h-[600px] focus:outline-hidden",
+            "mx-auto w-full max-w-none min-h-[600px] focus:outline-hidden",
             "text-foreground font-sans text-sm",
             /* All child elements inherit the user-adjustable line spacing */
             "[&_*]:leading-[var(--playbook-line-spacing,1.5)]",

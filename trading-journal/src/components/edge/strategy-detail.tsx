@@ -680,7 +680,7 @@ export function StrategyDetail({
         style={{ "--detail-line-spacing": lineSpacing } as React.CSSProperties}
         onClick={() => setShowSpacingPicker(false)}
       >
-        <div className="px-6 lg:px-8 py-6 space-y-6 max-w-3xl">
+        <div className="w-full px-6 lg:px-8 py-6 space-y-6 max-w-none">
 
           {/* ─── Section 1: Plan Type / Strategy Overview ─── */}
           <section className="pb-6 border-b border-border">

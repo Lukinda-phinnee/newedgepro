@@ -1,0 +1,11 @@
+import { neon } from "@neondatabase/serverless";
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const sql = neon(url);
+const cols = await sql`select column_name from information_schema.columns where table_name = 'note_workspaces' order by ordinal_position`;
+console.log("columns:", cols.map((r) => r.column_name).join(", "));
+const idx = await sql`select indexname from pg_indexes where tablename = 'note_workspaces'`;
+console.log("indexes:", idx.map((r) => r.indexname).join(", "));
+const rows = await sql`select id, user_id, title, description from note_workspaces order by created_at limit 10`;
+console.log("workspaces:", rows);
+const mine = await sql`select count(*)::int as n from note_workspaces where user_id = '833bd817-2295-40b8-9800-74e2fa8c6262'`;
+console.log("QA workspaces:", mine[0]);

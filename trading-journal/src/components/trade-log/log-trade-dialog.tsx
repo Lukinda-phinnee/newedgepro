@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   AlertTriangle,
-  Camera,
   CheckCircle2,
   Eye,
   Loader2,
@@ -24,6 +23,7 @@ import {
 import { useActiveAccount } from "@/components/active-account-context";
 import { InstrumentSearchSelect } from "@/components/trade-log/instrument-search-select";
 import { calculatePipInfo } from "@/lib/pips";
+import { calculateForexNotional, calculateForexPipInfo, calculateForexPnl, getForexPair } from "@/lib/forex-financials.mjs";
 import { cn } from "@/lib/utils";
 import type { Trade } from "@/types/trade";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
@@ -106,6 +106,15 @@ const MARKET_ConditionS = [
   "News-Driven",
 ];
 
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 border-t border-border pt-5 pb-1 first:border-t-0 first:pt-0">
+      <span className="text-sm font-semibold text-foreground">{children}</span>
+      <div className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
 export function LogTradeDialog({
   open,
   onOpenChange,
@@ -120,12 +129,14 @@ export function LogTradeDialog({
   const [entryPrice, setEntryPrice] = useState("");
   const [exitPrice, setExitPrice] = useState("");
   const [quantity, setQuantity] = useState("0.1");
+  const [fees, setFees] = useState("0");
+  const [manualGrossPnl, setManualGrossPnl] = useState("");
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
   const [plannedEntry, setPlannedEntry] = useState("");
   const [isPlanned, setIsPlanned] = useState<boolean>(true);
   const [strategy, setStrategy] = useState("None");
-  const [playbookNames, setPlaybookNames] = useState<string[]>([]);
+  const [playbookCatalog, setPlaybookCatalog] = useState<{ accountId: string; names: string[] } | null>(null);
   const [customStrategy, setCustomStrategy] = useState("");
   const [marketSession, setMarketSession] = useState("");
   const [marketCondition, setMarketCondition] = useState("Trend");
@@ -140,11 +151,23 @@ export function LogTradeDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || !accountId) {
-      setPlaybookNames([]);
-      return;
+  const playbookNames = playbookCatalog?.accountId === accountId ? playbookCatalog.names : [];
+
+  // Handle files compression & addition
+  const handleFiles = useCallback(async (files: FileList | File[]) => {
+    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (list.length === 0) return;
+
+    try {
+      const compressedList = await Promise.all(list.map((f) => compressImage(f)));
+      setScreenshots((prev) => [...prev, ...compressedList]);
+    } catch (err) {
+      console.error("Error processing screenshots:", err);
     }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !accountId) return;
 
     const controller = new AbortController();
     fetch(`/api/strategies?accountId=${encodeURIComponent(accountId)}`, {
@@ -160,11 +183,11 @@ export function LogTradeDialog({
         const names = [...new Set((data.strategies ?? [])
           .map((item) => item.name?.trim())
           .filter((name): name is string => typeof name === "string" && name.length > 0 && !popularNames.has(name.toLowerCase())))];
-        setPlaybookNames(names);
+        setPlaybookCatalog({ accountId, names });
       })
       .catch((loadError: unknown) => {
         if (loadError instanceof DOMException && loadError.name === "AbortError") return;
-        setPlaybookNames([]);
+        setPlaybookCatalog({ accountId, names: [] });
       });
 
     return () => controller.abort();
@@ -190,20 +213,7 @@ export function LogTradeDialog({
     };
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, [open]);
-
-  // Handle files compression & addition
-  const handleFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
-    if (list.length === 0) return;
-
-    try {
-      const compressedList = await Promise.all(list.map((f) => compressImage(f)));
-      setScreenshots((prev) => [...prev, ...compressedList]);
-    } catch (err) {
-      console.error("Error processing screenshots:", err);
-    }
-  };
+  }, [open, handleFiles]);
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -245,26 +255,45 @@ export function LogTradeDialog({
   // Live PnL calculation
   const entryNum = Number(entryPrice) || 0;
   const exitNum = Number(exitPrice) || 0;
-  const qtyNum = Number(quantity) || 1;
-
-  let calculatedPnl = 0;
-  let calculatedPnlPercent = 0;
-  if (entryNum > 0 && exitNum > 0) {
-    calculatedPnl = side === "long" ? (exitNum - entryNum) * qtyNum : (entryNum - exitNum) * qtyNum;
-    calculatedPnlPercent = (calculatedPnl / (entryNum * qtyNum)) * 100;
+  const qtyNum = Number(quantity) || 0;
+  const selectedAccount = accounts.find((account) => account.id === accountId) ?? activeAccount;
+  const accountCurrency = selectedAccount?.currency.toUpperCase() ?? "USD";
+  const forexPair = getForexPair(symbol);
+  let calculatedPnl: number | null = null;
+  let calculatedPnlPercent: number | null = null;
+  let pnlCalculationError: string | null = null;
+  if (forexPair && entryNum > 0 && exitNum > 0 && qtyNum > 0) {
+    try {
+      const financialInputs = {
+        symbol,
+        side,
+        entryPrice: entryNum,
+        exitPrice: exitNum,
+        quantityLots: qtyNum,
+        contractSize: 100_000,
+        accountCurrency,
+        fees: Number(fees || 0),
+      };
+      calculatedPnl = calculateForexPnl(financialInputs);
+      const notional = calculateForexNotional(financialInputs);
+      calculatedPnlPercent = notional > 0 ? (calculatedPnl / notional) * 100 : null;
+    } catch (calculationError) {
+      pnlCalculationError = calculationError instanceof Error ? calculationError.message : "P&L requires verified Forex specifications.";
+    }
+  } else if (!forexPair && exitNum > 0 && manualGrossPnl !== "") {
+    calculatedPnl = Number(manualGrossPnl) - Number(fees || 0);
   }
 
   // Live auto calculation of pips and risk/reward
   const pipInfo = useMemo(() => {
-    return calculatePipInfo(
-      symbol,
-      entryNum,
-      exitNum > 0 ? exitNum : null,
-      side,
-      stopLoss ? Number(stopLoss) : null,
-      takeProfit ? Number(takeProfit) : null
-    );
-  }, [symbol, entryNum, exitNum, side, stopLoss, takeProfit]);
+    const exit = exitNum > 0 ? exitNum : null;
+    const stop = stopLoss ? Number(stopLoss) : null;
+    const target = takeProfit ? Number(takeProfit) : null;
+    if (forexPair) {
+      return calculateForexPipInfo({ symbol, entryPrice: entryNum, exitPrice: exit, side, stopLoss: stop, takeProfit: target })!;
+    }
+    return calculatePipInfo(symbol, entryNum, exit, side, stop, target);
+  }, [forexPair, symbol, entryNum, exitNum, side, stopLoss, takeProfit]);
 
   const resetForm = () => {
     setSymbol("");
@@ -272,6 +301,8 @@ export function LogTradeDialog({
     setEntryPrice("");
     setExitPrice("");
     setQuantity("0.1");
+    setFees("0");
+    setManualGrossPnl("");
     setStopLoss("");
     setTakeProfit("");
     setPlannedEntry("");
@@ -313,6 +344,14 @@ export function LogTradeDialog({
       setError("Quantity must be greater than 0.");
       return;
     }
+    if (exitNum > 0 && forexPair && calculatedPnl === null) {
+      setError(pnlCalculationError || "P&L cannot be calculated without the required account-currency conversion rate.");
+      return;
+    }
+    if (exitNum > 0 && !forexPair && (manualGrossPnl === "" || !Number.isFinite(Number(manualGrossPnl)))) {
+      setError("This instrument has no verified contract specification. Enter gross realized P&L from your broker statement.");
+      return;
+    }
 
     setLoading(true);
     showProcessing("Adding trade…");
@@ -337,9 +376,8 @@ export function LogTradeDialog({
         stopLoss: stopLoss ? Number(stopLoss) : null,
         takeProfit: takeProfit ? Number(takeProfit) : null,
         plannedEntry: plannedEntry ? Number(plannedEntry) : null,
-        pnl: exitNum > 0 ? calculatedPnl : 0,
-        pnlPercentage: exitNum > 0 ? calculatedPnlPercent : 0,
-        status: exitNum > 0 ? "closed" : "open",
+        fees: Number(fees || 0),
+        manualGrossPnl: !forexPair && exitNum > 0 ? Number(manualGrossPnl) : undefined,
         strategy: chosenStrategy,
         marketSession: marketSession || null,
         marketCondition: marketCondition || null,
@@ -359,7 +397,9 @@ export function LogTradeDialog({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to log trade");
+        const message = typeof data.error === "string" ? data.error : data.error?.message;
+        const reasons = Array.isArray(data.evaluation?.messages) ? data.evaluation.messages.join(" ") : "";
+        throw new Error(message || reasons || "Failed to log trade");
       }
 
       onTradeLogged(data.trade);
@@ -370,16 +410,6 @@ export function LogTradeDialog({
       setLoading(false);
     }
   };
-
-  /* ───── Section label helper ───── */
-  const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex items-center gap-2 border-t border-border pt-5 pb-1 first:border-t-0 first:pt-0">
-      <span className="text-sm font-semibold text-foreground">
-        {children}
-      </span>
-      <div className="h-px flex-1 bg-border" />
-    </div>
-  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -545,18 +575,33 @@ export function LogTradeDialog({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {!forexPair && exitNum > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="manual-gross-pnl">Gross realized P&L from broker statement ({accountCurrency})</Label>
+                <Input id="manual-gross-pnl" type="number" step="any" value={manualGrossPnl} onChange={(event) => setManualGrossPnl(event.target.value)} placeholder="Positive win, negative loss" className="h-10 text-sm" />
+                <p className="text-xs text-muted-foreground">No verified contract specification is available for this instrument; this value is manual.</p>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="trade-fees">Commission and fees ({accountCurrency})</Label>
+              <Input id="trade-fees" type="number" min="0" step="any" value={fees} onChange={(event) => setFees(event.target.value)} className="h-10 text-sm" />
+              <p className="text-xs text-muted-foreground">Enter total fees once. Spread is reflected in the actual fill prices.</p>
+            </div>
+          </div>
+
           {/* Live PnL Preview Banner with Auto Pips */}
           {exitNum > 0 && entryNum > 0 && (
             <div
               className={cn(
                 "flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-4 transition-colors",
-                calculatedPnl >= 0
+                (calculatedPnl ?? Number(manualGrossPnl || 0)) >= 0
                   ? "border-success/20 bg-success/5 text-success"
                   : "border-destructive/20 bg-destructive/5 text-destructive"
               )}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">Estimated realized P&amp;L</span>
+                <span className="text-sm font-semibold">{forexPair ? "Estimated net realized P&L" : "Manual net realized P&L"}</span>
                 {pipInfo.pipsFormatted && (
                   <span className="rounded-md border border-current/20 bg-card/70 px-2 py-1 text-sm font-semibold tracking-tight">
                     {pipInfo.pipsFormatted}
@@ -569,12 +614,13 @@ export function LogTradeDialog({
                 )}
               </div>
               <span className="text-base font-semibold tabular-nums tracking-tight">
-                {calculatedPnl >= 0 ? "+" : ""}${calculatedPnl.toFixed(2)} (
-                {calculatedPnlPercent >= 0 ? "+" : ""}
-                {calculatedPnlPercent.toFixed(2)}%)
+                {calculatedPnl === null
+                  ? "Enter verified gross P&L"
+                  : `${calculatedPnl >= 0 ? "+" : ""}${calculatedPnl.toFixed(2)} ${accountCurrency}${calculatedPnlPercent === null ? "" : ` (${calculatedPnlPercent >= 0 ? "+" : ""}${calculatedPnlPercent.toFixed(2)}%)`}`}
               </span>
             </div>
           )}
+          {pnlCalculationError && <p role="alert" className="text-sm text-destructive">{pnlCalculationError}</p>}
 
           {/* ═══════════════ PLAN VERIFICATION ═══════════════ */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 pb-1">
@@ -693,7 +739,7 @@ export function LogTradeDialog({
                 <div className="flex items-center gap-1.5 text-success">
                   <ShieldCheck size={14} className="shrink-0" />
                   <span className="text-sm font-medium">
-                    Rule Guardrail: Stop Loss defined (${Number(stopLoss).toLocaleString()}). Compliant with safety criteria.
+                    Stop loss defined (${Number(stopLoss).toLocaleString()}); the server checks all configured guardrails when you submit.
                   </span>
                 </div>
               ) : (

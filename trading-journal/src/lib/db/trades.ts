@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "@/lib/db";
 import type { ExecutionGrade, FollowedRules, ReviewStatus, Trade, TradeSide, TradeStatus } from "@/types/trade";
 
-function mapTradeRow(row: Record<string, unknown>): Trade {
+export function mapTradeRow(row: Record<string, unknown>): Trade {
   const pnl = Number(row.pnl) || 0;
   const pnlPercentage = Number(row.pnl_percentage) || 0;
   const entryPrice = Number(row.entry_price) || 0;
@@ -91,6 +91,16 @@ function mapTradeRow(row: Record<string, unknown>): Trade {
     quantity,
     stopLoss,
     takeProfit,
+    fees: row.fees !== null && row.fees !== undefined ? Number(row.fees) : 0,
+    contractSize: row.contract_size !== null && row.contract_size !== undefined ? Number(row.contract_size) : 100_000,
+    quoteToAccountRate: row.quote_to_account_rate !== null && row.quote_to_account_rate !== undefined ? Number(row.quote_to_account_rate) : null,
+    calculationVersion: row.calculation_version ? String(row.calculation_version) : null,
+    accountCurrency: row.account_currency ? String(row.account_currency).trim().toUpperCase() : null,
+    calculationInputs: row.calculation_inputs && typeof row.calculation_inputs === "object"
+      ? row.calculation_inputs as Record<string, unknown>
+      : typeof row.calculation_inputs === "string" ? JSON.parse(row.calculation_inputs) as Record<string, unknown> : null,
+    conversionSource: row.conversion_source ? String(row.conversion_source) : null,
+    conversionTimestamp: row.conversion_timestamp instanceof Date ? row.conversion_timestamp.toISOString() : row.conversion_timestamp ? String(row.conversion_timestamp) : null,
     pnl,
     pnlPercentage,
     status: (row.status as TradeStatus) || "closed",
@@ -149,6 +159,106 @@ export async function getUserTrades(
   return (rows as Record<string, unknown>[]).map(mapTradeRow);
 }
 
+export async function getTradeById(userId: string, tradeId: string): Promise<Record<string, unknown> | null> {
+  const rows = await sql`SELECT * FROM trades WHERE id = ${tradeId} AND user_id = ${userId} LIMIT 1`;
+  return rows[0] ? rows[0] as Record<string, unknown> : null;
+}
+
+/** Close an open trade and persist its account movement, lifecycle event, and replay response atomically. */
+export async function closeTradeAtomically(input: {
+  userId: string; accountId: string; tradeId: string; key: string; requestHash: string;
+  claimToken: string; exitPrice: number; fees: number; pnl: number; pnlPercentage: number;
+  calculationInputs: Record<string, unknown>; conversionSource: string; conversionTimestamp: string;
+  accountVersion: number;
+}): Promise<{ kind: "closed" | "replay" | "conflict" | "not_open"; trade?: Trade; responseStatus?: number; responseBody?: unknown }> {
+  const rows = await sql`
+    WITH claim AS (
+      INSERT INTO trade_idempotency (user_id, account_id, operation, idempotency_key, request_hash, claim_token)
+      VALUES (${input.userId}, ${input.accountId}, 'CLOSE', ${input.key}, ${input.requestHash}, ${input.claimToken}::uuid)
+      ON CONFLICT (user_id, account_id, operation, idempotency_key) DO NOTHING
+      RETURNING claim_token
+    ), prior AS MATERIALIZED (
+      SELECT request_hash, response_status, response_body, trade_id
+      FROM trade_idempotency
+      WHERE user_id = ${input.userId} AND account_id = ${input.accountId} AND operation = 'CLOSE' AND idempotency_key = ${input.key}
+        AND NOT EXISTS (SELECT 1 FROM claim)
+    ), locked AS MATERIALIZED (
+      SELECT t.* FROM trades t JOIN claim ON TRUE
+      WHERE t.id = ${input.tradeId} AND t.user_id = ${input.userId} AND t.account_id = ${input.accountId} AND t.status = 'open'
+      FOR UPDATE OF t
+    ), balance AS (
+      UPDATE trading_accounts a
+      SET current_balance = COALESCE(a.current_balance, a.starting_balance) + ${input.pnl},
+          trade_submission_version = a.trade_submission_version + 1,
+          updated_at = clock_timestamp()
+      FROM locked l
+      WHERE a.id = l.account_id AND a.user_id = ${input.userId}
+        AND a.trade_submission_version = ${input.accountVersion}
+      RETURNING a.id
+    ), closed AS (
+      UPDATE trades t SET status = 'closed', exit_price = ${input.exitPrice}, pnl = ${input.pnl},
+        pnl_percentage = ${input.pnlPercentage}, fees = COALESCE(t.fees, 0) + ${input.fees},
+        closed_at = ${input.conversionTimestamp}::timestamptz,
+        calculation_version = 'edgepro-forex-fixed-1', account_currency = upper(${String(input.calculationInputs.accountCurrency)}),
+        calculation_inputs = ${JSON.stringify(input.calculationInputs)}::jsonb,
+        conversion_source = ${input.conversionSource}, conversion_timestamp = ${input.conversionTimestamp}::timestamptz,
+        updated_at = clock_timestamp()
+      FROM locked l, balance b
+      WHERE t.id = l.id
+      RETURNING t.*
+    ), event AS (
+      INSERT INTO trade_lifecycle_events (user_id, account_id, trade_id, event_type, idempotency_key, details)
+      SELECT ${input.userId}, ${input.accountId}, c.id, 'CLOSED', ${input.key},
+        jsonb_build_object('exitPrice', ${input.exitPrice}, 'pnl', ${input.pnl}, 'calculationVersion', 'edgepro-forex-fixed-1')
+      FROM closed c RETURNING id
+    ), saved AS (
+      UPDATE trade_idempotency i SET response_status = 200,
+        response_body = jsonb_build_object('trade', to_jsonb(c)), trade_id = c.id, last_seen_at = clock_timestamp()
+      FROM closed c, event e
+      WHERE i.user_id = ${input.userId} AND i.account_id = ${input.accountId} AND i.operation = 'CLOSE'
+        AND i.idempotency_key = ${input.key} AND i.claim_token = ${input.claimToken}::uuid
+      RETURNING i.response_status, i.response_body
+    ), cleanup AS (
+      DELETE FROM trade_idempotency i
+      WHERE i.user_id = ${input.userId} AND i.account_id = ${input.accountId} AND i.operation = 'CLOSE'
+        AND i.idempotency_key = ${input.key} AND i.claim_token = ${input.claimToken}::uuid
+        AND NOT EXISTS (SELECT 1 FROM closed)
+      RETURNING i.idempotency_key
+    )
+    SELECT 'closed' AS kind, to_jsonb(c) AS trade, 200 AS response_status, jsonb_build_object('trade', to_jsonb(c)) AS response_body
+      FROM closed c
+    UNION ALL
+    SELECT CASE WHEN p.request_hash <> ${input.requestHash} THEN 'conflict' ELSE 'replay' END,
+      NULL::jsonb, p.response_status, p.response_body FROM prior p
+    UNION ALL
+    SELECT 'not_open', NULL::jsonb, NULL::smallint, NULL::jsonb
+      WHERE EXISTS (SELECT 1 FROM claim) AND NOT EXISTS (SELECT 1 FROM closed) AND (SELECT count(*) FROM cleanup) >= 0
+  ` as Record<string, unknown>[];
+  const row = rows[0];
+  // A concurrent ON CONFLICT can wait for the winner while this statement keeps its original snapshot.
+  // Read the committed result in a new statement before deciding that the close did not happen.
+  if (!row) {
+    const committed = await sql`SELECT request_hash, response_status, response_body FROM trade_idempotency WHERE user_id = ${input.userId} AND account_id = ${input.accountId} AND operation = 'CLOSE' AND idempotency_key = ${input.key}` as Record<string, unknown>[];
+    if (committed[0]) {
+      if (String(committed[0].request_hash) !== input.requestHash) return { kind: "conflict" };
+      if (committed[0].response_body) {
+        const body = committed[0].response_body as Record<string, unknown>;
+        const rawTrade = body.trade as Record<string, unknown>;
+        return { kind: "replay", responseStatus: Number(committed[0].response_status), responseBody: { trade: mapTradeRow(rawTrade) } };
+      }
+    }
+    return { kind: "not_open" };
+  }
+  if (row.kind === "conflict") return { kind: "conflict" };
+  if (row.kind === "replay") {
+    const body = row.response_body as Record<string, unknown> | null;
+    const rawTrade = body?.trade as Record<string, unknown> | undefined;
+    return { kind: "replay", responseStatus: Number(row.response_status), responseBody: rawTrade ? { trade: mapTradeRow(rawTrade) } : body };
+  }
+  if (row.kind !== "closed") return { kind: "not_open" };
+  return { kind: "closed", trade: mapTradeRow(row.trade as Record<string, unknown>) };
+}
+
 export async function createTrade(
   userId: string,
   trade: {
@@ -160,6 +270,9 @@ export async function createTrade(
     quantity: number;
     stopLoss?: number | null;
     takeProfit?: number | null;
+    fees?: number;
+    contractSize?: number;
+    quoteToAccountRate?: number | null;
     pnl?: number;
     pnlPercentage?: number;
     status?: TradeStatus;
@@ -191,10 +304,11 @@ export async function createTrade(
     ruleViolationsCount?: number | null;
     ruleEvaluation?: Record<string, unknown> | null;
     isDemo?: boolean;
+    expectedAccountVersion: number;
   },
-): Promise<Trade> {
-  const pnl = trade.pnl ?? (trade.exitPrice ? (trade.side === "long" ? (trade.exitPrice - trade.entryPrice) * trade.quantity : (trade.entryPrice - trade.exitPrice) * trade.quantity) : 0);
-  const pnlPct = trade.pnlPercentage ?? (trade.entryPrice > 0 ? (pnl / (trade.entryPrice * trade.quantity)) * 100 : 0);
+): Promise<Trade | null> {
+  const pnl = trade.pnl ?? 0;
+  const pnlPct = trade.pnlPercentage ?? 0;
   const reviewStatus = trade.reviewStatus || "unreviewed";
   const mistakeTagsStr = trade.mistakeTags ? JSON.stringify(trade.mistakeTags) : null;
   const screenshotsStr = trade.screenshots ? JSON.stringify(trade.screenshots) : JSON.stringify([]);
@@ -203,7 +317,18 @@ export async function createTrade(
   const ruleEvaluationStr = trade.ruleEvaluation ? JSON.stringify(trade.ruleEvaluation) : null;
 
   const rows = (await sql`
-    WITH created AS (
+    WITH reserved AS (
+      UPDATE trading_accounts
+      SET trade_submission_version = trade_submission_version + 1,
+          current_balance = COALESCE(current_balance, starting_balance)
+            + CASE WHEN ${trade.status ?? "closed"} = 'closed' THEN ${pnl} ELSE 0 END,
+          updated_at = clock_timestamp()
+      WHERE id::text = ${trade.accountId}
+        AND user_id = ${userId}
+        AND status = 'active'
+        AND trade_submission_version = ${trade.expectedAccountVersion}
+      RETURNING id
+    ), created AS (
     INSERT INTO trades (
       user_id,
       account_id,
@@ -214,6 +339,9 @@ export async function createTrade(
       quantity,
       stop_loss,
       take_profit,
+      fees,
+      contract_size,
+      quote_to_account_rate,
       pnl,
       pnl_percentage,
       status,
@@ -245,7 +373,7 @@ export async function createTrade(
       rule_violations_count,
       rule_evaluation,
       is_demo
-    ) VALUES (
+    ) SELECT
       ${userId},
       ${trade.accountId},
       ${trade.symbol.toUpperCase()},
@@ -255,6 +383,9 @@ export async function createTrade(
       ${trade.quantity},
       ${trade.stopLoss ?? null},
       ${trade.takeProfit ?? null},
+      ${trade.fees ?? 0},
+      ${trade.contractSize ?? 100_000},
+      ${trade.quoteToAccountRate ?? null},
       ${pnl},
       ${pnlPct},
       ${trade.status ?? "closed"},
@@ -286,21 +417,13 @@ export async function createTrade(
       ${trade.ruleViolationsCount ?? 0},
       ${ruleEvaluationStr}::jsonb,
       ${Boolean(trade.isDemo)}
-    )
+    FROM reserved
     RETURNING *
-    ), balance_update AS (
-      UPDATE trading_accounts account
-      SET current_balance = COALESCE(account.current_balance, account.starting_balance)
-        + CASE WHEN created.status = 'closed' THEN COALESCE(created.pnl, 0) ELSE 0 END,
-        updated_at = NOW()
-      FROM created
-      WHERE account.id::text = created.account_id::text AND account.user_id = ${userId}
-      RETURNING account.id
     )
     SELECT * FROM created
   `) as Record<string, unknown>[];
 
-  return mapTradeRow(rows[0]);
+  return rows[0] ? mapTradeRow(rows[0]) : null;
 }
 
 export async function updateTrade(
@@ -323,20 +446,10 @@ export async function updateTrade(
   const stopLoss = updates.stopLoss !== undefined ? updates.stopLoss : current.stop_loss;
   const takeProfit = updates.takeProfit !== undefined ? updates.takeProfit : current.take_profit;
   const status = updates.status ?? current.status;
-  const pnlInputsChanged = [updates.side, updates.entryPrice, updates.exitPrice, updates.quantity, updates.status]
-    .some((value) => value !== undefined);
-  const pnl = updates.pnl !== undefined
-    ? updates.pnl
-    : pnlInputsChanged
-      ? status === "closed" && exitPrice !== null
-        ? (side === "long" ? 1 : -1) * (Number(exitPrice) - entryPrice) * quantity
-        : 0
-      : Number(current.pnl);
+  const pnl = updates.pnl !== undefined ? updates.pnl : Number(current.pnl);
   const pnlPercentage = updates.pnlPercentage !== undefined
     ? updates.pnlPercentage
-    : pnlInputsChanged && entryPrice > 0 && quantity > 0
-      ? (pnl / (entryPrice * quantity)) * 100
-      : Number(current.pnl_percentage);
+    : Number(current.pnl_percentage);
   const strategy = updates.strategy !== undefined ? updates.strategy : current.strategy;
   const marketSession = updates.marketSession !== undefined ? updates.marketSession : current.market_session;
   const marketCondition = updates.marketCondition !== undefined ? updates.marketCondition : current.market_condition;
@@ -420,6 +533,10 @@ export async function updateTrade(
       UPDATE trading_accounts account
       SET current_balance = COALESCE(account.current_balance, account.starting_balance)
         + updated.new_balance_contribution - updated.old_balance_contribution,
+        trade_submission_version = account.trade_submission_version + CASE
+          WHEN updated.status IS DISTINCT FROM ${String(current.status)}
+            OR updated.pnl IS DISTINCT FROM ${Number(current.pnl)}
+          THEN 1 ELSE 0 END,
         updated_at = NOW()
       FROM updated
       WHERE account.id::text = updated.account_id::text AND account.user_id = ${userId}
@@ -441,6 +558,7 @@ export async function deleteTrade(id: string, userId: string): Promise<boolean> 
       UPDATE trading_accounts account
       SET current_balance = COALESCE(account.current_balance, account.starting_balance)
         - CASE WHEN deleted.status = 'closed' THEN COALESCE(deleted.pnl, 0) ELSE 0 END,
+        trade_submission_version = account.trade_submission_version + 1,
         updated_at = NOW()
       FROM deleted
       WHERE account.id::text = deleted.account_id::text

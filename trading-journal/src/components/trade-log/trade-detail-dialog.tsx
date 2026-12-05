@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -25,10 +25,16 @@ interface TradeDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currency?: string;
+  onTradeUpdated?: (trade: Trade) => void;
 }
 
-export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD" }: TradeDetailDialogProps) {
+export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD", onTradeUpdated }: TradeDetailDialogProps) {
   const [preview, setPreview] = useState<string | null>(null);
+  const [exitPrice, setExitPrice] = useState("");
+  const [closingFees, setClosingFees] = useState("0");
+  const [closeError, setCloseError] = useState("");
+  const [closing, setClosing] = useState(false);
+  const closeKey = useRef<{ payload: string; key: string } | null>(null);
   if (!trade) return null;
 
   const money = (value: number | null | undefined) => value == null
@@ -43,6 +49,23 @@ export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD" 
   const violated = trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no");
   const ruleLabel = violated ? "Rule violation" : trade.ruleVerdict === "WARN" || trade.followedRules === "partial" ? "Review warning" : compliant ? "Compliant" : "Not recorded";
   const ruleTone = violated ? "destructive" : ruleLabel === "Review warning" ? "warning" : compliant ? "success" : "muted";
+
+  const submitClose = async () => {
+    const payload = { exitPrice: Number(exitPrice), fees: Number(closingFees) };
+    const fingerprint = JSON.stringify(payload);
+    if (!closeKey.current || closeKey.current.payload !== fingerprint) closeKey.current = { payload: fingerprint, key: crypto.randomUUID() };
+    setClosing(true); setCloseError("");
+    try {
+      const response = await fetch(`/api/trades/${trade.id}/close`, {
+        method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": closeKey.current.key }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error?.message || result?.error || "Trade could not be closed.");
+      onTradeUpdated?.(result.trade as Trade);
+      setCloseError("");
+    } catch (error) { setCloseError(error instanceof Error ? error.message : "Trade could not be closed."); }
+    finally { setClosing(false); }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -104,6 +127,16 @@ export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD" 
                     <Field label="Setup" value={trade.strategy || "—"} />
                   </div>
                 </DetailSection>
+
+                {trade.status === "open" && <DetailSection title="Close position">
+                  <p className="mb-3 text-xs text-muted-foreground">Enter the broker execution price and any additional closing fees. Realized P&amp;L is calculated on the server.</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-xs font-medium">Exit price<input inputMode="decimal" value={exitPrice} onChange={(event) => { setExitPrice(event.target.value); closeKey.current = null; }} className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></label>
+                    <label className="text-xs font-medium">Closing fees<input inputMode="decimal" value={closingFees} onChange={(event) => { setClosingFees(event.target.value); closeKey.current = null; }} className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></label>
+                  </div>
+                  {closeError && <p role="alert" className="mt-3 text-sm text-destructive">{closeError}</p>}
+                  <Button type="button" disabled={closing || !Number(exitPrice) || Number(closingFees) < 0} onClick={submitClose} className="mt-3">{closing ? "Closing…" : "Close trade"}</Button>
+                </DetailSection>}
 
                 <DetailSection title="Rule discipline">
                   <div className="flex flex-wrap items-center gap-2">

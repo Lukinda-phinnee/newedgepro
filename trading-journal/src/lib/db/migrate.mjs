@@ -6,6 +6,7 @@ import { neon } from "@neondatabase/serverless";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { splitSqlStatements } from "./split-sql-statements.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -17,10 +18,7 @@ const sql = neon(dbUrl);
 const schema = readFileSync(join(__dirname, "schema.sql"), "utf-8");
 
 // Split on statement boundaries and run each non-empty statement
-const statements = schema
-  .split(";")
-  .map((s) => s.trim())
-  .filter(Boolean);
+const statements = splitSqlStatements(schema);
 
 console.log("Running database schema migrations...");
 for (const stmt of statements) {

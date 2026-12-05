@@ -1,10 +1,9 @@
-﻿import { sql } from "@/lib/db";
+import { sql } from "@/lib/db";
 import { getEffectiveRuleSet, recordViolation } from "@/lib/db/rules";
+import { calculateForexRisk, calculateRiskPercent } from "@/lib/forex-financials.mjs";
 import type {
   ComparisonOperator,
-  ConsequenceType,
   EvaluationVerdict,
-  Rule,
   RuleEvaluationResult,
   TradeIntent,
   TriggeredRule,
@@ -86,20 +85,28 @@ function evaluateComparison(
 /**
  * Estimate risk percentage from trade intent parameters.
  */
-function estimateRiskPercent(intent: TradeIntent, balance: number): number {
-  if (intent.riskPercent !== undefined && intent.riskPercent !== null) {
-    return Number(intent.riskPercent);
+function estimateRiskPercent(intent: TradeIntent, balance: number, accountCurrency: string): { value: number | null; error: string | null } {
+  try {
+    const pair = String(intent.symbol).toUpperCase().replace(/[^A-Z]/g, "");
+    const quoteCurrency = pair.length === 6 ? pair.slice(3, 6) : "";
+    const baseCurrency = pair.length === 6 ? pair.slice(0, 3) : "";
+    if (accountCurrency !== quoteCurrency && accountCurrency !== baseCurrency) {
+      return { value: null, error: `A verified ${quoteCurrency}-to-${accountCurrency} conversion rate is unavailable for risk evaluation.` };
+    }
+    const riskAmount = calculateForexRisk({
+      symbol: intent.symbol,
+      side: intent.side,
+      entryPrice: intent.entryPrice,
+      stopLoss: intent.stopLoss ?? null,
+      quantityLots: intent.lotSize ?? intent.quantity,
+      contractSize: 100_000,
+      accountCurrency,
+      fees: intent.fees ?? 0,
+    });
+    return { value: calculateRiskPercent(riskAmount, balance), error: null };
+  } catch (error) {
+    return { value: null, error: error instanceof Error ? error.message : "Forex risk could not be calculated." };
   }
-
-  if (intent.entryPrice && intent.stopLoss && balance > 0) {
-    const slDist = Math.abs(intent.entryPrice - intent.stopLoss);
-    const qty = intent.lotSize || intent.quantity || 1;
-    // Standard contract multiplier rough estimation: qty * slDist
-    const estDollarRisk = slDist * qty;
-    return Number(((estDollarRisk / balance) * 100).toFixed(2));
-  }
-
-  return 1.0;
 }
 
 /**
@@ -140,6 +147,57 @@ function deriveDayOfWeek(intent: TradeIntent): string {
 }
 
 export class RuleService {
+  static async recordBlockedAttempt(
+    userId: string,
+    accountId: string,
+    tradeData: Record<string, unknown>,
+    evaluation: RuleEvaluationResult,
+  ): Promise<void> {
+    for (const triggered of evaluation.triggeredRules) {
+      await recordViolation(userId, {
+        accountId,
+        ruleId: triggered.ruleId.startsWith("sys-") ? null : triggered.ruleId,
+        violationName: triggered.ruleName,
+        ruleType: triggered.ruleCategory.toUpperCase(),
+        severity: triggered.severity,
+        actionTaken: triggered.consequence,
+        metadata: {
+          metric: triggered.metric,
+          threshold: triggered.threshold,
+          actualValue: triggered.actualValue,
+          message: triggered.message,
+          tradeSymbol: tradeData.symbol,
+          consequence: triggered.consequence,
+          attemptStatus: "BLOCKED",
+          attemptedTrade: tradeData,
+          evaluationId: evaluation.evaluatedAt,
+        },
+      });
+
+      // Do not extend an existing system lock merely because a blocked request retried.
+      if (triggered.ruleId.startsWith("sys-")) continue;
+      if (triggered.consequence === "LOCK_ACCOUNT") {
+        const lockUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        await sql`
+          UPDATE trading_accounts
+          SET locked_until = ${lockUntil},
+              trade_submission_version = trade_submission_version + 1,
+              updated_at = clock_timestamp()
+          WHERE id = ${accountId} AND user_id = ${userId}
+        `;
+      } else if (triggered.consequence === "COOLDOWN") {
+        const cooldownUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        await sql`
+          UPDATE trading_accounts
+          SET cooldown_until = ${cooldownUntil},
+              trade_submission_version = trade_submission_version + 1,
+              updated_at = clock_timestamp()
+          WHERE id = ${accountId} AND user_id = ${userId}
+        `;
+      }
+    }
+  }
+
   /**
    * The shared evaluator: evaluates a trade intent against active rules.
    * If accountId is null, evaluates against the user's active Global System Rule Set.
@@ -160,7 +218,7 @@ export class RuleService {
 
     if (accountId) {
       const accRows = await sql`
-        SELECT cooldown_until, locked_until FROM trading_accounts WHERE id = ${accountId} LIMIT 1
+        SELECT cooldown_until, locked_until FROM trading_accounts WHERE id = ${accountId} AND user_id = ${userId} LIMIT 1
       `;
       if (accRows.length > 0) {
         const now = new Date();
@@ -175,14 +233,48 @@ export class RuleService {
       }
     }
 
-    // Step 2: Return ACCEPT with no triggered rules if there is no current set or no rules
+    // No configured guardrails is an unknown safety state, not implicit permission.
     const rules = (effectiveSet.rules || []).filter((r) => r.isActive);
     if (!effectiveSet.isActive || rules.length === 0) {
       return {
-        verdict: "ACCEPT",
-        triggeredRules: [],
+        verdict: "BLOCK",
+        triggeredRules: [{
+          ruleId: "sys-no-active-rules",
+          ruleName: "No Active Trading Guardrails",
+          ruleCategory: "Risk",
+          metric: "rule_configuration",
+          operator: "==",
+          threshold: "active_rules_required",
+          actualValue: "unavailable",
+          severity: "CRITICAL",
+          consequence: "BLOCK_TRADE",
+          message: "No active rule set is configured. The attempted trade is blocked until guardrails are enabled.",
+        }],
         passedRules: [],
-        messages: ["All rules passed. No active trading guardrails triggered."],
+        messages: ["No active trading rules are configured; this trade cannot be checked safely."],
+        ruleSetId: effectiveSet.id,
+        ruleSetName: effectiveSet.name,
+        isGlobalScope,
+        evaluatedAt: new Date().toISOString(),
+      };
+    }
+    if (!rules.some((rule) => rule.condition.toLowerCase().trim() === "risk_per_trade")) {
+      return {
+        verdict: "BLOCK",
+        triggeredRules: [{
+          ruleId: "sys-risk-rule-required",
+          ruleName: "Per-Trade Risk Rule Required",
+          ruleCategory: "Risk",
+          metric: "risk_per_trade",
+          operator: "==",
+          threshold: "active_risk_rule_required",
+          actualValue: "unavailable",
+          severity: "CRITICAL",
+          consequence: "BLOCK_TRADE",
+          message: "No active per-trade risk limit is configured. Add one before submitting a trade.",
+        }],
+        passedRules: [],
+        messages: ["A per-trade risk guardrail is required; this trade cannot be checked safely."],
         ruleSetId: effectiveSet.id,
         ruleSetName: effectiveSet.name,
         isGlobalScope,
@@ -192,43 +284,59 @@ export class RuleService {
 
     // Fetch account context metrics if available
     let accountBalance = tradeIntent.accountBalance || 50000;
+    let accountCurrency = tradeIntent.accountCurrency || "USD";
     let peakBalance = accountBalance;
-    let dailyLossAmount = 0;
     let dailyLossPercent = 0;
+    let dailyLossUnavailableReason: string | null = null;
     let todayTradesCount = 0;
     let consecutiveLosses = 0;
     let dailyViolationsCount = 0;
 
     if (accountId) {
-      const accRow = await sql`SELECT starting_balance, current_balance FROM trading_accounts WHERE id = ${accountId} LIMIT 1`;
+      const accRow = await sql`SELECT starting_balance, current_balance, currency FROM trading_accounts WHERE id = ${accountId} AND user_id = ${userId} LIMIT 1`;
       if (accRow.length > 0) {
         accountBalance = Number(accRow[0].current_balance) || Number(accRow[0].starting_balance) || 50000;
         peakBalance = Math.max(accountBalance, Number(accRow[0].starting_balance) || accountBalance);
+        accountCurrency = String(accRow[0].currency || "USD").trim().toUpperCase();
       }
 
       // Query today's trades for daily metrics
       const startOfToday = new Date();
       startOfToday.setUTCHours(0, 0, 0, 0);
 
-      const todayTrades = await sql`
-        SELECT pnl, status, opened_at
+      const todayMetrics = await sql`
+        SELECT
+          COUNT(*) FILTER (WHERE opened_at >= ${startOfToday.toISOString()})::int AS today_trade_count,
+          COUNT(*) FILTER (WHERE status = 'open')::int AS open_trade_count,
+          COALESCE(SUM(pnl) FILTER (
+            WHERE status = 'closed' AND closed_at >= ${startOfToday.toISOString()}
+          ), 0)::text AS day_pnl,
+          CASE
+            WHEN COALESCE(SUM(pnl) FILTER (
+              WHERE status = 'closed' AND closed_at >= ${startOfToday.toISOString()}
+            ), 0) < 0 THEN ROUND(
+              ABS(COALESCE(SUM(pnl) FILTER (
+                WHERE status = 'closed' AND closed_at >= ${startOfToday.toISOString()}
+              ), 0))
+              / NULLIF(${accountBalance}::numeric - COALESCE(SUM(pnl) FILTER (
+                WHERE status = 'closed' AND closed_at >= ${startOfToday.toISOString()}
+              ), 0), 0) * 100,
+              12
+            )::text
+            ELSE '0'
+          END AS daily_loss_percent
         FROM trades
-        WHERE account_id = ${accountId}
-          AND opened_at >= ${startOfToday.toISOString()}
-        ORDER BY opened_at DESC
+        WHERE account_id = ${accountId} AND user_id = ${userId}
+          AND (opened_at >= ${startOfToday.toISOString()}
+            OR (status = 'closed' AND closed_at >= ${startOfToday.toISOString()})
+            OR status = 'open')
       `;
 
-      todayTradesCount = todayTrades.length;
-      let dayPnl = 0;
-      for (const t of todayTrades) {
-        if (t.pnl !== null && t.pnl !== undefined) {
-          dayPnl += Number(t.pnl);
-        }
-      }
-
-      if (dayPnl < 0) {
-        dailyLossAmount = Math.abs(dayPnl);
-        dailyLossPercent = accountBalance > 0 ? (dailyLossAmount / accountBalance) * 100 : 0;
+      todayTradesCount = Number(todayMetrics[0]?.today_trade_count) || 0;
+      const openTrades = Number(todayMetrics[0]?.open_trade_count) || 0;
+      dailyLossPercent = Number(todayMetrics[0]?.daily_loss_percent) || 0;
+      if (openTrades > 0) {
+        dailyLossUnavailableReason = "Open positions have no verified mark-to-market P&L.";
       }
 
       // Query recent closed trades for consecutive loss count
@@ -261,7 +369,8 @@ export class RuleService {
     const currentDrawdownPercent = peakBalance > 0 ? Math.max(0, ((peakBalance - accountBalance) / peakBalance) * 100) : 0;
     const session = deriveSession(tradeIntent);
     const dayOfWeek = deriveDayOfWeek(tradeIntent);
-    const riskPercent = estimateRiskPercent(tradeIntent, accountBalance);
+    const riskEstimate = estimateRiskPercent(tradeIntent, accountBalance, accountCurrency);
+    const riskPercent = riskEstimate.value;
     const riskReward = calculateRiskReward(tradeIntent);
 
     const triggeredRules: TriggeredRule[] = [];
@@ -312,7 +421,7 @@ export class RuleService {
           actualValue = riskPercent;
           break;
         case "daily_loss":
-          actualValue = Number(dailyLossPercent.toFixed(2));
+          actualValue = dailyLossUnavailableReason ? null : Number(dailyLossPercent.toFixed(2));
           break;
         case "drawdown":
         case "recovery_drawdown_trigger":
@@ -386,7 +495,11 @@ export class RuleService {
       // In the schema, Checklist rules verify that criterion is met.
       let isViolation = false;
 
-      if (metric === "has_stop_loss") {
+      if (metric === "risk_per_trade" && riskPercent === null) {
+        isViolation = true;
+      } else if (metric === "daily_loss" && dailyLossUnavailableReason) {
+        isViolation = true;
+      } else if (metric === "has_stop_loss") {
         // Triggers violation if stop loss is false/missing
         isViolation = !actualValue;
       } else if (metric === "has_take_profit") {
@@ -396,9 +509,14 @@ export class RuleService {
       }
 
       if (isViolation) {
-        const msg =
-          rule.userMessage ||
-          `Rule violation: ${rule.ruleName} triggered (Value: ${actualValue}, Threshold: ${JSON.stringify(rule.thresholdValue)})`;
+        const riskUnavailable = metric === "risk_per_trade" && riskPercent === null;
+        const dailyLossUnavailable = metric === "daily_loss" && Boolean(dailyLossUnavailableReason);
+        const msg = riskUnavailable
+          ? `Risk could not be verified: ${riskEstimate.error || "required Forex specifications are missing."} This trade cannot pass the risk rule.`
+          : dailyLossUnavailable
+            ? `Daily loss could not be verified: ${dailyLossUnavailableReason} This trade cannot pass the daily loss rule.`
+          : rule.userMessage ||
+            `Rule violation: ${rule.ruleName} triggered (Value: ${actualValue}, Threshold: ${JSON.stringify(rule.thresholdValue)})`;
 
         triggeredRules.push({
           ruleId: rule.id,
@@ -407,9 +525,9 @@ export class RuleService {
           metric: rule.condition,
           operator: rule.comparisonOperator,
           threshold: rule.thresholdValue,
-          actualValue,
+          actualValue: riskUnavailable || dailyLossUnavailable ? "unavailable" : actualValue,
           severity: rule.severity,
-          consequence: rule.consequence,
+          consequence: riskUnavailable || dailyLossUnavailable ? "BLOCK_TRADE" : rule.consequence,
           message: msg,
         });
 
@@ -425,8 +543,10 @@ export class RuleService {
             typeof rule.consequenceParams?.reducedRiskPercent === "number"
               ? (rule.consequenceParams.reducedRiskPercent as number)
               : 1.0;
-          if (riskPercent > reducedRiskPercent) {
-            const riskMsg = `Recovery mode active: Trade risk ${riskPercent.toFixed(2)}% exceeds your reduced limit of ${reducedRiskPercent}% while on a loss streak. Reduce your position size to continue.`;
+          if (riskPercent === null || riskPercent > reducedRiskPercent) {
+            const riskMsg = riskPercent === null
+              ? `Recovery mode active, but risk could not be verified: ${riskEstimate.error || "required Forex specifications are missing."}`
+              : `Recovery mode active: Trade risk ${riskPercent.toFixed(2)}% exceeds your reduced limit of ${reducedRiskPercent}% while on a loss streak. Reduce your position size to continue.`;
             triggeredRules.push({
               ruleId: `${rule.id}-risk-enforcement`,
               ruleName: `${rule.ruleName} — Risk Limit Enforcement`,
@@ -434,7 +554,7 @@ export class RuleService {
               metric: "risk_per_trade",
               operator: ">",
               threshold: reducedRiskPercent,
-              actualValue: riskPercent,
+              actualValue: riskPercent ?? "unavailable",
               severity: "HIGH",
               consequence: "BLOCK_TRADE",
               message: riskMsg,
@@ -566,15 +686,15 @@ export class RuleService {
           const lockUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           await sql`
             UPDATE trading_accounts
-            SET locked_until = ${lockUntil}
-            WHERE id = ${accountId}
+            SET locked_until = ${lockUntil}, trade_submission_version = trade_submission_version + 1, updated_at = clock_timestamp()
+            WHERE id = ${accountId} AND user_id = ${userId}
           `;
         } else if (trig.consequence === "COOLDOWN") {
           const cooldownUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString();
           await sql`
             UPDATE trading_accounts
-            SET cooldown_until = ${cooldownUntil}
-            WHERE id = ${accountId}
+            SET cooldown_until = ${cooldownUntil}, trade_submission_version = trade_submission_version + 1, updated_at = clock_timestamp()
+            WHERE id = ${accountId} AND user_id = ${userId}
           `;
         }
       }

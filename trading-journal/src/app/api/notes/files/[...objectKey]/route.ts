@@ -12,7 +12,7 @@ export async function GET(_: Request, { params }: Context) {
   try {
     const { objectKey } = await params;
     const key = objectKey.join("/");
-    const rows = await sql`SELECT object_key FROM note_attachments WHERE object_key = ${key} AND user_id = ${session.user.id} LIMIT 1`;
+    const rows = await sql`SELECT object_key FROM note_attachments WHERE object_key = ${key} AND user_id = ${session.user.id} UNION ALL SELECT object_key FROM note_media WHERE object_key = ${key} AND user_id = ${session.user.id} LIMIT 1`;
     if (!rows.length) return NextResponse.json({ error: "Image not found" }, { status: 404 });
     const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: ASSETS_BUCKET, Key: key }), { expiresIn: 300 });
     return NextResponse.redirect(url);

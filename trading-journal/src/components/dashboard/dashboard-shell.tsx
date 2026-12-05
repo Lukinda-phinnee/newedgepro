@@ -65,8 +65,6 @@ export function DashboardShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
-  const [workspaceHeaderVisible, setWorkspaceHeaderVisible] = useState(false);
-  const isNotesWorkspace = pathname.startsWith("/trader-notes/workspace/");
   useEffect(() => setPendingHref(null), [pathname]);
   useEffect(() => {
     if (!activeAccount) {
@@ -97,26 +95,17 @@ export function DashboardShell({
       window.removeEventListener("trade-log:updated", refreshTradeCount);
     };
   }, [activeAccount?.id, pathname]);
-  useEffect(() => {
-    setCollapsed(isNotesWorkspace);
-    setWorkspaceHeaderVisible(false);
-  }, [isNotesWorkspace, pathname]);
-  useEffect(() => {
-    if (!isNotesWorkspace) return;
-    const updateHeaderVisibility = (event: PointerEvent) => {
-      if (event.clientY <= 12) setWorkspaceHeaderVisible(true);
-      else if (event.clientY > 56) setWorkspaceHeaderVisible(false);
-    };
-    document.addEventListener("pointermove", updateHeaderVisibility);
-    return () => document.removeEventListener("pointermove", updateHeaderVisibility);
-  }, [isNotesWorkspace]);
   const navigation = navigationGroups.flatMap((group) => group.items);
-  const title = pathname.startsWith("/trader-notes")
-    ? "Trader Notes"
-    : pathname.startsWith("/sanctuary")
+  const title = pathname.startsWith("/sanctuary")
     ? "Sanctuary"
     : navigation.find((item) => item.href === pathname)?.label ??
       ({ "/profile": "Profile", "/settings": "Settings" }[pathname] ?? "Dashboard");
+
+  // Trader Notes is a self-contained, light Microsoft Loop-inspired module with
+  // its own sidebar and header, so it renders outside this dark app chrome.
+  if (pathname.startsWith("/trader-notes")) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="apple-ui fixed inset-0 flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
@@ -248,17 +237,7 @@ export function DashboardShell({
       </aside>
 
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header
-          className={cn(
-            "flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-background/90 px-3 backdrop-blur-md sm:px-5",
-            isNotesWorkspace
-              ? cn(
-                  "absolute inset-x-0 top-0 z-40 transition-transform duration-200",
-                  workspaceHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none",
-                )
-              : "sticky top-0 z-30",
-          )}
-        >
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border/70 bg-background/90 px-3 backdrop-blur-md sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               aria-label="Open navigation"
@@ -288,7 +267,7 @@ export function DashboardShell({
           suppressHydrationWarning
           className={cn(
             "min-h-0 w-full flex-1 overscroll-contain transition-all duration-200",
-            pathname === "/edge" || pathname.startsWith("/trader-notes")
+            pathname === "/edge"
               ? "p-0 overflow-hidden"
               : pathname === "/profile" || pathname === "/settings"
               ? "p-0 overflow-y-auto"

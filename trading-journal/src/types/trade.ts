@@ -31,6 +31,13 @@ export interface Trade {
   createdAt: string;
   updatedAt: string;
   fees?: number;
+  contractSize?: number;
+  quoteToAccountRate?: number | null;
+  calculationVersion?: string | null;
+  accountCurrency?: string | null;
+  calculationInputs?: Record<string, unknown> | null;
+  conversionSource?: string | null;
+  conversionTimestamp?: string | null;
   rMultiple?: number;
   // Professional trade review properties
   reviewStatus?: ReviewStatus;
