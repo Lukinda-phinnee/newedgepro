@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth/server";
 import { getNoteDocument, getTraderWorkspace, listTraderWorkspaces } from "@/lib/db/notes";
 import { mapWorkspaceRow } from "@/lib/trader-notes-server";
 
+export const instant = false;
+
 export default async function DocumentPage({ params }: { params: Promise<{ workspaceId: string; documentId: string }> }) {
   await connection();
   const { workspaceId, documentId } = await params;

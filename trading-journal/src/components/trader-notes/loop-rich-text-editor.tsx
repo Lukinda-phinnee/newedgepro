@@ -1,10 +1,47 @@
 "use client";
 
 import { Editor } from "novel-lightweight";
+import { Extension } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
+import type { EditorProps } from "@tiptap/pm/view";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 type EditorComponentType = (props: Record<string, unknown>) => ReactNode;
 const NovelEditor = Editor as unknown as EditorComponentType;
+const TrailingParagraphExtension = Extension.create({
+  name: "trailingEditableParagraph",
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      appendTransaction: (transactions, _oldState, newState) => {
+        if (!transactions.some((transaction) => transaction.docChanged)) return null;
+        const countImages = (doc: typeof newState.doc) => {
+          let count = 0;
+          doc.descendants((node) => { if (node.type.name === "image") count += 1; });
+          return count;
+        };
+        const transaction = newState.tr;
+        if (countImages(newState.doc) > countImages(_oldState.doc)) {
+          let previousPosition = 0;
+          for (let index = 0; index < newState.doc.childCount; index += 1) {
+            const node = newState.doc.child(index);
+            const previous = index > 0 ? newState.doc.child(index - 1) : null;
+            if (node.type.name === "image" && previous?.type.name === "paragraph" && previous.content.size === 0) {
+              const emptyParagraphStart = previousPosition - previous.nodeSize;
+              transaction.delete(emptyParagraphStart, emptyParagraphStart + previous.nodeSize);
+              break;
+            }
+            previousPosition += node.nodeSize;
+          }
+        }
+        const paragraph = newState.schema.nodes.paragraph;
+        if (paragraph && transaction.doc.lastChild?.type.name !== "paragraph") {
+          transaction.insert(transaction.doc.content.size, paragraph.create());
+        }
+        return transaction.docChanged ? transaction : null;
+      },
+    })];
+  },
+});
 
 type NovelEditorInstance = {
   storage: { markdown: { getMarkdown: () => string } };
@@ -23,6 +60,36 @@ export function LoopRichTextEditor({
   className?: string;
 }) {
   const editorRef = useRef<NovelEditorInstance | null>(null);
+  const editorProps: EditorProps = {
+    handleDrop(view, event, _slice, moved) {
+      if (moved) return false;
+      const file = Array.from(event.dataTransfer?.files ?? []).find((item) => item.type.startsWith("image/"));
+      if (!file) return false;
+      event.preventDefault();
+      const coordinates = view.posAtCoords({ left: event.clientX, top: event.clientY });
+      const position = coordinates?.pos ?? view.state.selection.from;
+      void onImageUpload(file).then((src) => {
+        if (view.isDestroyed) return;
+        const safePosition = Math.max(0, Math.min(position, view.state.doc.content.size));
+        const image = view.state.schema.nodes.image.create({ src });
+        view.dispatch(view.state.tr.replaceRangeWith(safePosition, safePosition, image));
+      }).catch((error: unknown) => console.error("Trader Notes image upload failed", error));
+      return true;
+    },
+    handlePaste(view, event) {
+      const file = Array.from(event.clipboardData?.files ?? []).find((item) => item.type.startsWith("image/"));
+      if (!file) return false;
+      event.preventDefault();
+      const position = view.state.selection.from;
+      void onImageUpload(file).then((src) => {
+        if (view.isDestroyed) return;
+        const safePosition = Math.max(0, Math.min(position, view.state.doc.content.size));
+        const image = view.state.schema.nodes.image.create({ src });
+        view.dispatch(view.state.tr.replaceRangeWith(safePosition, safePosition, image));
+      }).catch((error: unknown) => console.error("Trader Notes image upload failed", error));
+      return true;
+    },
+  };
 
   useLayoutEffect(() => {
     // novel-lightweight appends its Tailwind preflight to <head> at module
@@ -76,6 +143,8 @@ export function LoopRichTextEditor({
       <NovelEditor
         className="tn-novel-editor w-full"
         defaultValue={content}
+        extensions={[TrailingParagraphExtension]}
+        editorProps={editorProps}
         disableLocalStorage
         handleImageUpload={onImageUpload}
         debounceDuration={250}

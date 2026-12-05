@@ -236,6 +236,35 @@ html.dark .tn-scope {
 .tn-novel-editor { display: flex; min-height: 100%; flex: 1 1 auto; flex-direction: column; border: 0; background: transparent; color: var(--tn-text); }
 .tn-novel-editor .ProseMirror { min-height: 100%; flex: 1 1 auto; padding: 10px 0 24px; color: var(--tn-text); }
 .tn-novel-editor .ProseMirror:focus { outline: none; }
+.tn-novel-editor .ProseMirror > p:last-child:empty { min-height: 1.75em; }
+.tn-scope .tn-novel-editor .ProseMirror ul:not([data-type="taskList"]) {
+  margin: 0.4em 0 0.8em !important;
+  padding-left: 1.6em !important;
+  list-style: disc outside !important;
+}
+.tn-scope .tn-novel-editor .ProseMirror ol {
+  margin: 0.4em 0 0.8em !important;
+  padding-left: 1.7em !important;
+  list-style: decimal outside !important;
+}
+.tn-scope .tn-novel-editor .ProseMirror li {
+  display: list-item !important;
+  margin: 0.2em 0 !important;
+  padding-left: 0.12em !important;
+}
+.tn-scope .tn-novel-editor .ProseMirror li::marker { color: var(--tn-accent); }
+.tn-scope .tn-novel-editor .ProseMirror li > p { margin: 0 !important; }
+.tn-scope .tn-novel-editor .ProseMirror ul[data-type="taskList"] {
+  margin: 0.45em 0 0.8em !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+.tn-scope .tn-novel-editor .ProseMirror ul[data-type="taskList"] > li {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.55em;
+  padding: 0 !important;
+}
 /* novel-lightweight injects a Tailwind reset at runtime; keep its document
    headings and Trader Notes controls aligned with the app's visual hierarchy. */
 .tn-scope .tn-novel-editor .ProseMirror h1,
@@ -249,6 +278,81 @@ html.dark .tn-scope {
 .tn-scope .tn-novel-editor .ProseMirror h1 { margin: 0.35em 0 0.55em !important; font-size: 2em !important; line-height: 1.18 !important; }
 .tn-scope .tn-novel-editor .ProseMirror h2 { margin: 1.2em 0 0.45em !important; font-size: 1.55em !important; line-height: 1.25 !important; }
 .tn-scope .tn-novel-editor .ProseMirror h3 { margin: 1em 0 0.4em !important; font-size: 1.25em !important; line-height: 1.35 !important; }
+.tn-scope .tn-novel-editor .ProseMirror blockquote {
+  position: relative;
+  margin: 1.1em 0 !important;
+  border: 1px solid var(--tn-border) !important;
+  border-left: 4px solid var(--tn-accent) !important;
+  border-radius: 14px !important;
+  background: color-mix(in oklab, var(--tn-accent) 6%, var(--tn-surface)) !important;
+  padding: 21px 24px 20px 54px !important;
+  color: var(--tn-text) !important;
+  font-style: normal;
+}
+.tn-scope .tn-novel-editor .ProseMirror blockquote::before {
+  content: "“";
+  position: absolute;
+  top: 10px;
+  left: 17px;
+  color: var(--tn-accent);
+  font-family: Georgia, serif;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tn-scope .tn-novel-editor .ProseMirror blockquote > p { margin: 0.35em 0 !important; }
+.tn-scope .tn-novel-editor .ProseMirror blockquote:has(> p + p) > p:last-child {
+  margin-top: 1em !important;
+  color: var(--tn-text-secondary) !important;
+  font-size: 0.88em !important;
+  font-style: normal;
+  font-weight: 600 !important;
+  text-align: right;
+}
+.tn-scope .tn-novel-editor .ProseMirror blockquote:has(> p + p) > p:last-child::before {
+  content: "— ";
+  color: var(--tn-accent);
+}
+.tn-scope .tn-novel-editor .ProseMirror pre {
+  overflow: hidden;
+  margin: 1.1em 0 !important;
+  border: 1px solid var(--tn-border) !important;
+  border-radius: 14px !important;
+  background: var(--tn-canvas-soft) !important;
+  padding: 0 !important;
+  color: var(--tn-text) !important;
+  box-shadow: 0 4px 14px oklch(0 0 0 / 7%);
+}
+.tn-scope .tn-novel-editor .ProseMirror pre::before {
+  content: "CODE";
+  display: block;
+  border-bottom: 1px solid var(--tn-border);
+  background: color-mix(in oklab, var(--tn-surface) 76%, var(--tn-canvas-soft));
+  padding: 8px 14px;
+  color: var(--tn-text-secondary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.tn-scope .tn-novel-editor .ProseMirror pre > code {
+  display: block;
+  overflow-x: auto;
+  background: transparent !important;
+  padding: 15px 16px !important;
+  color: var(--tn-text) !important;
+  font-size: 0.88em !important;
+  line-height: 1.65 !important;
+  tab-size: 2;
+}
+.tn-scope .tn-novel-editor .ProseMirror :not(pre) > code {
+  border: 1px solid var(--tn-border);
+  border-radius: 5px;
+  background: var(--tn-canvas-soft) !important;
+  padding: 0.12em 0.36em !important;
+  color: var(--tn-text) !important;
+  font-size: 0.88em !important;
+}
 .tn-scope .tn-btn-primary { background-color: var(--tn-accent) !important; color: var(--primary-foreground) !important; }
 .tn-scope .tn-btn-primary:hover:not(:disabled) { background-color: var(--tn-accent-hover) !important; }
 .tn-scope .tn-btn-secondary { background-color: var(--tn-surface) !important; color: var(--tn-text) !important; }
