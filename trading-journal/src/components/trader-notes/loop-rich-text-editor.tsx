@@ -2,12 +2,13 @@
 
 import { Extension, Node } from "@tiptap/core";
 import { Editor } from "novel-lightweight";
-import { Plugin, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
 import { toggleMark } from "@tiptap/pm/commands";
-import { DOMParser as ProseMirrorDOMParser, Fragment } from "@tiptap/pm/model";
+import { DOMParser as ProseMirrorDOMParser, DOMSerializer, Fragment } from "@tiptap/pm/model";
 import { type EditorProps } from "@tiptap/pm/view";
 import { addRowAfter, fixTables, tableNodes } from "prosemirror-tables";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Copy, Palette, Trash2 } from "lucide-react";
 
 type EditorComponentType = (props: Record<string, unknown>) => ReactNode;
 const NovelEditor = Editor as unknown as EditorComponentType;
@@ -381,6 +382,34 @@ const cellAttributesWithWidth = (attributes: Record<string, unknown>) => ({
 });
 const TraderTableCell = Node.create({ name: "tableCell", content: "paragraph+", isolating: true, tableRole: "cell", extendNodeSchema(extension) { return extension.name === "tableCell" ? { tableRole: "cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(cellSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "td" }]; }, renderHTML({ HTMLAttributes }) { return ["td", HTMLAttributes, 0]; } });
 const TraderTableHeader = Node.create({ name: "tableHeader", content: "paragraph+", isolating: true, tableRole: "header_cell", extendNodeSchema(extension) { return extension.name === "tableHeader" ? { tableRole: "header_cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(headerSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "th" }]; }, renderHTML({ HTMLAttributes }) { return ["th", HTMLAttributes, 0]; } });
+const BlockAppearance = Extension.create({
+  name: "traderNotesBlockAppearance",
+  addGlobalAttributes() {
+    return [{
+      types: ["paragraph", "heading", "bulletList", "orderedList", "blockquote", "codeBlock"],
+      attributes: {
+        appearance: {
+          default: null,
+          parseHTML: (element: HTMLElement) => {
+            const textColor = element.dataset.tnTextColor || element.style.color || null;
+            const backgroundColor = element.dataset.tnBackgroundColor || element.style.backgroundColor || null;
+            return textColor || backgroundColor ? { textColor, backgroundColor } : null;
+          },
+          renderHTML: (attributes: { appearance?: { textColor?: string | null; backgroundColor?: string | null } | null }) => {
+            const appearance = attributes.appearance;
+            if (!appearance) return {};
+            const styles = [appearance.textColor ? `color:${appearance.textColor}` : "", appearance.backgroundColor ? `background-color:${appearance.backgroundColor}` : ""].filter(Boolean);
+            return {
+              ...(appearance.textColor ? { "data-tn-text-color": appearance.textColor } : {}),
+              ...(appearance.backgroundColor ? { "data-tn-background-color": appearance.backgroundColor } : {}),
+              ...(styles.length ? { style: styles.join(";") } : {}),
+            };
+          },
+        },
+      },
+    }];
+  },
+});
 const ImageAlignment = Extension.create({
   name: "traderImageAlignment",
   addGlobalAttributes() {
@@ -388,6 +417,24 @@ const ImageAlignment = Extension.create({
   },
 });
 const looksLikeStoredHtml = (value: string) => /<(?:table|p|h[1-6]|ul|ol|blockquote|div|img|hr)\b/i.test(value);
+const inlineMarkdown = (node: import("@tiptap/pm/model").Node): string => {
+  if (node.isText) {
+    let value = node.text ?? "";
+    for (const mark of node.marks) {
+      if (mark.type.name === "bold" || mark.type.name === "strong") value = `**${value}**`;
+      else if (mark.type.name === "italic" || mark.type.name === "em") value = `*${value}*`;
+      else if (mark.type.name === "strike") value = `~~${value}~~`;
+      else if (mark.type.name === "code") value = `\`${value}\``;
+      else if (mark.type.name === "link" && typeof mark.attrs.href === "string") value = `[${value}](${mark.attrs.href})`;
+    }
+    return value;
+  }
+  if (node.type.name === "hardBreak") return "  \n";
+  if (node.type.name === "image") return `![${String(node.attrs.alt || "Image")}](${String(node.attrs.src || "")})`;
+  let value = "";
+  node.forEach((child) => { value += inlineMarkdown(child); });
+  return value;
+};
 const TrailingParagraphExtension = Extension.create({
   name: "trailingEditableParagraph",
   addProseMirrorPlugins() {
@@ -440,14 +487,26 @@ export function LoopRichTextEditor({
   content,
   onChange,
   onImageUpload,
+  pages = [],
+  serializeAsHtml = false,
   className = "",
 }: {
   content: string;
   onChange: (markdown: string) => void;
   onImageUpload: (file: File) => Promise<string>;
+  pages?: Array<{ id: string; title: string }>;
+  serializeAsHtml?: boolean;
   className?: string;
 }) {
   const editorRef = useRef<NovelEditorInstance | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const blockMenuRef = useRef<HTMLDivElement>(null);
+  const [blockMenu, setBlockMenu] = useState<{ left: number; top: number; anchorTop: number } | null>(null);
+  const [menuPageOpen, setMenuPageOpen] = useState(false);
+  const [menuTurnOpen, setMenuTurnOpen] = useState(false);
+  const [menuColorOpen, setMenuColorOpen] = useState(false);
+  const [menuNodePos, setMenuNodePos] = useState<number | null>(null);
+  const [supportsTextActions, setSupportsTextActions] = useState(false);
   const [initialLegacyHtml] = useState(() => looksLikeStoredHtml(content) ? content : null);
   const [legacyHtmlHydrated, setLegacyHtmlHydrated] = useState(!initialLegacyHtml);
   const legacyHtmlExtension = useMemo(() => Extension.create({
@@ -501,6 +560,107 @@ export function LoopRichTextEditor({
     },
   };
 
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const handleClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest("[data-drag-handle]")) return;
+      requestAnimationFrame(() => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        const selection = editor.view.state.selection;
+        if (!(selection instanceof NodeSelection)) return;
+        const pos = selection.from;
+        const selected = selection.node;
+        const rect = (target as Element).getBoundingClientRect();
+        setMenuNodePos(pos);
+        setSupportsTextActions(Boolean(selected.isTextblock || selected.type.name === "bulletList" || selected.type.name === "orderedList"));
+        setBlockMenu({ left: Math.max(8, rect.left), top: rect.bottom + 6, anchorTop: rect.top });
+        setMenuPageOpen(false); setMenuTurnOpen(false); setMenuColorOpen(false);
+      });
+    };
+    root.addEventListener("click", handleClick);
+    return () => root.removeEventListener("click", handleClick);
+  }, []);
+
+  useLayoutEffect(() => {
+    const menu = blockMenuRef.current;
+    if (!menu || !blockMenu) return;
+    const margin = 8;
+    const rect = menu.getBoundingClientRect();
+    let top = blockMenu.top;
+    if (rect.bottom > window.innerHeight - margin) {
+      const above = blockMenu.anchorTop - rect.height - 6;
+      top = above >= margin ? above : Math.max(margin, window.innerHeight - rect.height - margin);
+    }
+    const left = Math.min(Math.max(margin, blockMenu.left), window.innerWidth - rect.width - margin);
+    if (Math.abs(left - blockMenu.left) > 1 || Math.abs(top - blockMenu.top) > 1) setBlockMenu({ ...blockMenu, left, top });
+  }, [blockMenu, menuTurnOpen, menuPageOpen, menuColorOpen]);
+
+  const runBlockAction = (action: "delete" | "duplicate" | "turn-text" | "turn-heading" | "turn-bullet" | "turn-numbered" | "color-text" | "color-bg", value?: string) => {
+    const editor = editorRef.current;
+    if (!editor || menuNodePos === null) return;
+    const { state, dispatch } = editor.view;
+    const node = state.doc.nodeAt(menuNodePos);
+    if (!node) return;
+    let tr = state.tr;
+    if (action === "delete") tr = tr.delete(menuNodePos, menuNodePos + node.nodeSize);
+    if (action === "duplicate") tr = tr.insert(menuNodePos + node.nodeSize, node.copy(node.content));
+    if (action.startsWith("turn-")) {
+      const typeName = action === "turn-text" ? "paragraph" : action === "turn-heading" ? "heading" : action === "turn-bullet" ? "bulletList" : "orderedList";
+      const type = state.schema.nodes[typeName];
+      const inlineContent = node.isTextblock ? node.content : node.textContent ? state.schema.text(node.textContent) : null;
+      if (type) {
+        let replacement;
+        if (typeName === "bulletList" || typeName === "orderedList") {
+          const item = state.schema.nodes.listItem?.create(null, state.schema.nodes.paragraph?.create(null, inlineContent));
+          replacement = item ? type.create(null, item) : null;
+        } else replacement = type.create(typeName === "heading" ? { level: 2 } : null, inlineContent);
+        if (replacement) tr = tr.replaceWith(menuNodePos, menuNodePos + node.nodeSize, replacement);
+      }
+    }
+    if (action === "color-text" || action === "color-bg") {
+      const appearance = (node.attrs.appearance ?? {}) as { textColor?: string | null; backgroundColor?: string | null };
+      const updatedAppearance = { ...appearance, [action === "color-text" ? "textColor" : "backgroundColor"]: value || null };
+      if (!updatedAppearance.textColor && !updatedAppearance.backgroundColor) updatedAppearance.textColor = null;
+      tr = tr.setNodeMarkup(menuNodePos, undefined, { ...node.attrs, appearance: updatedAppearance.textColor || updatedAppearance.backgroundColor ? updatedAppearance : null });
+    }
+    if (tr.docChanged) dispatch(tr);
+    setBlockMenu(null);
+  };
+
+  const moveBlockToPage = async (pageId: string) => {
+    const editor = editorRef.current;
+    if (!editor || menuNodePos === null) return;
+    const state = editor.view.state;
+    const node = state.doc.nodeAt(menuNodePos);
+    if (!node) return;
+    const destination = pages.find((page) => page.id === pageId);
+    if (!destination) return;
+    try {
+      const response = await fetch(`/api/notes/documents/${pageId}`);
+      const result = await response.json();
+      if (!response.ok || typeof result.document?.content !== "string") throw new Error("Could not load destination page.");
+      const htmlBlock = DOMSerializer.fromSchema(state.schema).serializeNode(node) as HTMLElement;
+      const inlineText = inlineMarkdown(node);
+      const markdownBlock = node.type.name === "heading"
+        ? `${"#".repeat(Math.max(1, Math.min(6, Number(node.attrs.level) || 2)))} ${inlineText}`
+        : node.type.name === "bulletList"
+          ? Array.from({ length: node.childCount }, (_, index) => `- ${inlineMarkdown(node.child(index))}`).join("\n")
+          : node.type.name === "orderedList"
+            ? Array.from({ length: node.childCount }, (_, index) => `${index + 1}. ${inlineMarkdown(node.child(index))}`).join("\n")
+            : node.type.name === "image"
+              ? `![${String(node.attrs.alt || "Image")}](${String(node.attrs.src || "")})`
+              : node.type.name === "horizontalRule" ? "---" : inlineText;
+      const separator = result.document.content ? (looksLikeStoredHtml(result.document.content) ? "" : "\n\n") : "";
+      const movedBlock = looksLikeStoredHtml(result.document.content) ? htmlBlock.outerHTML : markdownBlock;
+      const saved = await fetch(`/api/notes/documents/${pageId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: `${result.document.content}${separator}${movedBlock}` }) });
+      if (!saved.ok) throw new Error("Could not move block to that page.");
+      editor.view.dispatch(state.tr.delete(menuNodePos, menuNodePos + node.nodeSize));
+      setBlockMenu(null);
+    } catch (error) { window.alert(error instanceof Error ? error.message : "Could not move block."); }
+  };
   useLayoutEffect(() => {
     // novel-lightweight appends its Tailwind preflight to <head> at module
     // load. Scope that reset to the editor: otherwise its unlayered rules
@@ -541,19 +701,20 @@ export function LoopRichTextEditor({
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const editor = editorRef.current;
-      if (editor && !legacyHtmlHydrated && editor.storage.markdown.getMarkdown() !== content) {
+      const editorContent = serializeAsHtml ? editor?.getHTML() : editor?.storage.markdown.getMarkdown();
+      if (editor && !legacyHtmlHydrated && editorContent !== content) {
         editor.commands.setContent(content);
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [content, legacyHtmlHydrated]);
+  }, [content, legacyHtmlHydrated, serializeAsHtml]);
 
   return (
-    <div className={`loop-rich-text-editor ${className}`}>
+    <div ref={containerRef} className={`loop-rich-text-editor ${className}`}>
       <NovelEditor
         className="tn-novel-editor w-full"
         defaultValue={initialLegacyHtml ? "" : content}
-        extensions={[TrailingParagraphExtension, TraderTable, TraderTableRow, TraderTableCell, TraderTableHeader, ImageAlignment, legacyHtmlExtension]}
+        extensions={[TrailingParagraphExtension, TraderTable, TraderTableRow, TraderTableCell, TraderTableHeader, BlockAppearance, ImageAlignment, legacyHtmlExtension]}
         editorProps={editorProps}
         disableLocalStorage
         handleImageUpload={onImageUpload}
@@ -566,12 +727,27 @@ export function LoopRichTextEditor({
           const instance = editor as unknown as NovelEditorInstance;
           editorRef.current = instance;
           try {
-            onChange(instance.storage.markdown.getMarkdown());
+            onChange(serializeAsHtml ? instance.getHTML() : instance.storage.markdown.getMarkdown());
           } catch (error) {
             console.error("Trader Notes Markdown serialization failed; changes were not saved.", error);
           }
         }}
       />
+      {blockMenu && <>
+        <button type="button" aria-label="Close block menu" className="tn-block-menu-dismiss" onClick={() => setBlockMenu(null)} />
+        <div ref={blockMenuRef} role="menu" aria-label="Block actions" className="tn-block-menu" style={{ left: blockMenu.left, top: blockMenu.top }}>
+          <button type="button" role="menuitem" onClick={() => runBlockAction("duplicate")}><Copy size={14}/>Duplicate</button>
+          <button type="button" role="menuitem" onClick={() => runBlockAction("delete")} className="tn-block-menu-danger"><Trash2 size={14}/>Delete</button>
+          <div className="tn-block-menu-separator" />
+          {supportsTextActions && <><button type="button" role="menuitem" onClick={() => { setMenuTurnOpen(!menuTurnOpen); setMenuColorOpen(false); setMenuPageOpen(false); }}>Turn into <span>›</span></button>
+          {menuTurnOpen && <div className="tn-block-submenu">{[["turn-text", "Text"], ["turn-heading", "Heading 2"], ["turn-bullet", "Bulleted list"], ["turn-numbered", "Numbered list"]].map(([action, label]) => <button key={action} type="button" onClick={() => runBlockAction(action as "turn-text" | "turn-heading" | "turn-bullet" | "turn-numbered")}>{label}</button>)}</div>}</>}
+          <button type="button" role="menuitem" onClick={() => { setMenuPageOpen(!menuPageOpen); setMenuTurnOpen(false); setMenuColorOpen(false); }}>Move to <span>›</span></button>
+          {menuPageOpen && <div className="tn-block-submenu">{pages.length ? pages.map((page) => <button key={page.id} type="button" onClick={() => void moveBlockToPage(page.id)}>{page.title}</button>) : <span className="tn-block-menu-empty">No other pages</span>}</div>}
+          {supportsTextActions && <><button type="button" role="menuitem" onClick={() => { setMenuColorOpen(!menuColorOpen); setMenuTurnOpen(false); setMenuPageOpen(false); }}><Palette size={14}/>Color <span>›</span></button>
+          {menuColorOpen && <div className="tn-block-color-panel"><strong>Text</strong><div>{[["Default", ""], ["Red", "#e03e3e"], ["Orange", "#d9730d"], ["Yellow", "#dfab01"], ["Green", "#448361"], ["Blue", "#337ea9"], ["Purple", "#9065b0"], ["Pink", "#c14c8a"]].map(([label, color]) => <button key={`text-${label}`} type="button" title={`${label} text`} onClick={() => runBlockAction("color-text", color)}><span style={{ color: color || "var(--foreground)" }}>A</span></button>)}</div><strong>Background</strong><div>{[["Default", ""], ["Red", "#fbe4e4"], ["Orange", "#faebdd"], ["Yellow", "#fbf3db"], ["Green", "#ddedea"], ["Blue", "#ddecf5"], ["Purple", "#eae4f2"], ["Pink", "#f4dfeb"]].map(([label, color]) => <button key={`bg-${label}`} type="button" title={`${label} background`} onClick={() => runBlockAction("color-bg", color)}><span style={{ background: color || "transparent" }}>A</span></button>)}</div></div>}
+          {menuColorOpen && <div className="tn-block-color-panel"><strong>Text</strong><div>{[["Default", ""], ["Red", "#e03e3e"], ["Orange", "#d9730d"], ["Yellow", "#dfab01"], ["Green", "#448361"], ["Blue", "#337ea9"], ["Purple", "#9065b0"], ["Pink", "#c14c8a"]].map(([label, color]) => <button key={`text-${label}`} type="button" title={`${label} text`} onClick={() => runBlockAction("color-text", color)}><span style={{ color: color || "var(--foreground)" }}>A</span></button>)}</div><strong>Background</strong><div>{[["Default", ""], ["Red", "#fbe4e4"], ["Orange", "#faebdd"], ["Yellow", "#fbf3db"], ["Green", "#ddedea"], ["Blue", "#ddecf5"], ["Purple", "#eae4f2"], ["Pink", "#f4dfeb"]].map(([label, color]) => <button key={`bg-${label}`} type="button" title={`${label} background`} onClick={() => runBlockAction("color-bg", color)}><span style={{ background: color || "transparent" }}>A</span></button>)}</div></div>}</>}
+        </div>
+      </>}
     </div>
   );
 }

@@ -169,6 +169,21 @@ body:has(.tn-scope) :is(.tippy-box:has(.novel-flex.novel-w-fit), [data-radix-pop
   border-bottom: 1px solid var(--tn-divider);
 }
 
+.tn-block-menu-dismiss { position: fixed; inset: 0; z-index: 79; cursor: default; background: transparent; }
+.tn-block-menu { position: fixed; z-index: 80; width: min(220px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-x: visible; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 10px; background: var(--popover); padding: 5px; color: var(--popover-foreground); box-shadow: 0 12px 36px oklch(0 0 0 / 20%); font-size: 13px; }
+.tn-block-menu > button, .tn-block-submenu button { display: flex; width: 100%; min-height: 32px; align-items: center; gap: 9px; border-radius: 6px; padding: 0 9px; text-align: left; }
+.tn-block-menu button:hover, .tn-block-submenu button:hover { background: var(--accent); }
+.tn-block-menu > button > span { margin-left: auto; color: var(--muted-foreground); }
+.tn-block-menu-danger { color: var(--destructive); }
+.tn-block-menu-separator { height: 1px; margin: 4px 3px; background: var(--border); }
+.tn-block-submenu { width: 100%; max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--popover); padding: 4px; }
+.tn-block-menu-empty { display: block; padding: 10px; color: var(--muted-foreground); font-size: 12px; }
+.tn-block-color-panel { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--popover); padding: 8px; }
+.tn-block-color-panel strong { display: block; margin: 2px 0 7px; color: var(--muted-foreground); font-size: 11px; font-weight: 600; }
+.tn-block-color-panel > div { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-bottom: 9px; }
+.tn-block-color-panel button { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 5px; }
+.tn-block-color-panel button span { display: grid; width: 19px; height: 19px; place-items: center; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; font-weight: 700; }
+
 .tn-overlay {
   background: oklch(0 0 0 / 48%);
 }

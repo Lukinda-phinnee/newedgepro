@@ -8,7 +8,7 @@ import { LoopRichTextEditor } from "@/components/trader-notes/loop-rich-text-edi
 
 export type WorkspaceDocument = { id: string; workspaceId: string; title: string; emoji: string | null; coverImageUrl: string | null; content: string };
 
-export function WorkspaceDocumentView({ document }: { document: WorkspaceDocument }) {
+export function WorkspaceDocumentView({ document, pages = [] }: { document: WorkspaceDocument; pages?: Array<{ id: string; title: string }> }) {
   const documentId = document.id;
   const [title, setTitle] = useState(document.title);
   const [content, setContent] = useState(document.content || "");
@@ -86,7 +86,7 @@ export function WorkspaceDocumentView({ document }: { document: WorkspaceDocumen
     </div>
     <div className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col px-5 pt-14 sm:px-8">
       <div className="flex items-center justify-between gap-3"><input aria-label="Page title" value={title} onChange={(event) => { setTitle(event.target.value); setSaved(false); }} placeholder="Untitled" className="tn-title-editable tn-page-title min-w-0 flex-1 border-0 bg-transparent p-0 text-[28px] font-semibold tracking-[-0.025em] text-[var(--tn-text)]"/><span className="flex shrink-0 items-center gap-1.5 text-xs text-[var(--tn-text-tertiary)]">{saving ? <><Loader2 size={13} className="animate-spin"/>Saving</> : saved ? <><Check size={13}/>Saved</> : "Unsaved"}</span></div>
-      <LoopRichTextEditor content={content} onChange={(markdown) => { setContent(markdown); setSaved(false); }} onImageUpload={uploadEditorImage} className="tn-rich-editor mt-5 flex-1" />
+      <LoopRichTextEditor content={content} onChange={(html) => { setContent(html); setSaved(false); }} onImageUpload={uploadEditorImage} pages={pages.filter((page) => page.id !== documentId)} serializeAsHtml className="tn-rich-editor mt-5 flex-1" />
     </div>
   </div>;
 }
