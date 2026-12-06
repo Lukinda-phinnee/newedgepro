@@ -14,7 +14,7 @@
     "db:migrate:notes": "node --env-file=.env.local src/lib/db/migrate-notes.mjs",
     "db:migrate:plans": "node --env-file=.env.local src/lib/db/migrate-plans.mjs",
     "db:migrate:chat": "node --env-file=.env.local src/lib/db/migrate-chat.mjs",
-    "postinstall": "node scripts/patch-next-themes.mjs"
+    "postinstall": "node scripts/patch-next-themes.mjs && node scripts/patch-novel-lightweight.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",

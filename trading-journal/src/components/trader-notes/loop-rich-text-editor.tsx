@@ -1,13 +1,393 @@
 "use client";
 
+import { Extension, Node } from "@tiptap/core";
 import { Editor } from "novel-lightweight";
-import { Extension } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
-import type { EditorProps } from "@tiptap/pm/view";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Plugin, Selection } from "@tiptap/pm/state";
+import { toggleMark } from "@tiptap/pm/commands";
+import { DOMParser as ProseMirrorDOMParser, Fragment } from "@tiptap/pm/model";
+import { type EditorProps } from "@tiptap/pm/view";
+import { addRowAfter, fixTables, tableNodes } from "prosemirror-tables";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 type EditorComponentType = (props: Record<string, unknown>) => ReactNode;
 const NovelEditor = Editor as unknown as EditorComponentType;
+const EMPTY_TABLE_HEADER_SENTINEL = "\u200B";
+const NUMBERED_TABLE_HEADER_SENTINEL = "\u2060";
+const tableSpecs = tableNodes({ tableGroup: "block", cellContent: "block+", cellAttributes: {} });
+const ensureTableNumberColumns = (state: import("@tiptap/pm/state").EditorState) => {
+  const transaction = state.tr;
+  let changed = false;
+  state.doc.descendants((table, position) => {
+    if (table.type.name !== "table") return;
+    const rows: import("@tiptap/pm/model").Node[] = [];
+    table.forEach((row) => {
+      const firstCell = row.firstChild;
+      if (firstCell?.attrs.rowNumber === true) {
+        rows.push(row);
+        return;
+      }
+      const numberCell = state.schema.nodes.tableCell?.createAndFill({ rowNumber: true });
+      if (!numberCell) {
+        rows.push(row);
+        return;
+      }
+      rows.push(row.copy(Fragment.fromArray([numberCell, ...row.content.content])));
+      changed = true;
+    });
+    if (rows.some((row, index) => row !== table.child(index))) {
+      const updatedTable = table.copy(Fragment.fromArray(rows));
+      const from = transaction.mapping.map(position, 1);
+      const to = transaction.mapping.map(position + table.nodeSize, -1);
+      transaction.replaceWith(from, to, updatedTable);
+    }
+    return false;
+  });
+  return changed && transaction.docChanged ? transaction : null;
+};
+const TraderTable = Node.create({
+  name: "table", group: "block", content: "tableRow+", isolating: true, tableRole: "table",
+  extendNodeSchema(extension) { return extension.name === "table" ? { tableRole: "table" } : {}; },
+  parseHTML() { return [{ tag: "table" }]; },
+  renderHTML({ HTMLAttributes }) { return ["table", HTMLAttributes, ["tbody", 0]]; },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const view = editor.view;
+      const block = document.createElement("div");
+      block.className = "tn-table-block";
+      const header = document.createElement("div");
+      header.className = "tn-table-block-header";
+      header.contentEditable = "false";
+      header.setAttribute("role", "toolbar");
+      header.setAttribute("aria-label", "Table formatting");
+      const title = document.createElement("span");
+      title.className = "tn-table-block-label";
+      title.textContent = "Table";
+      header.append(title);
+      const actions = document.createElement("div");
+      actions.className = "tn-table-block-actions";
+      const makeButton = (label: string, text: string, action: () => void) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tn-table-format-button";
+        button.textContent = text;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+        button.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); action(); view.focus(); });
+        actions.append(button);
+      };
+      const runAtTableEnd = (axis: "row" | "column") => {
+        const pos = typeof getPos === "function" ? getPos() : false;
+        if (typeof pos !== "number") return;
+        const table = view.state.doc.nodeAt(pos);
+        if (table?.type.name !== "table" || !table.childCount) return;
+        let cellPosition = pos + 2;
+        if (axis === "row") {
+          let rowOffset = 0;
+          for (let index = 0; index < table.childCount - 1; index += 1) rowOffset += table.child(index).nodeSize;
+          cellPosition += rowOffset;
+          view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(cellPosition + 1), 1)));
+          if (addRowAfter(view.state, view.dispatch)) view.focus();
+          return;
+        }
+
+        const transaction = view.state.tr;
+        let rowOffset = 0;
+        let newHeaderCellPosition: number | null = null;
+        table.forEach((row, _offset, rowIndex) => {
+          const rowPosition = pos + 1 + rowOffset;
+          const insertPosition = transaction.mapping.map(rowPosition + row.nodeSize - 1);
+          const cellType = row.lastChild?.type;
+          const newCell = cellType?.createAndFill();
+          if (newCell) {
+            transaction.insert(insertPosition, newCell);
+            if (rowIndex === 0) newHeaderCellPosition = insertPosition;
+          }
+          rowOffset += row.nodeSize;
+        });
+        if (transaction.docChanged && newHeaderCellPosition !== null) {
+          transaction.setSelection(Selection.near(transaction.doc.resolve(newHeaderCellPosition + 2), 1));
+          view.dispatch(transaction);
+          view.focus();
+        }
+      };
+      makeButton("Bold selected text", "B", () => {
+        const mark = view.state.schema.marks.bold;
+        if (mark) toggleMark(mark)(view.state, view.dispatch);
+      });
+      makeButton("Italicize selected text", "I", () => {
+        const mark = view.state.schema.marks.italic;
+        if (mark) toggleMark(mark)(view.state, view.dispatch);
+      });
+      const alignCell = (align: "left" | "center" | "right") => {
+        const { $from } = view.state.selection;
+        for (let depth = $from.depth; depth > 0; depth -= 1) {
+          const current = $from.node(depth);
+          if (current.type.name === "tableCell" || current.type.name === "tableHeader") {
+            const pos = $from.before(depth);
+            view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, align }));
+            return;
+          }
+        }
+      };
+      makeButton("Align cell text left", "≡", () => alignCell("left"));
+      makeButton("Center cell text", "☰", () => alignCell("center"));
+      makeButton("Align cell text right", "≡", () => alignCell("right"));
+      header.append(actions);
+      const table = document.createElement("table");
+      table.className = "tn-table-content";
+      const tbody = document.createElement("tbody");
+      table.append(tbody);
+      const rowControl = document.createElement("button");
+      rowControl.type = "button";
+      rowControl.className = "tn-table-edge-control tn-table-row-control";
+      rowControl.textContent = "+";
+      rowControl.setAttribute("aria-label", "Add row");
+      rowControl.title = "Add row";
+      rowControl.addEventListener("mousedown", (event) => event.preventDefault());
+      rowControl.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); runAtTableEnd("row"); });
+      const columnControl = document.createElement("button");
+      columnControl.type = "button";
+      columnControl.className = "tn-table-edge-control tn-table-column-control";
+      columnControl.textContent = "+";
+      columnControl.setAttribute("aria-label", "Add column");
+      columnControl.title = "Add column";
+      columnControl.addEventListener("mousedown", (event) => event.preventDefault());
+      columnControl.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); runAtTableEnd("column"); });
+      const grid = document.createElement("div");
+      grid.className = "tn-table-grid";
+      grid.append(table, columnControl);
+      block.append(header, grid, rowControl);
+      return {
+        dom: block,
+        contentDOM: tbody,
+        update(updatedNode) { return updatedNode.type === node.type; },
+        ignoreMutation(mutation) { return mutation.type === "attributes" && mutation.target === block; },
+      };
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: { out: string; write: (value: string) => void; renderInline: (node: import("@tiptap/pm/model").Node, fromBlockStart?: boolean) => void; ensureNewLine: () => void; closeBlock: (node: import("@tiptap/pm/model").Node) => void }, node: import("@tiptap/pm/model").Node) {
+          node.forEach((row, _offset, rowIndex) => {
+            const cells: string[] = [];
+            row.forEach((cell) => {
+              const blocks: string[] = [];
+              cell.forEach((block) => {
+                const start = state.out.length;
+                state.renderInline(block, false);
+                blocks.push(state.out.slice(start));
+                state.out = state.out.slice(0, start);
+              });
+              cells.push(blocks.join("<br>").replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>"));
+            });
+            // markdown-it requires a non-empty first heading cell to recognize
+            // a table. Preserve an empty visible header with a stripped sentinel.
+            if (rowIndex === 0 && cells.length && row.firstChild?.attrs.rowNumber === true) {
+              cells[0] = NUMBERED_TABLE_HEADER_SENTINEL;
+            } else if (rowIndex === 0 && cells.length && !cells[0].trim()) {
+              cells[0] = EMPTY_TABLE_HEADER_SENTINEL;
+            }
+            state.write(`| ${cells.join(" | ")} |`);
+            state.ensureNewLine();
+            if (rowIndex === 0) {
+              state.write(`| ${cells.map(() => "---").join(" | ")} |`);
+              state.ensureNewLine();
+            }
+          });
+          state.closeBlock(node);
+        },
+        parse: {
+          updateDOM(element: HTMLElement) {
+            const removeMarker = (cell: Element, marker: string) => {
+              const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+              let textNode: Text | null;
+              while ((textNode = walker.nextNode() as Text | null)) {
+                textNode.textContent = textNode.textContent?.replaceAll(marker, "") ?? "";
+              }
+            };
+            element.querySelectorAll("table").forEach((table) => {
+              const firstHeader = table.querySelector("thead tr, tbody tr");
+              const firstCell = firstHeader?.firstElementChild;
+              if (!firstCell) return;
+              const hasNumberColumn = firstCell.textContent?.includes(NUMBERED_TABLE_HEADER_SENTINEL) ?? false;
+              if (hasNumberColumn) {
+                removeMarker(firstCell, NUMBERED_TABLE_HEADER_SENTINEL);
+                const spacerCell = document.createElement("td");
+                spacerCell.setAttribute("data-row-number", "true");
+                spacerCell.setAttribute("contenteditable", "false");
+                spacerCell.innerHTML = firstCell.innerHTML;
+                firstCell.replaceWith(spacerCell);
+                const rows = Array.from(table.querySelectorAll("tr"));
+                rows.slice(1).forEach((row) => {
+                  row.firstElementChild?.setAttribute("data-row-number", "true");
+                  row.firstElementChild?.setAttribute("contenteditable", "false");
+                });
+              } else {
+                element.querySelectorAll("th").forEach((cell) => removeMarker(cell, EMPTY_TABLE_HEADER_SENTINEL));
+              }
+            });
+          },
+        },
+      },
+    };
+  },
+  addProseMirrorPlugins() {
+    type ResizeState =
+      | { kind: "column"; table: HTMLTableElement; tablePos: number; column: number; startX: number; startWidth: number; currentWidth: number }
+      | { kind: "row"; row: HTMLTableRowElement; rowPos: number; startY: number; startHeight: number };
+    let resize: ResizeState | null = null;
+    return [new Plugin({
+      appendTransaction(transactions, oldState, newState) {
+        if (!transactions.some((transaction) => transaction.docChanged)) return null;
+        return fixTables(newState, oldState) ?? ensureTableNumberColumns(newState);
+      },
+      props: {
+        handleKeyDown(view, event) {
+          if (event.key !== "Tab" || event.shiftKey) return false;
+          const { $from } = view.state.selection;
+          let tableDepth = -1;
+          for (let depth = $from.depth; depth > 0; depth -= 1) {
+            if ($from.node(depth).type.name === "table") { tableDepth = depth; break; }
+          }
+          if (tableDepth < 0 || $from.depth < tableDepth + 2) return false;
+          const table = $from.node(tableDepth);
+          const rowDepth = tableDepth + 1;
+          if ($from.index(tableDepth) !== table.childCount - 1 || $from.index(rowDepth) !== $from.node(rowDepth).childCount - 1) return false;
+          if (!addRowAfter(view.state, view.dispatch)) return false;
+          event.preventDefault();
+          return true;
+        },
+        handleDOMEvents: {
+          pointerdown(view, event) {
+            if (event.button !== 0 || (event.target as HTMLElement | null)?.closest(".tn-table-row-insert")) return false;
+            const target = event.target as HTMLElement | null;
+            const cell = target?.closest("td, th") as HTMLTableCellElement | null;
+            const table = cell?.closest("table") as HTMLTableElement | null;
+            const row = target?.closest("tr") as HTMLTableRowElement | null;
+            const isLastColumn = cell && table && cell.cellIndex === (table.rows[0]?.cells.length ?? 0) - 1;
+            if (cell && table && !isLastColumn && cell.getBoundingClientRect().right - event.clientX >= 0 && cell.getBoundingClientRect().right - event.clientX <= 4) {
+              const startWidth = cell.getBoundingClientRect().width;
+              resize = { kind: "column", table, tablePos: view.posAtDOM(table, 0), column: cell.cellIndex, startX: event.clientX, startWidth, currentWidth: startWidth };
+              event.preventDefault();
+              return true;
+            }
+            if (row && row.getBoundingClientRect().bottom - event.clientY <= 5) {
+              resize = { kind: "row", row, rowPos: view.posAtDOM(row, 0), startY: event.clientY, startHeight: row.getBoundingClientRect().height };
+              event.preventDefault();
+              return true;
+            }
+            return false;
+          },
+        },
+      },
+      view(view) {
+        queueMicrotask(() => {
+          if (view.isDestroyed) return;
+          const repair = fixTables(view.state);
+          if (repair) view.dispatch(repair);
+          const numbered = ensureTableNumberColumns(view.state);
+          if (numbered) view.dispatch(numbered);
+        });
+        const onPointerMove = (event: PointerEvent) => {
+          if (!resize) {
+            view.dom.querySelectorAll(".tn-column-resize-active, .tn-row-resize-active, .tn-row-insert-active").forEach((element) => {
+              element.classList.remove("tn-column-resize-active", "tn-row-resize-active", "tn-row-insert-active");
+            });
+            const target = event.target as HTMLElement | null;
+            const cell = target?.closest("td, th") as HTMLTableCellElement | null;
+            const row = target?.closest("tr") as HTMLTableRowElement | null;
+            if (cell && view.dom.contains(cell) && Math.abs(cell.getBoundingClientRect().right - event.clientX) <= 5) cell.classList.add("tn-column-resize-active");
+            if (row && view.dom.contains(row) && Math.abs(row.getBoundingClientRect().bottom - event.clientY) <= 5) row.classList.add("tn-row-resize-active");
+            const table = row?.closest("table");
+            if (table && row && event.clientX >= table.getBoundingClientRect().left && event.clientX <= table.getBoundingClientRect().left + 32 && Math.abs(row.getBoundingClientRect().top - event.clientY) <= 5 && row.cells.item(0)?.tagName !== "TH") {
+              row.classList.add("tn-row-insert-active");
+            }
+            return;
+          }
+          if (resize.kind === "row") {
+            resize.row.style.height = `${Math.max(34, resize.startHeight + event.clientY - resize.startY)}px`;
+            return;
+          }
+          const currentResize = resize;
+          const width = Math.max(72, currentResize.startWidth + event.clientX - currentResize.startX);
+          currentResize.currentWidth = width;
+          Array.from(currentResize.table.rows).forEach((row) => {
+            const cell = row.cells.item(currentResize.column);
+            if (cell) cell.style.width = `${width}px`;
+          });
+        };
+        const onPointerUp = () => {
+          if (!resize) return;
+          const currentResize = resize;
+          resize = null;
+          if (currentResize.kind === "row") {
+            const height = Math.max(34, Math.round(currentResize.row.getBoundingClientRect().height));
+            const rowNode = view.state.doc.nodeAt(currentResize.rowPos);
+            if (rowNode?.type.name === "tableRow") view.dispatch(view.state.tr.setNodeMarkup(currentResize.rowPos, undefined, { ...rowNode.attrs, height: `${height}px` }));
+            return;
+          }
+          const width = Math.max(72, Math.round(currentResize.currentWidth));
+          const tableNode = view.state.doc.nodeAt(currentResize.tablePos);
+          if (!tableNode?.type || tableNode.type.name !== "table") return;
+          const transaction = view.state.tr;
+          let rowOffset = 0;
+          tableNode.forEach((row) => {
+            let cellOffset = 0;
+            let cellIndex = 0;
+            row.forEach((cell) => {
+              if (cellIndex === currentResize.column) {
+                const cellPosition = currentResize.tablePos + 1 + rowOffset + 1 + cellOffset;
+                transaction.setNodeMarkup(cellPosition, undefined, { ...cell.attrs, colwidth: [width] });
+              }
+              cellIndex += 1;
+              cellOffset += cell.nodeSize;
+            });
+            rowOffset += row.nodeSize;
+          });
+          if (transaction.docChanged) view.dispatch(transaction);
+        };
+        document.addEventListener("pointermove", onPointerMove);
+        document.addEventListener("pointerup", onPointerUp);
+        return { destroy: () => { document.removeEventListener("pointermove", onPointerMove); document.removeEventListener("pointerup", onPointerUp); } };
+      },
+    })];
+  },
+});
+const TraderTableRow = Node.create({ name: "tableRow", content: "(tableCell|tableHeader)+", tableRole: "row", extendNodeSchema(extension) { return extension.name === "tableRow" ? { tableRole: "row" } : {}; }, addAttributes() { return { height: { default: null, parseHTML: (element: HTMLElement) => element.style.height || null, renderHTML: (attrs: { height?: string | null }) => attrs.height ? { style: `height:${attrs.height}` } : {} } }; }, parseHTML() { return [{ tag: "tr" }]; }, renderHTML({ HTMLAttributes }) { return ["tr", HTMLAttributes, 0]; } });
+const cellSpec = tableSpecs.table_cell;
+const headerSpec = tableSpecs.table_header;
+const cellAttributesWithWidth = (attributes: Record<string, unknown>) => ({
+  ...attributes,
+  colwidth: {
+    default: null,
+    parseHTML: (element: HTMLElement) => {
+      const value = element.getAttribute("data-colwidth");
+      return value ? value.split(",").map(Number) : null;
+    },
+    renderHTML: ({ colwidth }: { colwidth?: number[] | null }) => colwidth?.[0] ? { style: `width:${colwidth[0]}px`, "data-colwidth": colwidth.join(",") } : {},
+  },
+  align: {
+    default: "left",
+    parseHTML: (element: HTMLElement) => element.style.textAlign || "left",
+    renderHTML: ({ align }: { align?: string }) => align && align !== "left" ? { style: `text-align:${align}` } : {},
+  },
+  rowNumber: {
+    default: false,
+    parseHTML: (element: HTMLElement) => element.getAttribute("data-row-number") === "true",
+    renderHTML: ({ rowNumber }: { rowNumber?: boolean }) => rowNumber ? { "data-row-number": "true", contenteditable: "false" } : {},
+  },
+});
+const TraderTableCell = Node.create({ name: "tableCell", content: "paragraph+", isolating: true, tableRole: "cell", extendNodeSchema(extension) { return extension.name === "tableCell" ? { tableRole: "cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(cellSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "td" }]; }, renderHTML({ HTMLAttributes }) { return ["td", HTMLAttributes, 0]; } });
+const TraderTableHeader = Node.create({ name: "tableHeader", content: "paragraph+", isolating: true, tableRole: "header_cell", extendNodeSchema(extension) { return extension.name === "tableHeader" ? { tableRole: "header_cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(headerSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "th" }]; }, renderHTML({ HTMLAttributes }) { return ["th", HTMLAttributes, 0]; } });
+const ImageAlignment = Extension.create({
+  name: "traderImageAlignment",
+  addGlobalAttributes() {
+    return [{ types: ["image"], attributes: { align: { default: "left", parseHTML: (element: HTMLElement) => element.getAttribute("data-align") || "left", renderHTML: (attributes: { align?: string }) => ({ "data-align": attributes.align || "left" }) } } }];
+  },
+});
+const looksLikeStoredHtml = (value: string) => /<(?:table|p|h[1-6]|ul|ol|blockquote|div|img|hr)\b/i.test(value);
 const TrailingParagraphExtension = Extension.create({
   name: "trailingEditableParagraph",
   addProseMirrorPlugins() {
@@ -19,8 +399,9 @@ const TrailingParagraphExtension = Extension.create({
           doc.descendants((node) => { if (node.type.name === "image") count += 1; });
           return count;
         };
-        const transaction = newState.tr;
-        if (countImages(newState.doc) > countImages(_oldState.doc)) {
+        let transaction = newState.tr;
+        const imageAdded = countImages(newState.doc) > countImages(_oldState.doc);
+        if (imageAdded) {
           let previousPosition = 0;
           for (let index = 0; index < newState.doc.childCount; index += 1) {
             const node = newState.doc.child(index);
@@ -34,8 +415,12 @@ const TrailingParagraphExtension = Extension.create({
           }
         }
         const paragraph = newState.schema.nodes.paragraph;
-        if (paragraph && transaction.doc.lastChild?.type.name !== "paragraph") {
+        const last = transaction.doc.lastChild;
+        if (paragraph && (last?.type.name !== "paragraph" || (last.content.size > 0 && !imageAdded))) {
           transaction.insert(transaction.doc.content.size, paragraph.create());
+        }
+        if (imageAdded && transaction.doc.lastChild?.type.name === "paragraph" && !transaction.doc.lastChild.textContent) {
+          transaction = transaction.setSelection(Selection.near(transaction.doc.resolve(transaction.doc.content.size - 1), 1));
         }
         return transaction.docChanged ? transaction : null;
       },
@@ -45,7 +430,10 @@ const TrailingParagraphExtension = Extension.create({
 
 type NovelEditorInstance = {
   storage: { markdown: { getMarkdown: () => string } };
-  commands: { setContent: (content: string) => void };
+  commands: { setContent: (content: string) => void; insertContent: (content: unknown) => boolean; updateAttributes: (type: string, attrs: Record<string, unknown>) => boolean };
+  state: { selection: { $from: { depth: number; node: (depth: number) => { type: { name: string }; childCount: number }; before: (depth: number) => number } }; tr: unknown };
+  view: { state: import("@tiptap/pm/state").EditorState; dispatch: (transaction: import("@tiptap/pm/state").Transaction) => void; focus: () => void };
+  getHTML: () => string;
 };
 
 export function LoopRichTextEditor({
@@ -60,6 +448,28 @@ export function LoopRichTextEditor({
   className?: string;
 }) {
   const editorRef = useRef<NovelEditorInstance | null>(null);
+  const [initialLegacyHtml] = useState(() => looksLikeStoredHtml(content) ? content : null);
+  const [legacyHtmlHydrated, setLegacyHtmlHydrated] = useState(!initialLegacyHtml);
+  const legacyHtmlExtension = useMemo(() => Extension.create({
+    name: "traderNotesLegacyHtmlHydration",
+    addProseMirrorPlugins() {
+      if (!initialLegacyHtml) return [];
+      return [new Plugin({
+        view(view) {
+          const html = initialLegacyHtml;
+          queueMicrotask(() => {
+            if (view.isDestroyed) return;
+            const template = document.createElement("template");
+            template.innerHTML = html;
+            const parsed = ProseMirrorDOMParser.fromSchema(view.state.schema).parse(template.content);
+            view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, parsed.content));
+            setLegacyHtmlHydrated(true);
+          });
+          return {};
+        },
+      })];
+    },
+  }), [initialLegacyHtml, setLegacyHtmlHydrated]);
   const editorProps: EditorProps = {
     handleDrop(view, event, _slice, moved) {
       if (moved) return false;
@@ -131,19 +541,19 @@ export function LoopRichTextEditor({
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const editor = editorRef.current;
-      if (editor && editor.storage.markdown.getMarkdown() !== content) {
+      if (editor && !legacyHtmlHydrated && editor.storage.markdown.getMarkdown() !== content) {
         editor.commands.setContent(content);
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [content]);
+  }, [content, legacyHtmlHydrated]);
 
   return (
     <div className={`loop-rich-text-editor ${className}`}>
       <NovelEditor
         className="tn-novel-editor w-full"
-        defaultValue={content}
-        extensions={[TrailingParagraphExtension]}
+        defaultValue={initialLegacyHtml ? "" : content}
+        extensions={[TrailingParagraphExtension, TraderTable, TraderTableRow, TraderTableCell, TraderTableHeader, ImageAlignment, legacyHtmlExtension]}
         editorProps={editorProps}
         disableLocalStorage
         handleImageUpload={onImageUpload}
@@ -155,7 +565,11 @@ export function LoopRichTextEditor({
           if (!editor) return;
           const instance = editor as unknown as NovelEditorInstance;
           editorRef.current = instance;
-          onChange(instance.storage.markdown.getMarkdown());
+          try {
+            onChange(instance.storage.markdown.getMarkdown());
+          } catch (error) {
+            console.error("Trader Notes Markdown serialization failed; changes were not saved.", error);
+          }
         }}
       />
     </div>

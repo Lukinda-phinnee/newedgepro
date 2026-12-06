@@ -50,6 +50,92 @@ html.dark .tn-scope {
   opacity: 0.8;
 }
 
+/* Novel renders its selection toolbar in a body-level Tippy portal. Use the
+   app's root theme tokens so it follows the active light/dark appearance. */
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) {
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 10px 28px oklch(0 0 0 / 18%), 0 2px 6px oklch(0 0 0 / 10%);
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) .tippy-content { padding: 0; }
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) .novel-flex.novel-w-fit {
+  min-height: 38px;
+  align-items: center;
+  border-color: var(--border) !important;
+  border-radius: 9px;
+  background: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+  box-shadow: none !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) .novel-divide-x > :not([hidden]) ~ :not([hidden]) {
+  border-inline-start-color: var(--border) !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button {
+  border-radius: 6px;
+  color: var(--popover-foreground) !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button:hover,
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button:focus-visible {
+  background: var(--accent) !important;
+  color: var(--accent-foreground) !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button:has(.novel-text-blue-500),
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button:has(svg.lucide-check) {
+  background: var(--accent) !important;
+  color: var(--accent-foreground) !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button[aria-expanded="true"],
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button[aria-expanded="true"],
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button:has(span[style]) {
+  background: var(--accent) !important;
+  color: var(--accent-foreground) !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button svg { color: currentColor !important; }
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) button:has(.novel-text-blue-500) svg { color: var(--primary) !important; }
+body:has(.tn-scope) [data-radix-popper-content-wrapper] .novel-bg-white,
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) form.novel-bg-white {
+  border-color: var(--border) !important;
+  background: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+  box-shadow: 0 10px 28px oklch(0 0 0 / 18%), 0 2px 6px oklch(0 0 0 / 10%);
+}
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button,
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) form button {
+  min-height: 32px;
+  border-radius: 7px;
+  color: var(--popover-foreground) !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button:hover,
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button:focus-visible,
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) form button:hover,
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) form button:focus-visible {
+  background: var(--accent) !important;
+  color: var(--accent-foreground) !important;
+}
+body:has(.tn-scope) [data-radix-popper-content-wrapper] button:has(svg.lucide-check) { background: var(--accent) !important; }
+body:has(.tn-scope) [data-radix-popper-content-wrapper] .novel-text-stone-500 { color: var(--muted-foreground) !important; }
+body:has(.tn-scope) [data-radix-popper-content-wrapper] .novel-border-stone-200 { border-color: var(--border) !important; }
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) input.novel-bg-white {
+  min-width: 0;
+  border: 1px solid var(--input) !important;
+  border-radius: 6px;
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+}
+body:has(.tn-scope) .tippy-box:has(.novel-flex.novel-w-fit) input::placeholder { color: var(--muted-foreground); }
+body:has(.tn-scope) :is(.tippy-box:has(.novel-flex.novel-w-fit), [data-radix-popper-content-wrapper]) :is(button, input):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(.tn-scope) :is(.tippy-box:has(.novel-flex.novel-w-fit), [data-radix-popper-content-wrapper]) * { transition-duration: 0.01ms !important; }
+}
+
 .tn-sidebar {
   background: var(--tn-sidebar);
   border-right: 1px solid var(--tn-sidebar-edge);
@@ -237,6 +323,48 @@ html.dark .tn-scope {
 .tn-novel-editor .ProseMirror { min-height: 100%; flex: 1 1 auto; padding: 10px 0 24px; color: var(--tn-text); }
 .tn-novel-editor .ProseMirror:focus { outline: none; }
 .tn-novel-editor .ProseMirror > p:last-child:empty { min-height: 1.75em; }
+.tn-table-block { position: relative; width: 100%; margin: 1.15em 0 1.65em; }
+.tn-table-block-header { display: flex; min-height: 34px; align-items: center; justify-content: space-between; gap: 12px; background: transparent; padding: 2px 0 5px; }
+.tn-table-block-label { color: var(--tn-text-secondary); font-size: 11px; font-weight: 650; letter-spacing: .035em; text-transform: uppercase; }
+.tn-table-block-actions { display: flex; align-items: center; gap: 3px; }
+.tn-table-format-button { display: inline-flex; min-width: 28px; height: 27px; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; padding: 0 8px; color: var(--tn-text-secondary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tn-table-format-button:hover { background: var(--tn-surface-hover); color: var(--tn-text); }
+.tn-table-format-button:focus-visible, .tn-table-edge-control:focus-visible { outline: 2px solid var(--tn-accent); outline-offset: 1px; }
+.tn-table-grid { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 30px; align-items: stretch; }
+.tn-novel-editor .ProseMirror table.tn-table-content { width: 100%; min-width: 360px; margin: 0; border: 1px solid var(--tn-border); border-right: 0; border-radius: 9px 0 0 9px; border-collapse: separate; border-spacing: 0; overflow: hidden; table-layout: fixed; color: var(--tn-text); }
+.tn-novel-editor .ProseMirror td .is-empty::before, .tn-novel-editor .ProseMirror th .is-empty::before { content: none !important; }
+.tn-table-edge-control { z-index: 4; display: grid; place-items: center; border: 1px solid var(--tn-border); background: var(--tn-canvas-soft); padding: 0; color: var(--tn-accent); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.tn-table-edge-control:hover { background: var(--tn-surface-hover); }
+.tn-table-row-control { width: 100%; height: 28px; margin-top: -1px; border-radius: 0 0 8px 8px; font-size: 18px; }
+.tn-table-column-control { width: 30px; min-height: 100%; margin-left: -1px; border-radius: 0 9px 9px 0; font-size: 18px; }
+.tn-novel-editor .ProseMirror th, .tn-novel-editor .ProseMirror td { position: relative; min-width: 88px; border-right: 1px solid var(--tn-border); border-bottom: 1px solid var(--tn-border); padding: 9px 12px; vertical-align: top; text-align: left; }
+.tn-novel-editor .ProseMirror tr > th:first-child, .tn-novel-editor .ProseMirror tr > td:first-child { width: 30px; min-width: 30px; max-width: 30px; padding-right: 3px; padding-left: 3px; }
+.tn-novel-editor .ProseMirror td[data-row-number="true"] { width: 30px; min-width: 30px; max-width: 30px; background: var(--tn-canvas-soft); padding: 9px 3px; color: var(--tn-text-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; }
+.tn-novel-editor .ProseMirror tr:has(th) > td[data-row-number="true"] { background: var(--tn-canvas-soft); }
+.tn-novel-editor .ProseMirror th::after, .tn-novel-editor .ProseMirror td::after { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 3; width: 6px; content: ""; cursor: col-resize; }
+.tn-novel-editor .ProseMirror th.tn-column-resize-active::after, .tn-novel-editor .ProseMirror td.tn-column-resize-active::after { background: var(--tn-accent); }
+.tn-novel-editor .ProseMirror tr > td::before, .tn-novel-editor .ProseMirror tr > th::before { position: absolute; right: 0; bottom: -3px; left: 0; z-index: 2; height: 6px; content: ""; cursor: row-resize; }
+.tn-novel-editor .ProseMirror tr.tn-row-resize-active > td::before, .tn-novel-editor .ProseMirror tr.tn-row-resize-active > th::before { background: var(--tn-accent); }
+.tn-novel-editor .ProseMirror th { background: var(--tn-canvas-soft); color: var(--tn-text); font-size: 12px; font-weight: 650; }
+.tn-novel-editor .ProseMirror td { background: var(--tn-surface); }
+.tn-novel-editor .ProseMirror tr:last-child td { border-bottom: 0; }
+.tn-novel-editor .ProseMirror th:last-child, .tn-novel-editor .ProseMirror td:last-child { border-right: 0; }
+.tn-novel-editor .ProseMirror tbody { counter-reset: tn-row; }
+.tn-novel-editor .ProseMirror tbody tr { counter-increment: tn-row; }
+.tn-novel-editor .ProseMirror tbody tr:has(th) { counter-increment: none; }
+.tn-novel-editor .ProseMirror tbody tr > td[data-row-number="true"]::before { display: block; content: counter(tn-row); color: var(--tn-text-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; }
+.tn-novel-editor .ProseMirror tbody tr:has(th) > td[data-row-number="true"]::before { content: none; }
+.tn-novel-editor .ProseMirror tbody tr:not(:has(td[data-row-number="true"]))::before { display: table-cell; width: 28px; min-width: 28px; max-width: 28px; border-right: 1px solid var(--tn-border); border-bottom: 1px solid var(--tn-border); background: var(--tn-canvas-soft); padding: 9px 3px; color: var(--tn-text-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; vertical-align: top; content: counter(tn-row); }
+.tn-novel-editor .ProseMirror tbody tr:last-child:not(:has(td[data-row-number="true"]))::before { border-bottom: 0; }
+.tn-table-row-insert { position: absolute; top: 0; left: -23px; z-index: 5; display: grid; width: 18px; height: 18px; place-items: center; transform: translateY(-50%); border: 1px solid var(--tn-border); border-radius: 999px; background: var(--tn-surface); padding: 0; color: var(--tn-accent); font: inherit; font-size: 14px; line-height: 1; opacity: 0; box-shadow: 0 1px 4px oklch(0 0 0 / 12%); cursor: pointer; transition: opacity 100ms var(--tn-ease), background-color 100ms var(--tn-ease); }
+.tn-novel-editor .ProseMirror tr.tn-row-insert-active .tn-table-row-insert, .tn-novel-editor .ProseMirror .tn-table-row-insert:focus-visible { opacity: 1; }
+.tn-novel-editor .ProseMirror .tn-table-row-insert:hover { background: var(--tn-canvas-soft); }
+.tn-novel-editor .ProseMirror img.ProseMirror-selectednode { outline: 2px solid color-mix(in oklab, var(--tn-accent) 60%, transparent); outline-offset: 3px; }
+.tn-novel-editor .ProseMirror img { max-width: 100%; height: auto; }
+.tn-novel-editor .ProseMirror img[data-align="left"] { display: block; margin-left: 0; margin-right: auto; }
+.tn-novel-editor .ProseMirror img[data-align="center"] { display: block; margin-inline: auto; }
+.tn-novel-editor .ProseMirror img[data-align="right"] { display: block; margin-left: auto; margin-right: 0; }
+.tn-novel-editor .control.direction.w.resizable, .tn-novel-editor .control.direction.e.resizable { width: 8px !important; height: 22px !important; margin-top: -11px !important; margin-left: -4px !important; border: 0 !important; border-radius: 5px !important; background: var(--tn-accent) !important; box-shadow: 0 1px 4px oklch(0 0 0 / 22%); cursor: ew-resize !important; }
 .tn-scope .tn-novel-editor .ProseMirror ul:not([data-type="taskList"]) {
   margin: 0.4em 0 0.8em !important;
   padding-left: 1.6em !important;
