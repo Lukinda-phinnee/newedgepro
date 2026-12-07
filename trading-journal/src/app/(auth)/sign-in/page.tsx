@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignInPage() {
-  return <AuthSplitScreen />;
+  return <AuthSplitScreen year={new Date().getFullYear()} />;
 }
