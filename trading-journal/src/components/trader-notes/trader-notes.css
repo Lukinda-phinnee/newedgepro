@@ -345,22 +345,29 @@ body:has(.tn-scope) :is(.tippy-box:has(.novel-flex.novel-w-fit), [data-radix-pop
 .tn-table-format-button { display: inline-flex; min-width: 28px; height: 27px; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; padding: 0 8px; color: var(--tn-text-secondary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .tn-table-format-button:hover { background: var(--tn-surface-hover); color: var(--tn-text); }
 .tn-table-format-button:focus-visible, .tn-table-edge-control:focus-visible { outline: 2px solid var(--tn-accent); outline-offset: 1px; }
-.tn-table-grid { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 30px; align-items: stretch; }
+.tn-table-grid { position: relative; display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) 30px; align-items: stretch; }
 .tn-novel-editor .ProseMirror table.tn-table-content { width: 100%; min-width: 360px; margin: 0; border: 1px solid var(--tn-border); border-right: 0; border-radius: 9px 0 0 0; border-collapse: separate; border-spacing: 0; overflow: hidden; table-layout: fixed; color: var(--tn-text); }
 .tn-novel-editor .ProseMirror td .is-empty::before, .tn-novel-editor .ProseMirror th .is-empty::before { content: none !important; }
 .tn-table-edge-control { z-index: 4; display: grid; place-items: center; border: 1px solid var(--tn-border); background: var(--tn-canvas-soft); padding: 0; color: var(--tn-accent); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
 .tn-table-edge-control:hover { background: var(--tn-surface-hover); }
 .tn-table-row-control { width: 100%; height: 28px; margin-top: -1px; border-radius: 0 0 8px 8px; font-size: 18px; }
 .tn-table-column-control { width: 30px; min-height: 100%; margin-left: -1px; border-radius: 0 9px 0 0; font-size: 18px; }
-.tn-novel-editor .ProseMirror th, .tn-novel-editor .ProseMirror td { position: relative; min-width: 88px; border-right: 1px solid var(--tn-border); border-bottom: 1px solid var(--tn-border); padding: 9px 12px; vertical-align: top; text-align: left; }
+.tn-novel-editor .ProseMirror th, .tn-novel-editor .ProseMirror td { position: relative; min-width: 72px; border-right: 1px solid var(--tn-border); border-bottom: 1px solid var(--tn-border); padding: 9px 12px; vertical-align: top; text-align: left; }
 .tn-novel-editor .ProseMirror tr > th:first-child, .tn-novel-editor .ProseMirror tr > td:first-child { width: 30px; min-width: 30px; max-width: 30px; padding-right: 3px; padding-left: 3px; }
 .tn-novel-editor .ProseMirror td[data-row-number="true"] { width: 30px; min-width: 30px; max-width: 30px; height: 100%; box-sizing: border-box; background: var(--tn-canvas-soft); padding: 9px 3px; color: var(--tn-text-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
 .tn-novel-editor .ProseMirror tr:has(th) > td[data-row-number="true"] { background: var(--tn-canvas-soft); }
 .tn-novel-editor .ProseMirror th::after, .tn-novel-editor .ProseMirror td::after { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 3; width: 6px; content: ""; cursor: col-resize; }
 .tn-novel-editor .ProseMirror th.tn-column-resize-active::after, .tn-novel-editor .ProseMirror td.tn-column-resize-active::after { background: var(--tn-accent); }
-.tn-novel-editor .ProseMirror tr > td::before, .tn-novel-editor .ProseMirror tr > th::before { position: absolute; right: 0; bottom: -3px; left: 0; z-index: 2; height: 6px; content: ""; cursor: row-resize; }
-.tn-novel-editor .ProseMirror tr.tn-row-resize-active > td::before, .tn-novel-editor .ProseMirror tr.tn-row-resize-active > th::before { background: var(--tn-accent); }
+.tn-novel-editor .ProseMirror tr > td::before { position: absolute; right: 0; bottom: -3px; left: 0; z-index: 2; height: 6px; content: ""; cursor: row-resize; }
+.tn-novel-editor .ProseMirror tr.tn-row-resize-active > td::before { background: var(--tn-accent); }
 .tn-novel-editor .ProseMirror th { background: var(--tn-canvas-soft); color: var(--tn-text); font-size: 12px; font-weight: 650; }
+.tn-novel-editor .ProseMirror th[data-column-type] { padding-right: 36px; padding-left: 12px; }
+.tn-novel-editor .ProseMirror th[data-column-type] > p:first-child { padding-left: 21px; }
+.tn-novel-editor .ProseMirror th[data-column-type]::before { position: absolute; top: 50%; left: 12px; display: grid; width: 14px; height: 14px; place-items: center; transform: translateY(-50%); border-radius: 3px; background: var(--tn-surface); color: var(--tn-accent); font-size: 10px; font-weight: 700; line-height: 1; text-align: center; pointer-events: none; }
+.tn-novel-editor .ProseMirror th[data-column-type="text"]::before { content: "T"; }
+.tn-novel-editor .ProseMirror th[data-column-type="number"]::before { content: "#"; }
+.tn-novel-editor .ProseMirror th[data-column-type="date"]::before { content: "▦"; font-size: 12px; }
+.tn-novel-editor .ProseMirror th[data-column-type="labels"]::before { content: "●"; font-size: 12px; }
 .tn-novel-editor .ProseMirror td { background: var(--tn-surface); }
 .tn-novel-editor .ProseMirror tr:last-child td { border-bottom: 0; }
 .tn-novel-editor .ProseMirror th:last-child, .tn-novel-editor .ProseMirror td:last-child { border-right: 0; }
@@ -371,9 +378,45 @@ body:has(.tn-scope) :is(.tippy-box:has(.novel-flex.novel-w-fit), [data-radix-pop
 .tn-novel-editor .ProseMirror tbody tr:has(th) > td[data-row-number="true"]::before { content: none; }
 .tn-novel-editor .ProseMirror tbody tr:not(:has(td[data-row-number="true"]))::before { display: table-cell; width: 28px; min-width: 28px; max-width: 28px; border-right: 1px solid var(--tn-border); border-bottom: 1px solid var(--tn-border); background: var(--tn-canvas-soft); padding: 9px 3px; color: var(--tn-text-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; content: counter(tn-row); }
 .tn-novel-editor .ProseMirror tbody tr:last-child:not(:has(td[data-row-number="true"]))::before { border-bottom: 0; }
-.tn-table-row-insert { position: absolute; top: 0; left: -23px; z-index: 5; display: grid; width: 18px; height: 18px; place-items: center; transform: translateY(-50%); border: 1px solid var(--tn-border); border-radius: 999px; background: var(--tn-surface); padding: 0; color: var(--tn-accent); font: inherit; font-size: 14px; line-height: 1; opacity: 0; box-shadow: 0 1px 4px oklch(0 0 0 / 12%); cursor: pointer; transition: opacity 100ms var(--tn-ease), background-color 100ms var(--tn-ease); }
-.tn-novel-editor .ProseMirror tr.tn-row-insert-active .tn-table-row-insert, .tn-novel-editor .ProseMirror .tn-table-row-insert:focus-visible { opacity: 1; }
-.tn-novel-editor .ProseMirror .tn-table-row-insert:hover { background: var(--tn-canvas-soft); }
+.tn-novel-editor .tn-table-row-insert, .tn-novel-editor .tn-table-column-insert { position: absolute; z-index: 6; display: flex !important; width: 20px; min-width: 20px; max-width: 20px; height: 20px; min-height: 20px; min-block-size: 20px !important; max-height: 20px; aspect-ratio: 1; flex: 0 0 20px; align-items: center; justify-content: center; box-sizing: border-box; transform: translate(-50%, -50%); margin: 0; border: 1px solid var(--tn-accent); border-radius: 50%; background: var(--tn-surface); padding: 0; color: var(--tn-accent); cursor: pointer; }
+.tn-novel-editor .tn-table-insert-icon { position: absolute; top: 50%; left: 50%; display: block; width: 12px; height: 12px; flex: none; transform: translate(-50%, -50%); color: var(--tn-accent); }
+.tn-table-row-insert[hidden], .tn-table-column-insert[hidden] { display: none; }
+.tn-table-row-insert:hover, .tn-table-column-insert:hover, .tn-table-row-insert:focus-visible, .tn-table-column-insert:focus-visible { background: var(--tn-canvas-soft); }
+.tn-table-row-insert-guide, .tn-table-column-insert-guide { position: absolute; z-index: 5; background: var(--tn-accent); opacity: 1; box-shadow: 0 0 0 1px color-mix(in oklab, var(--tn-accent) 30%, transparent), 0 0 6px color-mix(in oklab, var(--tn-accent) 45%, transparent); pointer-events: none; }
+.tn-table-row-insert-guide { height: 3px; transform: translateY(-50%); }
+.tn-table-column-insert-guide { width: 3px; transform: translateX(-50%); }
+.tn-table-row-insert-guide[hidden], .tn-table-column-insert-guide[hidden] { display: none; }
+.tn-table-column-resize-guide { position: absolute; top: 0; z-index: 7; width: 2px; transform: translateX(-50%); background: var(--tn-accent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--tn-accent) 28%, transparent), 0 0 8px color-mix(in oklab, var(--tn-accent) 65%, transparent); pointer-events: none; }
+.tn-table-column-resize-guide[hidden] { display: none; }
+.tn-novel-editor .tn-column-type-trigger { position: absolute; z-index: 6; display: flex; width: 20px; min-width: 20px; height: 20px; min-height: 20px; min-block-size: 20px; align-items: center; justify-content: center; transform: translate(-50%, -50%); border: 1px solid var(--tn-border); border-radius: 5px; background: var(--tn-surface); padding: 0; color: var(--tn-text-secondary); cursor: pointer; }
+.tn-novel-editor .tn-column-type-trigger[hidden] { display: none; }
+.tn-column-type-menu { position: absolute; z-index: 8; box-sizing: border-box; width: 180px; max-width: min(280px, calc(100vw - 24px)); max-height: min(420px, calc(100vh - 24px)); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--tn-border); border-radius: 12px; background: var(--popover); padding: 6px; color: var(--popover-foreground); box-shadow: 0 10px 28px oklch(0 0 0 / 18%); }
+.tn-column-type-menu[hidden] { display: none; }
+.tn-novel-editor .tn-column-type-option { display: flex; width: 100%; min-height: 36px; align-items: center; gap: 10px; border: 0; border-radius: 8px; background: transparent; padding: 0 9px; color: var(--tn-text); text-align: left; font-size: 13px; cursor: pointer; }
+.tn-novel-editor .tn-column-type-option:hover, .tn-novel-editor .tn-column-type-option[aria-checked="true"] { background: var(--tn-canvas-soft); }
+.tn-column-type-option-icon { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border-radius: 6px; background: var(--tn-canvas-soft); color: var(--tn-accent); font-size: 12px; font-weight: 650; }
+.tn-column-label-editor { margin: 6px 2px 2px; border-top: 1px solid var(--tn-border); padding-top: 8px; }
+.tn-column-label-editor[hidden] { display: none; }
+.tn-column-label-editor-heading { padding: 2px 8px 7px; color: var(--tn-text-secondary); font-size: 11px; font-weight: 650; }
+.tn-column-label-editor-row, .tn-column-label-add-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 32px; align-items: center; gap: 6px; padding: 3px 4px; }
+.tn-column-label-editor-row input[type="color"], .tn-column-label-add-row input[type="color"] { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; padding: 0; }
+.tn-column-label-editor-row input[type="text"], .tn-column-label-add-row input[type="text"] { width: 100%; min-width: 0; height: 30px; border: 1px solid var(--tn-border); border-radius: 7px; background: var(--tn-surface); padding: 0 8px; color: var(--tn-text); font: inherit; font-size: 12px; }
+.tn-novel-editor .tn-column-label-remove, .tn-novel-editor .tn-column-label-add { display: grid; width: 28px; min-width: 28px; height: 28px; min-height: 28px; min-block-size: 28px; place-items: center; border: 0; border-radius: 7px; background: var(--tn-canvas-soft); color: var(--tn-text-secondary); cursor: pointer; }
+.tn-column-label-add-row { grid-template-columns: minmax(0, 1fr) 28px 38px; margin-top: 4px; }
+.tn-novel-editor .tn-column-label-add { width: 36px; min-width: 36px; background: var(--tn-accent); color: var(--tn-accent-foreground, white); font-size: 11px; }
+.tn-label-cell-content { min-height: 1.4em; }
+.tn-novel-editor .ProseMirror td[data-column-type="labels"][data-has-selected-labels="true"] .tn-label-cell-content { visibility: hidden; }
+.tn-label-cell-tags { position: absolute; inset: 5px 6px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 4px; pointer-events: none; }
+.tn-label-cell-tag, .tn-label-picker-chip { display: inline-flex; min-height: 22px; align-items: center; border-left: 3px solid var(--tn-label-color); border-radius: 6px; background: color-mix(in oklab, var(--tn-label-color) 16%, var(--tn-surface)); padding: 2px 7px; color: var(--tn-text); font-size: 11px; font-weight: 550; line-height: 1.2; }
+.tn-label-picker { position: absolute; z-index: 9; width: 220px; max-height: min(320px, calc(100vh - 24px)); overflow: auto; border: 1px solid var(--tn-border); border-radius: 12px; background: var(--popover); padding: 6px; color: var(--popover-foreground); box-shadow: 0 10px 28px oklch(0 0 0 / 18%); }
+.tn-label-picker[hidden] { display: none; }
+.tn-label-picker-heading { display: inline-flex; min-height: 32px; align-items: center; padding: 0 8px; color: var(--tn-text-secondary); font-size: 12px; font-weight: 650; }
+.tn-novel-editor .tn-label-picker-close { float: right; display: grid; width: 28px; min-width: 28px; height: 28px; min-height: 28px; min-block-size: 28px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tn-text-secondary); font-size: 18px; cursor: pointer; }
+.tn-novel-editor .tn-label-picker-option { display: flex; width: 100%; min-height: 38px; align-items: center; justify-content: space-between; border: 0; border-radius: 8px; background: transparent; padding: 0 8px; text-align: left; cursor: pointer; }
+.tn-novel-editor .tn-label-picker-option:hover, .tn-novel-editor .tn-label-picker-option[aria-selected="true"] { background: var(--tn-canvas-soft); }
+.tn-label-picker-check { width: 18px; color: var(--tn-accent); font-size: 14px; font-weight: 700; text-align: center; }
+.tn-date-cell-picker { position: absolute; z-index: 9; width: 154px; height: 34px; border: 1px solid var(--tn-accent); border-radius: 8px; background: var(--popover); padding: 0 8px; color: var(--popover-foreground); box-shadow: 0 6px 18px oklch(0 0 0 / 14%); }
+.tn-date-cell-picker[hidden] { display: none; }
 .tn-novel-editor .ProseMirror img.ProseMirror-selectednode { outline: 2px solid color-mix(in oklab, var(--tn-accent) 60%, transparent); outline-offset: 3px; }
 .tn-novel-editor .ProseMirror img { max-width: 100%; height: auto; }
 .tn-novel-editor .ProseMirror img[data-align="left"] { display: block; margin-left: 0; margin-right: auto; }

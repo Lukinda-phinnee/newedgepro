@@ -6,7 +6,7 @@ import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
 import { toggleMark } from "@tiptap/pm/commands";
 import { DOMParser as ProseMirrorDOMParser, DOMSerializer, Fragment } from "@tiptap/pm/model";
 import { type EditorProps } from "@tiptap/pm/view";
-import { fixTables, tableNodes } from "prosemirror-tables";
+import { addRowAfter, fixTables, tableNodes } from "prosemirror-tables";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Copy, Palette, Trash2 } from "lucide-react";
 
@@ -14,7 +14,27 @@ type EditorComponentType = (props: Record<string, unknown>) => ReactNode;
 const NovelEditor = Editor as unknown as EditorComponentType;
 const EMPTY_TABLE_HEADER_SENTINEL = "\u200B";
 const NUMBERED_TABLE_HEADER_SENTINEL = "\u2060";
+const COLUMN_TYPE_MARKER = "\u2063tn-col:";
+type TableColumnType = "text" | "number" | "date" | "labels";
+type TableLabelOption = { id: string; label: string; color: string };
+const DEFAULT_TABLE_LABELS: TableLabelOption[] = [
+  { id: "todo", label: "To do", color: "#e7a23b" },
+  { id: "progress", label: "In progress", color: "#4d8bd6" },
+  { id: "done", label: "Done", color: "#4d9a70" },
+];
 const tableSpecs = tableNodes({ tableGroup: "block", cellContent: "block+", cellAttributes: {} });
+const getTableColumnTypeAt = (state: import("@tiptap/pm/state").EditorState, position: number): TableColumnType => {
+  const $position = state.doc.resolve(position);
+  for (let depth = $position.depth; depth > 0; depth -= 1) {
+    if ($position.node(depth).type.name !== "table") continue;
+    const rowIndex = $position.index(depth);
+    const columnIndex = $position.index(depth + 1);
+    if (rowIndex === 0) return "text";
+    const header = $position.node(depth).firstChild?.child(columnIndex);
+    return (header?.attrs.columnType as TableColumnType | undefined) ?? "text";
+  }
+  return "text";
+};
 const ensureTableNumberColumns = (state: import("@tiptap/pm/state").EditorState) => {
   const transaction = state.tr;
   let changed = false;
@@ -77,68 +97,95 @@ const TraderTable = Node.create({
         button.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); action(); view.focus(); });
         actions.append(button);
       };
+      const insertRowAt = (requestedIndex: number) => {
+        const pos = typeof getPos === "function" ? getPos() : false;
+        if (typeof pos !== "number") return;
+        const currentTable = view.state.doc.nodeAt(pos);
+        const rowType = view.state.schema.nodes.tableRow;
+        const cellType = view.state.schema.nodes.tableCell;
+        const headerType = view.state.schema.nodes.tableHeader;
+        if (currentTable?.type.name !== "table" || !currentTable.childCount || !rowType || !cellType || !headerType) return;
+        const rows = Array.from({ length: currentTable.childCount }, (_, index) => currentTable.child(index));
+        const columnCount = Math.max(...rows.map((row) => row.childCount));
+        const completeRows = rows.map((row, rowIndex) => {
+          if (row.childCount >= columnCount) return row;
+          const isHeader = rowIndex === 0 || row.content.content.some((cell) => cell.type.name === "tableHeader");
+          const cells = [...row.content.content];
+          while (cells.length < columnCount) {
+            const isNumberCell = cells.length === 0;
+            const type = isHeader && !isNumberCell ? headerType : cellType;
+            const blankCell = type.createAndFill(isNumberCell ? { rowNumber: true } : null);
+            if (!blankCell) return row;
+            cells.push(blankCell);
+          }
+          return row.copy(Fragment.fromArray(cells));
+        });
+        if (completeRows.some((row) => row.childCount !== columnCount)) return;
+        const insertionIndex = Math.max(0, Math.min(requestedIndex, completeRows.length));
+        const templateRow = completeRows[Math.max(0, insertionIndex - 1)] ?? completeRows[0];
+        if (!templateRow) return;
+        const templateCells = templateRow.content.content;
+        const newRowCells = Array.from({ length: columnCount }, (_, index) => {
+          const templateCell = templateCells[index];
+          return cellType.createAndFill({ ...(templateCell?.attrs ?? {}), rowNumber: index === 0, selectedLabels: [] });
+        });
+        if (newRowCells.some((cell) => !cell)) return;
+        const newRow = rowType.createAndFill(templateRow.attrs, Fragment.fromArray(newRowCells as import("@tiptap/pm/model").Node[]));
+        if (!newRow) return;
+        const updatedRows = [...completeRows];
+        updatedRows.splice(insertionIndex, 0, newRow);
+        const updatedTable = currentTable.copy(Fragment.fromArray(updatedRows));
+        const transaction = view.state.tr.replaceWith(pos, pos + currentTable.nodeSize, updatedTable);
+        let firstCellPosition = pos + 2;
+        for (let index = 0; index < insertionIndex; index += 1) firstCellPosition += completeRows[index].nodeSize;
+        transaction.setSelection(Selection.near(transaction.doc.resolve(firstCellPosition + 2), 1));
+        view.dispatch(transaction);
+        view.focus();
+      };
+      const insertColumnAt = (requestedIndex: number) => {
+        const pos = typeof getPos === "function" ? getPos() : false;
+        if (typeof pos !== "number") return;
+        const currentTable = view.state.doc.nodeAt(pos);
+        if (currentTable?.type.name !== "table" || !currentTable.childCount) return;
+        const rows: import("@tiptap/pm/model").Node[] = [];
+        let headerCellPosition: number | null = null;
+        for (let rowIndex = 0; rowIndex < currentTable.childCount; rowIndex += 1) {
+          const row = currentTable.child(rowIndex);
+          const cells = [...row.content.content];
+          const insertionIndex = Math.max(1, Math.min(requestedIndex, cells.length));
+          const templateCell = cells[Math.max(0, insertionIndex - 1)] ?? cells[cells.length - 1];
+          if (!templateCell) return;
+          const isHeader = rowIndex === 0 || cells.some((cell) => cell.type.name === "tableHeader");
+          const cellType = isHeader ? view.state.schema.nodes.tableHeader : view.state.schema.nodes.tableCell;
+          if (!cellType) return;
+          const newCell = cellType.createAndFill({ ...templateCell.attrs, colwidth: null, rowNumber: false, columnType: "text", columnLabels: [], selectedLabels: [] });
+          if (!newCell) return;
+          cells.splice(insertionIndex, 0, newCell);
+          const updatedRow = row.copy(Fragment.fromArray(cells));
+          if (rowIndex === 0) {
+            let newHeaderCellOffset = 0;
+            for (let index = 0; index < insertionIndex; index += 1) newHeaderCellOffset += row.child(index).nodeSize;
+            headerCellPosition = pos + 2 + newHeaderCellOffset;
+          }
+          rows.push(updatedRow);
+        }
+        if (rows.length !== currentTable.childCount || headerCellPosition === null) return;
+        const updatedTable = currentTable.copy(Fragment.fromArray(rows));
+        const transaction = view.state.tr.replaceWith(pos, pos + currentTable.nodeSize, updatedTable);
+        transaction.setSelection(Selection.near(transaction.doc.resolve(headerCellPosition + 2), 1));
+        view.dispatch(transaction);
+        view.focus();
+      };
       const runAtTableEnd = (axis: "row" | "column") => {
         const pos = typeof getPos === "function" ? getPos() : false;
         if (typeof pos !== "number") return;
         const table = view.state.doc.nodeAt(pos);
         if (table?.type.name !== "table" || !table.childCount) return;
         if (axis === "row") {
-          const lastRow = table.lastChild;
-          const rowType = view.state.schema.nodes.tableRow;
-          if (!lastRow || !rowType) return;
-          const rows = Array.from({ length: table.childCount }, (_, index) => table.child(index));
-          const columnCount = Math.max(...rows.map((row) => row.childCount));
-          const cellType = view.state.schema.nodes.tableCell;
-          const headerType = view.state.schema.nodes.tableHeader;
-          if (!cellType || !headerType) return;
-          const completeRows = rows.map((row, rowIndex) => {
-            if (row.childCount >= columnCount) return row;
-            const isHeader = rowIndex === 0 || row.content.content.some((cell) => cell.type.name === "tableHeader");
-            const cells = [...row.content.content];
-            while (cells.length < columnCount) {
-              const isNumberCell = cells.length === 0;
-              const type = isHeader && !isNumberCell ? headerType : cellType;
-              const blankCell = type.createAndFill(isNumberCell ? { rowNumber: true } : null);
-              if (!blankCell) return row;
-              cells.push(blankCell);
-            }
-            return row.copy(Fragment.fromArray(cells));
-          });
-          const newRowCells = Array.from({ length: columnCount }, (_, index) =>
-            cellType.createAndFill(index === 0 ? { rowNumber: true } : null),
-          );
-          if (newRowCells.some((cell) => !cell)) return;
-          const newRow = rowType.createAndFill(lastRow.attrs, Fragment.fromArray(newRowCells as import("@tiptap/pm/model").Node[]));
-          if (!newRow) return;
-          const updatedTable = table.copy(Fragment.fromArray([...completeRows, newRow]));
-          const transaction = view.state.tr.replaceWith(pos, pos + table.nodeSize, updatedTable);
-          let firstCellPosition = pos + 2;
-          for (let index = 0; index < completeRows.length; index += 1) firstCellPosition += completeRows[index].nodeSize;
-          transaction.setSelection(Selection.near(transaction.doc.resolve(firstCellPosition + 2), 1));
-          view.dispatch(transaction);
-          view.focus();
+          insertRowAt(table.childCount);
           return;
         }
-
-        const transaction = view.state.tr;
-        let rowOffset = 0;
-        let newHeaderCellPosition: number | null = null;
-        table.forEach((row, _offset, rowIndex) => {
-          const rowPosition = pos + 1 + rowOffset;
-          const insertPosition = transaction.mapping.map(rowPosition + row.nodeSize - 1);
-          const cellType = row.lastChild?.type;
-          const newCell = cellType?.createAndFill();
-          if (newCell) {
-            transaction.insert(insertPosition, newCell);
-            if (rowIndex === 0) newHeaderCellPosition = insertPosition;
-          }
-          rowOffset += row.nodeSize;
-        });
-        if (transaction.docChanged && newHeaderCellPosition !== null) {
-          transaction.setSelection(Selection.near(transaction.doc.resolve(newHeaderCellPosition + 2), 1));
-          view.dispatch(transaction);
-          view.focus();
-        }
+        insertColumnAt((table.firstChild?.childCount ?? 0));
       };
       makeButton("Bold selected text", "B", () => {
         const mark = view.state.schema.marks.bold;
@@ -167,6 +214,36 @@ const TraderTable = Node.create({
       table.className = "tn-table-content";
       const tbody = document.createElement("tbody");
       table.append(tbody);
+      const syncCellMetadata = (updatedTable: import("@tiptap/pm/model").Node) => {
+        updatedTable.forEach((row, _offset, rowIndex) => {
+          const domRow = tbody.rows.item(rowIndex);
+          row.forEach((cell, _cellOffset, cellIndex) => {
+            const domCell = domRow?.cells.item(cellIndex);
+            if (!domCell) return;
+            const header = updatedTable.firstChild?.child(cellIndex);
+            const columnType = (header?.attrs.columnType as TableColumnType | undefined) ?? "text";
+            domCell.dataset.columnType = columnType;
+            if (columnType === "number") domCell.setAttribute("inputmode", "decimal");
+            else domCell.removeAttribute("inputmode");
+            const tagList = domCell.querySelector(".tn-label-cell-tags");
+            if (!tagList) return;
+            const selected = (cell.attrs.selectedLabels as string[] | undefined) ?? [];
+            const labels = (header?.attrs.columnLabels as TableLabelOption[] | undefined) ?? [];
+            domCell.dataset.hasSelectedLabels = String(columnType === "labels" && selected.length > 0);
+            tagList.replaceChildren();
+            if (columnType !== "labels") return;
+            selected.forEach((id) => {
+              const label = labels.find((option) => option.id === id);
+              if (!label) return;
+              const tag = document.createElement("span");
+              tag.className = "tn-label-cell-tag";
+              tag.textContent = label.label;
+              tag.style.setProperty("--tn-label-color", label.color);
+              tagList.append(tag);
+            });
+          });
+        });
+      };
       const rowControl = document.createElement("button");
       rowControl.type = "button";
       rowControl.className = "tn-table-edge-control tn-table-row-control";
@@ -183,15 +260,547 @@ const TraderTable = Node.create({
       columnControl.title = "Add column";
       columnControl.addEventListener("mousedown", (event) => event.preventDefault());
       columnControl.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); runAtTableEnd("column"); });
+      const addPlusIcon = (button: HTMLButtonElement) => {
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 16 16");
+        icon.setAttribute("width", "12");
+        icon.setAttribute("height", "12");
+        icon.setAttribute("aria-hidden", "true");
+        icon.classList.add("tn-table-insert-icon");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M8 3v10M3 8h10");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "currentColor");
+        path.setAttribute("stroke-width", "1.8");
+        path.setAttribute("stroke-linecap", "round");
+        icon.append(path);
+        button.replaceChildren(icon);
+      };
       const grid = document.createElement("div");
       grid.className = "tn-table-grid";
-      grid.append(table, columnControl);
+      const columnResizeGuide = document.createElement("div");
+      columnResizeGuide.className = "tn-table-column-resize-guide";
+      columnResizeGuide.hidden = true;
+      const rowInsertControl = document.createElement("button");
+      rowInsertControl.type = "button";
+      rowInsertControl.className = "tn-table-row-insert";
+      addPlusIcon(rowInsertControl);
+      rowInsertControl.setAttribute("aria-label", "Insert row here");
+      rowInsertControl.title = "Insert row here";
+      rowInsertControl.hidden = true;
+      let insertionIndex: number | null = null;
+      rowInsertControl.addEventListener("mousedown", (event) => event.preventDefault());
+      rowInsertControl.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (insertionIndex !== null) insertRowAt(insertionIndex);
+      });
+      const rowInsertGuide = document.createElement("div");
+      rowInsertGuide.className = "tn-table-row-insert-guide";
+      rowInsertGuide.hidden = true;
+      const updateRowInsertControl = (event: PointerEvent) => {
+        if ((event.target as HTMLElement | null)?.closest(".tn-table-row-insert")) return;
+        const firstCell = (event.target as HTMLElement | null)?.closest("td[data-row-number='true']") as HTMLTableCellElement | null;
+        const currentTable = firstCell?.closest("table") as HTMLTableElement | null;
+        const row = firstCell?.closest("tr") as HTMLTableRowElement | null;
+        if (!firstCell || !currentTable || !row || !grid.contains(currentTable)) {
+          rowInsertControl.hidden = true;
+          insertionIndex = null;
+          return;
+        }
+        const rowIndex = row.rowIndex;
+        const rowRect = row.getBoundingClientRect();
+        const cellRect = firstCell.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        const overNumberCell = event.clientX >= cellRect.left && event.clientX <= cellRect.right;
+        const isTopBoundary = rowIndex > 0 && Math.abs(event.clientY - rowRect.top) <= 5;
+        const isBottomBoundary = rowIndex < currentTable.rows.length - 1 && Math.abs(event.clientY - rowRect.bottom) <= 5;
+        if (!overNumberCell || (!isTopBoundary && !isBottomBoundary)) {
+          rowInsertControl.hidden = true;
+          insertionIndex = null;
+          return;
+        }
+        insertionIndex = isTopBoundary ? rowIndex : rowIndex + 1;
+        rowInsertControl.hidden = false;
+        rowInsertGuide.hidden = false;
+        rowInsertControl.style.left = `${cellRect.left - gridRect.left + cellRect.width / 2}px`;
+        const boundaryY = isTopBoundary ? rowRect.top : rowRect.bottom;
+        rowInsertControl.style.top = `${boundaryY - gridRect.top}px`;
+        rowInsertGuide.style.left = `${table.getBoundingClientRect().left - gridRect.left}px`;
+        rowInsertGuide.style.top = `${boundaryY - gridRect.top}px`;
+        rowInsertGuide.style.width = `${table.getBoundingClientRect().width}px`;
+      };
+      const columnInsertControl = document.createElement("button");
+      columnInsertControl.type = "button";
+      columnInsertControl.className = "tn-table-column-insert";
+      addPlusIcon(columnInsertControl);
+      columnInsertControl.setAttribute("aria-label", "Insert column here");
+      columnInsertControl.title = "Insert column here";
+      columnInsertControl.hidden = true;
+      let columnInsertionIndex: number | null = null;
+      columnInsertControl.addEventListener("mousedown", (event) => event.preventDefault());
+      columnInsertControl.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (columnInsertionIndex !== null) insertColumnAt(columnInsertionIndex);
+      });
+      const columnInsertGuide = document.createElement("div");
+      columnInsertGuide.className = "tn-table-column-insert-guide";
+      columnInsertGuide.hidden = true;
+      let activeColumnTypeIndex: number | null = null;
+      const columnTypeTrigger = document.createElement("button");
+      columnTypeTrigger.type = "button";
+      columnTypeTrigger.className = "tn-column-type-trigger";
+      columnTypeTrigger.setAttribute("aria-label", "Change column data type");
+      columnTypeTrigger.setAttribute("aria-haspopup", "menu");
+      columnTypeTrigger.setAttribute("aria-expanded", "false");
+      columnTypeTrigger.title = "Change column data type";
+      columnTypeTrigger.hidden = true;
+      const typeChevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      typeChevron.setAttribute("viewBox", "0 0 16 16");
+      typeChevron.setAttribute("width", "12");
+      typeChevron.setAttribute("height", "12");
+      typeChevron.setAttribute("aria-hidden", "true");
+      const typeChevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      typeChevronPath.setAttribute("d", "m4 6 4 4 4-4");
+      typeChevronPath.setAttribute("fill", "none");
+      typeChevronPath.setAttribute("stroke", "currentColor");
+      typeChevronPath.setAttribute("stroke-width", "1.6");
+      typeChevronPath.setAttribute("stroke-linecap", "round");
+      typeChevronPath.setAttribute("stroke-linejoin", "round");
+      typeChevron.append(typeChevronPath);
+      columnTypeTrigger.append(typeChevron);
+      columnTypeTrigger.addEventListener("mousedown", (event) => event.preventDefault());
+      const columnTypeMenu = document.createElement("div");
+      columnTypeMenu.className = "tn-column-type-menu";
+      columnTypeMenu.setAttribute("role", "menu");
+      columnTypeMenu.setAttribute("aria-label", "Column data type");
+      columnTypeMenu.hidden = true;
+      columnTypeMenu.addEventListener("pointermove", (event) => event.stopPropagation());
+      columnTypeMenu.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        columnTypeMenu.hidden = true;
+        columnTypeTrigger.setAttribute("aria-expanded", "false");
+        columnTypeTrigger.focus();
+      });
+      const getActiveHeaderCell = () => {
+        if (activeColumnTypeIndex === null) return;
+        const pos = typeof getPos === "function" ? getPos() : false;
+        if (typeof pos !== "number") return;
+        const currentTable = view.state.doc.nodeAt(pos);
+        const firstRow = currentTable?.type.name === "table" ? currentTable.firstChild : null;
+        if (!firstRow || activeColumnTypeIndex >= firstRow.childCount) return;
+        let cellPosition = pos + 2;
+        for (let index = 0; index < activeColumnTypeIndex; index += 1) cellPosition += firstRow.child(index).nodeSize;
+        const cell = firstRow.child(activeColumnTypeIndex);
+        if (cell.type.name !== "tableHeader") return;
+        return { cellPosition, cell };
+      };
+      const saveColumnLabels = (labels: TableLabelOption[]) => {
+        const active = getActiveHeaderCell();
+        if (!active) return;
+        const pos = typeof getPos === "function" ? getPos() : false;
+        const currentTable = typeof pos === "number" ? view.state.doc.nodeAt(pos) : null;
+        if (typeof pos !== "number" || currentTable?.type.name !== "table") return;
+        const retainedIds = new Set(labels.map((label) => label.id));
+        const transaction = view.state.tr.setNodeMarkup(active.cellPosition, undefined, { ...active.cell.attrs, columnType: "labels", columnLabels: labels });
+        let rowOffset = 0;
+        currentTable.forEach((row, _offset, rowIndex) => {
+          if (rowIndex > 0 && activeColumnTypeIndex !== null && activeColumnTypeIndex < row.childCount) {
+            const cell = row.child(activeColumnTypeIndex);
+            const current = (cell.attrs.selectedLabels as string[] | undefined) ?? [];
+            const next = current.filter((id) => retainedIds.has(id));
+            if (next.length !== current.length) {
+              let cellOffset = 0;
+              for (let index = 0; index < activeColumnTypeIndex; index += 1) cellOffset += row.child(index).nodeSize;
+              const cellPos = pos + 1 + rowOffset + 1 + cellOffset;
+              transaction.setNodeMarkup(cellPos, undefined, { ...cell.attrs, selectedLabels: next });
+            }
+          }
+          rowOffset += row.nodeSize;
+        });
+        view.dispatch(transaction);
+      };
+      const setColumnType = (columnType: TableColumnType) => {
+        const active = getActiveHeaderCell();
+        if (!active) return;
+        const columnLabels = (active.cell.attrs.columnLabels as TableLabelOption[] | undefined) ?? [];
+        const nextLabels = columnType === "labels" && !columnLabels.length ? DEFAULT_TABLE_LABELS : columnLabels;
+        view.dispatch(view.state.tr.setNodeMarkup(active.cellPosition, undefined, { ...active.cell.attrs, columnType, columnLabels: nextLabels }));
+        labelEditor.hidden = columnType !== "labels";
+        if (columnType === "labels") {
+          columnTypeMenu.hidden = false;
+          columnTypeTrigger.setAttribute("aria-expanded", "true");
+          renderLabelEditor();
+        } else {
+          columnTypeMenu.hidden = true;
+          columnTypeTrigger.setAttribute("aria-expanded", "false");
+        }
+      };
+      const typeChoices: Array<{ type: TableColumnType; icon: string; label: string }> = [
+        { type: "text", icon: "T", label: "Text" },
+        { type: "number", icon: "#", label: "Number" },
+        { type: "date", icon: "▦", label: "Date" },
+        { type: "labels", icon: "●", label: "Labels" },
+      ];
+      typeChoices.forEach(({ type, icon, label }) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "tn-column-type-option";
+        option.setAttribute("role", "menuitemradio");
+        option.dataset.columnType = type;
+        const typeIcon = document.createElement("span");
+        typeIcon.className = "tn-column-type-option-icon";
+        typeIcon.textContent = icon;
+        const typeLabel = document.createElement("span");
+        typeLabel.textContent = label;
+        option.append(typeIcon, typeLabel);
+        option.addEventListener("mousedown", (event) => event.preventDefault());
+        option.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setColumnType(type);
+        });
+        columnTypeMenu.append(option);
+      });
+      const labelEditor = document.createElement("div");
+      labelEditor.className = "tn-column-label-editor";
+      labelEditor.hidden = true;
+      const renderLabelEditor = () => {
+        labelEditor.replaceChildren();
+        const active = getActiveHeaderCell();
+        const labels = (active?.cell.attrs.columnLabels as TableLabelOption[] | undefined) ?? [];
+        const heading = document.createElement("div");
+        heading.className = "tn-column-label-editor-heading";
+        heading.textContent = "Selectable labels";
+        labelEditor.append(heading);
+        labels.forEach((label, index) => {
+          const row = document.createElement("div");
+          row.className = "tn-column-label-editor-row";
+          const color = document.createElement("input");
+          color.type = "color";
+          color.value = label.color;
+          color.setAttribute("aria-label", `Color for ${label.label}`);
+          color.addEventListener("change", () => {
+            const next = [...labels];
+            next[index] = { ...label, color: color.value };
+            saveColumnLabels(next);
+            renderLabelEditor();
+          });
+          const name = document.createElement("input");
+          name.type = "text";
+          name.value = label.label;
+          name.maxLength = 32;
+          name.setAttribute("aria-label", "Label name");
+          name.addEventListener("change", () => {
+            const next = [...labels];
+            next[index] = { ...label, label: name.value.trim() || label.label };
+            saveColumnLabels(next);
+            renderLabelEditor();
+          });
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "tn-column-label-remove";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `Remove ${label.label}`);
+          remove.addEventListener("click", () => {
+            saveColumnLabels(labels.filter((_, labelIndex) => labelIndex !== index));
+            renderLabelEditor();
+          });
+          row.append(color, name, remove);
+          labelEditor.append(row);
+        });
+        const addRow = document.createElement("div");
+        addRow.className = "tn-column-label-add-row";
+        const newName = document.createElement("input");
+        newName.type = "text";
+        newName.placeholder = "Add a label";
+        newName.maxLength = 32;
+        newName.setAttribute("aria-label", "New label name");
+        const newColor = document.createElement("input");
+        newColor.type = "color";
+        newColor.value = "#8b78c6";
+        newColor.setAttribute("aria-label", "New label color");
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "tn-column-label-add";
+        add.textContent = "Add";
+        add.addEventListener("click", () => {
+          const label = newName.value.trim();
+          if (!label || labels.length >= 20) return;
+          saveColumnLabels([...labels, { id: crypto.randomUUID(), label, color: newColor.value }]);
+          renderLabelEditor();
+        });
+        addRow.append(newName, newColor, add);
+        labelEditor.append(addRow);
+      };
+      columnTypeMenu.append(labelEditor);
+      columnTypeTrigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (activeColumnTypeIndex === null) return;
+        columnTypeMenu.hidden = !columnTypeMenu.hidden;
+        columnTypeTrigger.setAttribute("aria-expanded", String(!columnTypeMenu.hidden));
+        if (!columnTypeMenu.hidden) {
+          const triggerRect = columnTypeTrigger.getBoundingClientRect();
+          const gridRect = grid.getBoundingClientRect();
+          const pos = typeof getPos === "function" ? getPos() : false;
+          const currentTable = typeof pos === "number" ? view.state.doc.nodeAt(pos) : null;
+          const headerCell = currentTable?.type.name === "table" ? currentTable.firstChild?.child(activeColumnTypeIndex) : null;
+          const currentType = (headerCell?.attrs.columnType ?? "text") as TableColumnType;
+          const menuWidth = currentType === "labels" ? 250 : 180;
+          const fittedMenuWidth = Math.max(160, Math.min(menuWidth, gridRect.width - 8));
+          columnTypeMenu.style.width = `${fittedMenuWidth}px`;
+          const triggerLeft = triggerRect.right - gridRect.left - fittedMenuWidth;
+          columnTypeMenu.style.left = `${Math.max(4, Math.min(triggerLeft, gridRect.width - fittedMenuWidth - 4))}px`;
+          columnTypeMenu.style.top = `${triggerRect.bottom - gridRect.top + 4}px`;
+          columnTypeMenu.querySelectorAll<HTMLButtonElement>(".tn-column-type-option").forEach((option) => {
+            option.setAttribute("aria-checked", String(option.dataset.columnType === currentType));
+          });
+          labelEditor.hidden = currentType !== "labels";
+          if (currentType === "labels") renderLabelEditor();
+        }
+      });
+      const updateColumnTypeControl = (event: PointerEvent) => {
+        if ((event.target as HTMLElement | null)?.closest(".tn-column-type-trigger, .tn-column-type-menu")) return;
+        if (!columnTypeMenu.hidden) return;
+        const headerCell = (event.target as HTMLElement | null)?.closest("tr:first-child th") as HTMLTableCellElement | null;
+        const currentTable = headerCell?.closest("table") as HTMLTableElement | null;
+        if (!headerCell || !currentTable || !grid.contains(currentTable) || headerCell.cellIndex === 0) {
+          columnTypeTrigger.hidden = true;
+          if (!columnTypeMenu.hidden) columnTypeMenu.hidden = true;
+          activeColumnTypeIndex = null;
+          return;
+        }
+        const headerRow = currentTable.rows.item(0);
+        const gridRect = grid.getBoundingClientRect();
+        const cellRect = headerCell.getBoundingClientRect();
+        if (!headerRow) return;
+        const nearColumnBoundary = Array.from(headerRow.cells).some((cell, index) =>
+          index > 0 && index < headerRow.cells.length - 1 && Math.abs(cell.getBoundingClientRect().right - event.clientX) <= 6,
+        );
+        if (nearColumnBoundary) {
+          columnTypeTrigger.hidden = true;
+          if (!columnTypeMenu.hidden) columnTypeMenu.hidden = true;
+          return;
+        }
+        activeColumnTypeIndex = headerCell.cellIndex;
+        columnTypeTrigger.hidden = false;
+        columnTypeTrigger.style.left = `${cellRect.right - gridRect.left - 16}px`;
+        columnTypeTrigger.style.top = `${cellRect.top - gridRect.top + cellRect.height / 2}px`;
+      };
+      const labelPicker = document.createElement("div");
+      labelPicker.className = "tn-label-picker";
+      labelPicker.setAttribute("role", "listbox");
+      labelPicker.setAttribute("aria-multiselectable", "true");
+      labelPicker.hidden = true;
+      let activeLabelCellPos: number | null = null;
+      const closeLabelPicker = document.createElement("button");
+      closeLabelPicker.type = "button";
+      closeLabelPicker.className = "tn-label-picker-close";
+      closeLabelPicker.textContent = "×";
+      closeLabelPicker.setAttribute("aria-label", "Close label choices");
+      closeLabelPicker.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        labelPicker.hidden = true;
+        activeLabelCellPos = null;
+      });
+      const renderLabelPicker = () => {
+        if (activeLabelCellPos === null) return;
+        const cell = view.state.doc.nodeAt(activeLabelCellPos);
+        const $cell = view.state.doc.resolve(activeLabelCellPos);
+        let tableDepth = -1;
+        for (let depth = $cell.depth; depth > 0; depth -= 1) {
+          if ($cell.node(depth).type.name === "table") { tableDepth = depth; break; }
+        }
+        if (!cell || tableDepth < 0) return;
+        const columnIndex = $cell.index(tableDepth + 1);
+        const headerCell = $cell.node(tableDepth).firstChild?.child(columnIndex);
+        const options = (headerCell?.attrs.columnLabels as TableLabelOption[] | undefined) ?? [];
+        const selected = (cell.attrs.selectedLabels as string[] | undefined) ?? [];
+        labelPicker.replaceChildren();
+        const heading = document.createElement("div");
+        heading.className = "tn-label-picker-heading";
+        heading.textContent = "Choose labels";
+        labelPicker.append(heading, closeLabelPicker);
+        options.forEach((option) => {
+          const choice = document.createElement("button");
+          choice.type = "button";
+          choice.className = "tn-label-picker-option";
+          choice.setAttribute("role", "option");
+          choice.setAttribute("aria-selected", String(selected.includes(option.id)));
+          const chip = document.createElement("span");
+          chip.className = "tn-label-picker-chip";
+          chip.textContent = option.label;
+          chip.style.setProperty("--tn-label-color", option.color);
+          const check = document.createElement("span");
+          check.className = "tn-label-picker-check";
+          check.textContent = selected.includes(option.id) ? "✓" : "";
+          choice.append(chip, check);
+          choice.addEventListener("mousedown", (event) => event.preventDefault());
+          choice.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (activeLabelCellPos === null) return;
+            const current = view.state.doc.nodeAt(activeLabelCellPos);
+            if (!current) return;
+            const values = (current.attrs.selectedLabels as string[] | undefined) ?? [];
+            const next = values.includes(option.id) ? values.filter((value) => value !== option.id) : [...values, option.id];
+            view.dispatch(view.state.tr.setNodeMarkup(activeLabelCellPos, undefined, { ...current.attrs, selectedLabels: next }));
+            renderLabelPicker();
+          });
+          labelPicker.append(choice);
+        });
+      };
+      const openLabelPicker = (event: Event) => {
+        const detail = (event as CustomEvent<{ cellPos?: number }>).detail;
+        if (typeof detail?.cellPos !== "number") return;
+        activeLabelCellPos = detail.cellPos;
+        const cellElement = view.nodeDOM(activeLabelCellPos) as HTMLTableCellElement | null;
+        if (!cellElement) return;
+        const cellRect = cellElement.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        labelPicker.style.left = `${Math.max(4, Math.min(cellRect.left - gridRect.left, gridRect.width - 220 - 4))}px`;
+        labelPicker.style.top = `${cellRect.bottom - gridRect.top + 4}px`;
+        labelPicker.hidden = false;
+        renderLabelPicker();
+      };
+      grid.addEventListener("tn-open-label-picker", openLabelPicker);
+      const datePicker = document.createElement("input");
+      datePicker.type = "date";
+      datePicker.className = "tn-date-cell-picker";
+      datePicker.setAttribute("aria-label", "Choose date");
+      datePicker.hidden = true;
+      let activeDateCellPos: number | null = null;
+      const findCellPosition = (position: number) => {
+        const $position = view.state.doc.resolve(position);
+        for (let depth = $position.depth; depth > 0; depth -= 1) {
+          if (["tableCell", "tableHeader"].includes($position.node(depth).type.name)) return $position.before(depth);
+        }
+        return null;
+      };
+      const openDatePicker = (event: MouseEvent) => {
+        const target = event.target as HTMLElement | null;
+        const cell = target?.closest("td[data-column-type='date']") as HTMLTableCellElement | null;
+        const row = cell?.closest("tr");
+        if (!cell || !row || row.rowIndex === 0 || !grid.contains(cell)) return;
+        const domPosition = view.posAtDOM(cell, 0);
+        const cellPos = findCellPosition(domPosition);
+        if (cellPos === null) return;
+        const cellNode = view.state.doc.nodeAt(cellPos);
+        if (!cellNode) return;
+        event.preventDefault();
+        event.stopPropagation();
+        activeDateCellPos = cellPos;
+        datePicker.value = /^\d{4}-\d{2}-\d{2}$/.test(cellNode.textContent.trim()) ? cellNode.textContent.trim() : "";
+        const cellRect = cell.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        datePicker.style.left = `${Math.max(4, cellRect.left - gridRect.left)}px`;
+        datePicker.style.top = `${cellRect.top - gridRect.top}px`;
+        datePicker.hidden = false;
+        try { datePicker.showPicker(); } catch { datePicker.focus(); datePicker.click(); }
+      };
+      datePicker.addEventListener("click", (event) => event.stopPropagation());
+      datePicker.addEventListener("change", () => {
+        if (activeDateCellPos === null) return;
+        const cellNode = view.state.doc.nodeAt(activeDateCellPos);
+        const paragraph = view.state.schema.nodes.paragraph;
+        if (!cellNode || !paragraph) return;
+        const text = datePicker.value ? view.state.schema.text(datePicker.value) : null;
+        const nextContent = paragraph.create(null, text);
+        view.dispatch(view.state.tr.replaceWith(activeDateCellPos + 1, activeDateCellPos + cellNode.nodeSize - 1, nextContent));
+        datePicker.hidden = true;
+        activeDateCellPos = null;
+      });
+      datePicker.addEventListener("blur", () => { datePicker.hidden = true; activeDateCellPos = null; });
+      const updateColumnInsertControl = (event: PointerEvent) => {
+        if ((event.target as HTMLElement | null)?.closest(".tn-table-column-insert")) return;
+        const currentTable = (event.target as HTMLElement | null)?.closest("table") as HTMLTableElement | null;
+        const headerRow = currentTable?.rows.item(0);
+        const gridRect = grid.getBoundingClientRect();
+        const tableRect = currentTable?.getBoundingClientRect();
+        if (!currentTable || !headerRow || !tableRect || !grid.contains(currentTable) || event.clientY < tableRect.top || event.clientY > tableRect.bottom) {
+          columnInsertControl.hidden = true;
+          columnInsertGuide.hidden = true;
+          columnInsertionIndex = null;
+          return;
+        }
+        let boundaryX: number | null = null;
+        let insertIndex: number | null = null;
+        for (let index = 1; index < headerRow.cells.length - 1; index += 1) {
+          const cell = headerRow.cells.item(index);
+          if (!cell) continue;
+          const right = cell.getBoundingClientRect().right;
+          if (Math.abs(event.clientX - right) <= 5) {
+            boundaryX = right;
+            insertIndex = index + 1;
+            break;
+          }
+        }
+        if (boundaryX === null || insertIndex === null) {
+          columnInsertControl.hidden = true;
+          columnInsertGuide.hidden = true;
+          columnInsertionIndex = null;
+          return;
+        }
+        columnInsertionIndex = insertIndex;
+        columnInsertControl.hidden = false;
+        columnInsertGuide.hidden = false;
+        columnInsertControl.style.left = `${boundaryX - gridRect.left}px`;
+        columnInsertControl.style.top = `${tableRect.top - gridRect.top + headerRow.getBoundingClientRect().height / 2}px`;
+        columnInsertGuide.style.left = `${boundaryX - gridRect.left}px`;
+        columnInsertGuide.style.top = `${tableRect.top - gridRect.top}px`;
+        columnInsertGuide.style.height = `${tableRect.height}px`;
+      };
+      grid.addEventListener("pointermove", updateRowInsertControl);
+      grid.addEventListener("pointermove", updateColumnInsertControl);
+      grid.addEventListener("pointermove", updateColumnTypeControl);
+      grid.addEventListener("pointerdown", (event) => {
+        const target = event.target as HTMLElement;
+        if (!columnTypeMenu.hidden && !target.closest(".tn-column-type-menu, .tn-column-type-trigger")) {
+          columnTypeMenu.hidden = true;
+          columnTypeTrigger.setAttribute("aria-expanded", "false");
+        }
+        if (!labelPicker.hidden && !target.closest(".tn-label-picker, td[data-column-type='labels']")) {
+          labelPicker.hidden = true;
+          activeLabelCellPos = null;
+        }
+      });
+      grid.addEventListener("pointerleave", () => {
+        rowInsertControl.hidden = true;
+        rowInsertGuide.hidden = true;
+        insertionIndex = null;
+        columnInsertControl.hidden = true;
+        columnInsertGuide.hidden = true;
+        columnInsertionIndex = null;
+        columnTypeTrigger.hidden = true;
+        columnTypeMenu.hidden = true;
+        columnTypeTrigger.setAttribute("aria-expanded", "false");
+        activeColumnTypeIndex = null;
+        labelPicker.hidden = true;
+        activeLabelCellPos = null;
+      });
+      grid.addEventListener("click", openDatePicker);
+      grid.append(table, columnControl, columnResizeGuide, rowInsertGuide, rowInsertControl, columnInsertGuide, columnInsertControl, columnTypeTrigger, columnTypeMenu, labelPicker, datePicker);
       block.append(header, grid, rowControl);
       return {
         dom: block,
         contentDOM: tbody,
-        update(updatedNode) { return updatedNode.type === node.type; },
-        ignoreMutation(mutation) { return mutation.type === "attributes" && mutation.target === block; },
+        update(updatedNode) {
+          if (updatedNode.type !== node.type) return false;
+          syncCellMetadata(updatedNode);
+          return true;
+        },
+        ignoreMutation(mutation) {
+          const target = mutation.target as Node;
+          return labelPicker.contains(target) || columnTypeMenu.contains(target) || target === datePicker ||
+            (mutation.type === "attributes" && (
+            mutation.target === block || mutation.target === rowInsertControl || mutation.target === rowInsertGuide ||
+            mutation.target === columnInsertControl || mutation.target === columnInsertGuide || mutation.target === columnResizeGuide ||
+            mutation.target === columnTypeTrigger
+          ));
+        },
       };
     };
   },
@@ -201,7 +810,7 @@ const TraderTable = Node.create({
         serialize(state: { out: string; write: (value: string) => void; renderInline: (node: import("@tiptap/pm/model").Node, fromBlockStart?: boolean) => void; ensureNewLine: () => void; closeBlock: (node: import("@tiptap/pm/model").Node) => void }, node: import("@tiptap/pm/model").Node) {
           node.forEach((row, _offset, rowIndex) => {
             const cells: string[] = [];
-            row.forEach((cell) => {
+            row.forEach((cell, _cellOffset, cellIndex) => {
               const blocks: string[] = [];
               cell.forEach((block) => {
                 const start = state.out.length;
@@ -209,7 +818,17 @@ const TraderTable = Node.create({
                 blocks.push(state.out.slice(start));
                 state.out = state.out.slice(0, start);
               });
-              cells.push(blocks.join("<br>").replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>"));
+              const content = blocks.join("<br>").replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
+              const columnType = cell.attrs.columnType as TableColumnType | undefined;
+              const columnLabels = cell.attrs.columnLabels as TableLabelOption[] | undefined;
+              const selectedLabels = cell.attrs.selectedLabels as string[] | undefined;
+              if (rowIndex === 0 && cellIndex > 0 && columnType && columnType !== "text") {
+                const columnMetadata = encodeURIComponent(JSON.stringify({ type: columnType, labels: columnLabels ?? [] }));
+                cells.push(`${COLUMN_TYPE_MARKER}${columnMetadata}\u2063${content}`);
+              } else if (cellIndex > 0 && selectedLabels?.length) {
+                const selectedMetadata = encodeURIComponent(JSON.stringify(selectedLabels));
+                cells.push(`\u2063tn-tags:${selectedMetadata}\u2063${content}`);
+              } else cells.push(content);
             });
             // markdown-it requires a non-empty first heading cell to recognize
             // a table. Preserve an empty visible header with a stripped sentinel.
@@ -237,6 +856,33 @@ const TraderTable = Node.create({
               }
             };
             element.querySelectorAll("table").forEach((table) => {
+              const headerRow = table.querySelector("thead tr, tbody tr");
+              headerRow?.querySelectorAll("th").forEach((cell) => {
+                const markerPattern = /\u2063tn-col:([^\u2063]+)\u2063/;
+                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                let textNode: Text | null;
+                while ((textNode = walker.nextNode() as Text | null)) {
+                  const match = textNode.textContent?.match(markerPattern);
+                  if (!match) continue;
+                  try {
+                    const metadata = JSON.parse(decodeURIComponent(match[1])) as { type?: TableColumnType; labels?: TableLabelOption[] };
+                    if (["text", "number", "date", "labels"].includes(metadata.type ?? "")) cell.setAttribute("data-column-type", metadata.type ?? "text");
+                    if (metadata.labels?.length) cell.setAttribute("data-column-labels", JSON.stringify(metadata.labels));
+                  } catch { /* Ignore malformed optional column metadata. */ }
+                  textNode.textContent = textNode.textContent?.replace(markerPattern, "") ?? "";
+                }
+              });
+              table.querySelectorAll("td:not([data-row-number='true'])").forEach((cell) => {
+                const markerPattern = /\u2063tn-tags:([^\u2063]+)\u2063/;
+                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                let textNode: Text | null;
+                while ((textNode = walker.nextNode() as Text | null)) {
+                  const match = textNode.textContent?.match(markerPattern);
+                  if (!match) continue;
+                  try { cell.setAttribute("data-selected-labels", JSON.stringify(JSON.parse(decodeURIComponent(match[1])))); } catch { /* Ignore malformed optional label metadata. */ }
+                  textNode.textContent = textNode.textContent?.replace(markerPattern, "") ?? "";
+                }
+              });
               const firstHeader = table.querySelector("thead tr, tbody tr");
               const firstCell = firstHeader?.firstElementChild;
               if (!firstCell) return;
@@ -264,7 +910,7 @@ const TraderTable = Node.create({
   },
   addProseMirrorPlugins() {
     type ResizeState =
-      | { kind: "column"; table: HTMLTableElement; tablePos: number; column: number; startX: number; startWidth: number; currentWidth: number }
+      | { kind: "column"; table: HTMLTableElement; tablePos: number; column: number; startX: number; startWidth: number; currentWidth: number; guide: HTMLElement | null }
       | { kind: "row"; row: HTMLTableRowElement; rowPos: number; startY: number; startHeight: number };
     let resize: ResizeState | null = null;
     return [new Plugin({
@@ -273,6 +919,39 @@ const TraderTable = Node.create({
         return fixTables(newState, oldState) ?? ensureTableNumberColumns(newState);
       },
       props: {
+        handleTextInput(view, from, to, text) {
+          const columnType = getTableColumnTypeAt(view.state, from);
+          if (columnType === "text") return false;
+          if (columnType !== "number") return true;
+          const $from = view.state.doc.resolve(from);
+          const paragraphStart = $from.start($from.depth);
+          const paragraphText = $from.parent.textContent;
+          const start = Math.max(0, from - paragraphStart);
+          const end = Math.max(start, to - paragraphStart);
+          const nextValue = `${paragraphText.slice(0, start)}${text}${paragraphText.slice(end)}`;
+          return !/^-?(?:\d+)?(?:\.\d*)?$/.test(nextValue);
+        },
+        handlePaste(view, event) {
+          const from = view.state.selection.from;
+          const columnType = getTableColumnTypeAt(view.state, from);
+          if (columnType === "text") return false;
+          const pastedText = event.clipboardData?.getData("text/plain") ?? "";
+          if (columnType !== "number") {
+            event.preventDefault();
+            return true;
+          }
+          const $from = view.state.doc.resolve(from);
+          const paragraphStart = $from.start($from.depth);
+          const paragraphText = $from.parent.textContent;
+          const start = Math.max(0, from - paragraphStart);
+          const end = Math.max(start, view.state.selection.to - paragraphStart);
+          const nextValue = `${paragraphText.slice(0, start)}${pastedText}${paragraphText.slice(end)}`;
+          if (!/^-?(?:\d+)?(?:\.\d*)?$/.test(nextValue)) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        },
         handleKeyDown(view, event) {
           if (event.key !== "Tab" || event.shiftKey) return false;
           const { $from } = view.state.selection;
@@ -290,15 +969,38 @@ const TraderTable = Node.create({
         },
         handleDOMEvents: {
           pointerdown(view, event) {
-            if (event.button !== 0 || (event.target as HTMLElement | null)?.closest(".tn-table-row-insert")) return false;
+            if (event.button !== 0 || (event.target as HTMLElement | null)?.closest(".tn-table-row-insert, .tn-table-column-insert")) return false;
             const target = event.target as HTMLElement | null;
             const cell = target?.closest("td, th") as HTMLTableCellElement | null;
             const table = cell?.closest("table") as HTMLTableElement | null;
             const row = target?.closest("tr") as HTMLTableRowElement | null;
-            const isLastColumn = cell && table && cell.cellIndex === (table.rows[0]?.cells.length ?? 0) - 1;
-            if (cell && table && !isLastColumn && cell.getBoundingClientRect().right - event.clientX >= 0 && cell.getBoundingClientRect().right - event.clientX <= 4) {
-              const startWidth = cell.getBoundingClientRect().width;
-              resize = { kind: "column", table, tablePos: view.posAtDOM(table, 0), column: cell.cellIndex, startX: event.clientX, startWidth, currentWidth: startWidth };
+            let boundaryCell: HTMLTableCellElement | null = null;
+            let boundaryColumn = -1;
+            let boundaryDistance = 6;
+            if (row && table) {
+              for (let index = 0; index < row.cells.length; index += 1) {
+                const rowCell = row.cells.item(index);
+                if (!rowCell) continue;
+                const distance = Math.abs(rowCell.getBoundingClientRect().right - event.clientX);
+                if (distance <= boundaryDistance) {
+                  boundaryCell = rowCell;
+                  boundaryColumn = index;
+                  boundaryDistance = distance;
+                }
+              }
+            }
+            if (cell && table && boundaryCell && boundaryColumn >= 0) {
+              const cellPosition = view.posAtDOM(boundaryCell, 0);
+              const $cell = view.state.doc.resolve(cellPosition);
+              let tablePos: number | null = null;
+              for (let depth = $cell.depth; depth > 0; depth -= 1) {
+                if ($cell.node(depth).type.name === "table") { tablePos = $cell.before(depth); break; }
+              }
+              const startWidth = boundaryCell.getBoundingClientRect().width;
+              if (tablePos === null) return false;
+              const guide = table.closest(".tn-table-grid")?.querySelector(".tn-table-column-resize-guide") as HTMLElement | null;
+              if (guide) guide.hidden = false;
+              resize = { kind: "column", table, tablePos, column: boundaryColumn, startX: event.clientX, startWidth, currentWidth: startWidth, guide };
               event.preventDefault();
               return true;
             }
@@ -321,18 +1023,25 @@ const TraderTable = Node.create({
         });
         const onPointerMove = (event: PointerEvent) => {
           if (!resize) {
-            view.dom.querySelectorAll(".tn-column-resize-active, .tn-row-resize-active, .tn-row-insert-active").forEach((element) => {
-              element.classList.remove("tn-column-resize-active", "tn-row-resize-active", "tn-row-insert-active");
+            view.dom.querySelectorAll(".tn-column-resize-active, .tn-row-resize-active").forEach((element) => {
+              element.classList.remove("tn-column-resize-active", "tn-row-resize-active");
             });
             const target = event.target as HTMLElement | null;
             const cell = target?.closest("td, th") as HTMLTableCellElement | null;
             const row = target?.closest("tr") as HTMLTableRowElement | null;
-            if (cell && view.dom.contains(cell) && Math.abs(cell.getBoundingClientRect().right - event.clientX) <= 5) cell.classList.add("tn-column-resize-active");
-            if (row && view.dom.contains(row) && Math.abs(row.getBoundingClientRect().bottom - event.clientY) <= 5) row.classList.add("tn-row-resize-active");
-            const table = row?.closest("table");
-            if (table && row && event.clientX >= table.getBoundingClientRect().left && event.clientX <= table.getBoundingClientRect().left + 32 && Math.abs(row.getBoundingClientRect().top - event.clientY) <= 5 && row.cells.item(0)?.tagName !== "TH") {
-              row.classList.add("tn-row-insert-active");
+            if (cell && row && view.dom.contains(cell)) {
+              let nearestBoundary: HTMLTableCellElement | null = null;
+              let nearestDistance = 6;
+              for (const rowCell of Array.from(row.cells)) {
+                const distance = Math.abs(rowCell.getBoundingClientRect().right - event.clientX);
+                if (distance <= nearestDistance) {
+                  nearestBoundary = rowCell;
+                  nearestDistance = distance;
+                }
+              }
+              nearestBoundary?.classList.add("tn-column-resize-active");
             }
+            if (row && view.dom.contains(row) && Math.abs(row.getBoundingClientRect().bottom - event.clientY) <= 5) row.classList.add("tn-row-resize-active");
             return;
           }
           if (resize.kind === "row") {
@@ -340,24 +1049,44 @@ const TraderTable = Node.create({
             return;
           }
           const currentResize = resize;
-          const width = Math.max(72, currentResize.startWidth + event.clientX - currentResize.startX);
+          const minWidth = currentResize.column === 0 ? 30 : 72;
+          const width = Math.max(minWidth, currentResize.startWidth + event.clientX - currentResize.startX);
           currentResize.currentWidth = width;
           Array.from(currentResize.table.rows).forEach((row) => {
             const cell = row.cells.item(currentResize.column);
-            if (cell) cell.style.width = `${width}px`;
+            if (cell) {
+              cell.style.width = `${width}px`;
+              cell.style.minWidth = `${width}px`;
+            }
           });
+          if (currentResize.guide) {
+            const grid = currentResize.table.closest(".tn-table-grid") as HTMLElement | null;
+            const tableRect = currentResize.table.getBoundingClientRect();
+            const gridRect = grid?.getBoundingClientRect();
+            if (gridRect) {
+              currentResize.guide.style.left = `${event.clientX - gridRect.left}px`;
+              currentResize.guide.style.top = `${tableRect.top - gridRect.top}px`;
+              currentResize.guide.style.height = `${tableRect.height}px`;
+            }
+          }
         };
         const onPointerUp = () => {
           if (!resize) return;
           const currentResize = resize;
           resize = null;
+          if (currentResize.kind === "column" && currentResize.guide) currentResize.guide.hidden = true;
           if (currentResize.kind === "row") {
             const height = Math.max(34, Math.round(currentResize.row.getBoundingClientRect().height));
             const rowNode = view.state.doc.nodeAt(currentResize.rowPos);
             if (rowNode?.type.name === "tableRow") view.dispatch(view.state.tr.setNodeMarkup(currentResize.rowPos, undefined, { ...rowNode.attrs, height: `${height}px` }));
             return;
           }
-          const width = Math.max(72, Math.round(currentResize.currentWidth));
+          const minWidth = currentResize.column === 0 ? 30 : 72;
+          const width = Math.max(minWidth, Math.round(currentResize.currentWidth));
+          Array.from(currentResize.table.rows).forEach((row) => {
+            const cell = row.cells.item(currentResize.column);
+            if (cell) cell.style.minWidth = "";
+          });
           const tableNode = view.state.doc.nodeAt(currentResize.tablePos);
           if (!tableNode?.type || tableNode.type.name !== "table") return;
           const transaction = view.state.tr;
@@ -377,9 +1106,27 @@ const TraderTable = Node.create({
           });
           if (transaction.docChanged) view.dispatch(transaction);
         };
+        const onPointerCancel = () => {
+          if (!resize) return;
+          const currentResize = resize;
+          resize = null;
+          if (currentResize.kind === "row") {
+            currentResize.row.style.height = `${currentResize.startHeight}px`;
+            return;
+          }
+          if (currentResize.guide) currentResize.guide.hidden = true;
+          Array.from(currentResize.table.rows).forEach((row) => {
+            const cell = row.cells.item(currentResize.column);
+            if (cell) {
+              cell.style.width = "";
+              cell.style.minWidth = "";
+            }
+          });
+        };
         document.addEventListener("pointermove", onPointerMove);
         document.addEventListener("pointerup", onPointerUp);
-        return { destroy: () => { document.removeEventListener("pointermove", onPointerMove); document.removeEventListener("pointerup", onPointerUp); } };
+        document.addEventListener("pointercancel", onPointerCancel);
+        return { destroy: () => { document.removeEventListener("pointermove", onPointerMove); document.removeEventListener("pointerup", onPointerUp); document.removeEventListener("pointercancel", onPointerCancel); } };
       },
     })];
   },
@@ -408,8 +1155,101 @@ const cellAttributesWithWidth = (attributes: Record<string, unknown>) => ({
     renderHTML: ({ rowNumber }: { rowNumber?: boolean }) => rowNumber ? { "data-row-number": "true", contenteditable: "false" } : {},
   },
 });
-const TraderTableCell = Node.create({ name: "tableCell", content: "paragraph+", isolating: true, tableRole: "cell", extendNodeSchema(extension) { return extension.name === "tableCell" ? { tableRole: "cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(cellSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "td" }]; }, renderHTML({ HTMLAttributes }) { return ["td", HTMLAttributes, 0]; } });
-const TraderTableHeader = Node.create({ name: "tableHeader", content: "paragraph+", isolating: true, tableRole: "header_cell", extendNodeSchema(extension) { return extension.name === "tableHeader" ? { tableRole: "header_cell" } : {}; }, addAttributes() { return cellAttributesWithWidth(headerSpec.attrs ?? {}); }, parseHTML() { return [{ tag: "th" }]; }, renderHTML({ HTMLAttributes }) { return ["th", HTMLAttributes, 0]; } });
+const TraderTableCell = Node.create({
+  name: "tableCell", content: "paragraph+", isolating: true, tableRole: "cell",
+  extendNodeSchema(extension) { return extension.name === "tableCell" ? { tableRole: "cell" } : {}; },
+  addAttributes() {
+    return {
+      ...cellAttributesWithWidth(cellSpec.attrs ?? {}),
+      selectedLabels: {
+        default: [],
+        parseHTML: (element: HTMLElement) => { try { return JSON.parse(element.getAttribute("data-selected-labels") || "[]") as string[]; } catch { return []; } },
+        renderHTML: (attrs: { selectedLabels?: string[] }) => attrs.selectedLabels?.length ? { "data-selected-labels": JSON.stringify(attrs.selectedLabels) } : {},
+      },
+    };
+  },
+  parseHTML() { return [{ tag: "td" }]; },
+  renderHTML({ HTMLAttributes }) { return ["td", HTMLAttributes, 0]; },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const dom = document.createElement("td");
+      const contentDOM = document.createElement("div");
+      contentDOM.className = "tn-label-cell-content";
+      const tagList = document.createElement("div");
+      tagList.className = "tn-label-cell-tags";
+      dom.append(contentDOM, tagList);
+      const render = (current: import("@tiptap/pm/model").Node) => {
+        const attrs = current.attrs as { rowNumber?: boolean; selectedLabels?: string[]; colwidth?: number[] | null; align?: string };
+        if (attrs.rowNumber) dom.setAttribute("data-row-number", "true");
+        else dom.removeAttribute("data-row-number");
+        if (attrs.colwidth?.[0]) dom.style.width = `${attrs.colwidth[0]}px`;
+        else dom.style.removeProperty("width");
+        if (attrs.align) dom.style.textAlign = attrs.align;
+        const selected = Array.isArray(attrs.selectedLabels) ? attrs.selectedLabels : [];
+        const pos = typeof getPos === "function" ? getPos() : false;
+        let columnType: TableColumnType = "text";
+        let labels: TableLabelOption[] = [];
+        if (typeof pos === "number") {
+          const $cell = editor.view.state.doc.resolve(pos);
+          for (let depth = $cell.depth; depth > 0; depth -= 1) {
+            if ($cell.node(depth).type.name !== "table") continue;
+            const columnIndex = $cell.index(depth + 1);
+            const header = $cell.node(depth).firstChild?.child(columnIndex);
+            columnType = (header?.attrs.columnType as TableColumnType | undefined) ?? "text";
+            labels = (header?.attrs.columnLabels as TableLabelOption[] | undefined) ?? [];
+            break;
+          }
+        }
+        dom.dataset.columnType = columnType;
+        if (columnType === "number") dom.setAttribute("inputmode", "decimal");
+        else dom.removeAttribute("inputmode");
+        dom.dataset.hasSelectedLabels = String(columnType === "labels" && selected.length > 0);
+        tagList.replaceChildren();
+        if (columnType === "labels") selected.forEach((id) => {
+          const option = labels.find((label) => label.id === id);
+          if (!option) return;
+          const tag = document.createElement("span");
+          tag.className = "tn-label-cell-tag";
+          tag.textContent = option.label;
+          tag.style.setProperty("--tn-label-color", option.color);
+          tagList.append(tag);
+        });
+      };
+      render(node);
+      const isLabelsColumn = () => {
+        const pos = typeof getPos === "function" ? getPos() : false;
+        return typeof pos === "number" && getTableColumnTypeAt(editor.view.state, pos) === "labels";
+      };
+      const openPicker = (event: MouseEvent) => {
+        const pos = typeof getPos === "function" ? getPos() : false;
+        if (typeof pos !== "number") return;
+        if (!isLabelsColumn()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const grid = dom.closest(".tn-table-grid");
+        grid?.dispatchEvent(new CustomEvent("tn-open-label-picker", { bubbles: true, detail: { cellPos: pos } }));
+      };
+      dom.addEventListener("mousedown", (event) => {
+        if (isLabelsColumn()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      });
+      dom.addEventListener("click", openPicker);
+      return {
+        dom,
+        contentDOM,
+        update(updatedNode) {
+          if (updatedNode.type !== node.type) return false;
+          render(updatedNode);
+          return true;
+        },
+        ignoreMutation(mutation) { return mutation.target === dom || tagList.contains(mutation.target as Node); },
+      };
+    };
+  },
+});
+const TraderTableHeader = Node.create({ name: "tableHeader", content: "paragraph+", isolating: true, tableRole: "header_cell", extendNodeSchema(extension) { return extension.name === "tableHeader" ? { tableRole: "header_cell" } : {}; }, addAttributes() { return { ...cellAttributesWithWidth(headerSpec.attrs ?? {}), columnType: { default: "text", parseHTML: (element: HTMLElement) => element.getAttribute("data-column-type") || "text", renderHTML: (attrs: { columnType?: string }) => ({ "data-column-type": attrs.columnType || "text" }) }, columnLabels: { default: [], parseHTML: (element: HTMLElement) => { try { return JSON.parse(element.getAttribute("data-column-labels") || "[]") as TableLabelOption[]; } catch { return []; } }, renderHTML: (attrs: { columnLabels?: TableLabelOption[] }) => attrs.columnLabels?.length ? { "data-column-labels": JSON.stringify(attrs.columnLabels) } : {} } }; }, parseHTML() { return [{ tag: "th" }]; }, renderHTML({ HTMLAttributes }) { return ["th", HTMLAttributes, 0]; } });
 const BlockAppearance = Extension.create({
   name: "traderNotesBlockAppearance",
   addGlobalAttributes() {

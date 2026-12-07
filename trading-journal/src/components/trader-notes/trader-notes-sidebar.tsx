@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  X,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import type { TraderNotesUser, TraderWorkspaceSummary } from "@/components/trader-notes/types";
@@ -92,23 +91,14 @@ export function TraderNotesSidebar({
 
         <button
           type="button"
-          onClick={onCloseMobile}
-          aria-label="Close navigation"
-          className="tn-icon-btn ml-auto lg:hidden"
-        >
-          <X size={17} />
-        </button>
-
-        <button
-          type="button"
           onClick={onToggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "tn-icon-btn hidden lg:flex",
+            "tn-icon-btn absolute -right-4 top-1/2 z-10 hidden -translate-y-1/2 lg:flex",
             collapsed &&
-              "absolute -right-3.5 top-[14px] z-10 size-7 rounded-full border border-[var(--tn-border)] bg-[var(--tn-surface)]",
+              "size-7 rounded-full border border-[var(--tn-border)] bg-[var(--tn-surface)]",
           )}
         >
           {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={16} />}
