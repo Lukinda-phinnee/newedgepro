@@ -6,7 +6,7 @@ import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
 import { toggleMark } from "@tiptap/pm/commands";
 import { DOMParser as ProseMirrorDOMParser, DOMSerializer, Fragment } from "@tiptap/pm/model";
 import { type EditorProps } from "@tiptap/pm/view";
-import { addRowAfter, fixTables, tableNodes } from "prosemirror-tables";
+import { fixTables, tableNodes } from "prosemirror-tables";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Copy, Palette, Trash2 } from "lucide-react";
 
@@ -82,13 +82,41 @@ const TraderTable = Node.create({
         if (typeof pos !== "number") return;
         const table = view.state.doc.nodeAt(pos);
         if (table?.type.name !== "table" || !table.childCount) return;
-        let cellPosition = pos + 2;
         if (axis === "row") {
-          let rowOffset = 0;
-          for (let index = 0; index < table.childCount - 1; index += 1) rowOffset += table.child(index).nodeSize;
-          cellPosition += rowOffset;
-          view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(cellPosition + 1), 1)));
-          if (addRowAfter(view.state, view.dispatch)) view.focus();
+          const lastRow = table.lastChild;
+          const rowType = view.state.schema.nodes.tableRow;
+          if (!lastRow || !rowType) return;
+          const rows = Array.from({ length: table.childCount }, (_, index) => table.child(index));
+          const columnCount = Math.max(...rows.map((row) => row.childCount));
+          const cellType = view.state.schema.nodes.tableCell;
+          const headerType = view.state.schema.nodes.tableHeader;
+          if (!cellType || !headerType) return;
+          const completeRows = rows.map((row, rowIndex) => {
+            if (row.childCount >= columnCount) return row;
+            const isHeader = rowIndex === 0 || row.content.content.some((cell) => cell.type.name === "tableHeader");
+            const cells = [...row.content.content];
+            while (cells.length < columnCount) {
+              const isNumberCell = cells.length === 0;
+              const type = isHeader && !isNumberCell ? headerType : cellType;
+              const blankCell = type.createAndFill(isNumberCell ? { rowNumber: true } : null);
+              if (!blankCell) return row;
+              cells.push(blankCell);
+            }
+            return row.copy(Fragment.fromArray(cells));
+          });
+          const newRowCells = Array.from({ length: columnCount }, (_, index) =>
+            cellType.createAndFill(index === 0 ? { rowNumber: true } : null),
+          );
+          if (newRowCells.some((cell) => !cell)) return;
+          const newRow = rowType.createAndFill(lastRow.attrs, Fragment.fromArray(newRowCells as import("@tiptap/pm/model").Node[]));
+          if (!newRow) return;
+          const updatedTable = table.copy(Fragment.fromArray([...completeRows, newRow]));
+          const transaction = view.state.tr.replaceWith(pos, pos + table.nodeSize, updatedTable);
+          let firstCellPosition = pos + 2;
+          for (let index = 0; index < completeRows.length; index += 1) firstCellPosition += completeRows[index].nodeSize;
+          transaction.setSelection(Selection.near(transaction.doc.resolve(firstCellPosition + 2), 1));
+          view.dispatch(transaction);
+          view.focus();
           return;
         }
 
@@ -566,22 +594,29 @@ export function LoopRichTextEditor({
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element) || !target.closest("[data-drag-handle]")) return;
+      const rect = target.getBoundingClientRect();
       requestAnimationFrame(() => {
         const editor = editorRef.current;
         if (!editor) return;
-        const selection = editor.view.state.selection;
-        if (!(selection instanceof NodeSelection)) return;
-        const pos = selection.from;
-        const selected = selection.node;
-        const rect = (target as Element).getBoundingClientRect();
+        const { state } = editor.view;
+        // novel-lightweight positions the handle to the left of its block and
+        // resolves clicks by probing 50px plus the 24px handle width to the right.
+        // Its own handler rejects nodePos === 0, so resolve and select the block
+        // here while treating zero as a valid document position.
+        const hit = editor.view.posAtCoords({ left: event.clientX + 74, top: event.clientY });
+        const pos = hit?.inside;
+        if (typeof pos !== "number" || pos < 0) return;
+        const selectedNode = state.doc.nodeAt(pos);
+        if (!selectedNode || !NodeSelection.isSelectable(selectedNode)) return;
+        editor.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
         setMenuNodePos(pos);
-        setSupportsTextActions(Boolean(selected.isTextblock || selected.type.name === "bulletList" || selected.type.name === "orderedList"));
+        setSupportsTextActions(Boolean(selectedNode.isTextblock || selectedNode.type.name === "bulletList" || selectedNode.type.name === "orderedList"));
         setBlockMenu({ left: Math.max(8, rect.left), top: rect.bottom + 6, anchorTop: rect.top });
         setMenuPageOpen(false); setMenuTurnOpen(false); setMenuColorOpen(false);
       });
     };
-    root.addEventListener("click", handleClick);
-    return () => root.removeEventListener("click", handleClick);
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
   }, []);
 
   useLayoutEffect(() => {
