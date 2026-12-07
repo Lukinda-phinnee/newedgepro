@@ -793,7 +793,7 @@ const TraderTable = Node.create({
           return true;
         },
         ignoreMutation(mutation) {
-          const target = mutation.target as Node;
+          const target = mutation.target as globalThis.Node;
           return labelPicker.contains(target) || columnTypeMenu.contains(target) || target === datePicker ||
             (mutation.type === "attributes" && (
             mutation.target === block || mutation.target === rowInsertControl || mutation.target === rowInsertGuide ||
@@ -1244,7 +1244,7 @@ const TraderTableCell = Node.create({
           render(updatedNode);
           return true;
         },
-        ignoreMutation(mutation) { return mutation.target === dom || tagList.contains(mutation.target as Node); },
+        ignoreMutation(mutation) { return mutation.target === dom || tagList.contains(mutation.target as globalThis.Node); },
       };
     };
   },
@@ -1347,7 +1347,12 @@ type NovelEditorInstance = {
   storage: { markdown: { getMarkdown: () => string } };
   commands: { setContent: (content: string) => void; insertContent: (content: unknown) => boolean; updateAttributes: (type: string, attrs: Record<string, unknown>) => boolean };
   state: { selection: { $from: { depth: number; node: (depth: number) => { type: { name: string }; childCount: number }; before: (depth: number) => number } }; tr: unknown };
-  view: { state: import("@tiptap/pm/state").EditorState; dispatch: (transaction: import("@tiptap/pm/state").Transaction) => void; focus: () => void };
+  view: {
+    state: import("@tiptap/pm/state").EditorState;
+    dispatch: (transaction: import("@tiptap/pm/state").Transaction) => void;
+    focus: () => void;
+    posAtCoords: (coords: { left: number; top: number }) => { pos: number; inside: number } | null;
+  };
   getHTML: () => string;
 };
 
