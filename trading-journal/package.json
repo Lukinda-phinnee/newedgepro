@@ -93,6 +93,7 @@
     "prosemirror-view": "1.33.9"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "^5.16.10",
     "@tailwindcss/turbopack": "^4",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
