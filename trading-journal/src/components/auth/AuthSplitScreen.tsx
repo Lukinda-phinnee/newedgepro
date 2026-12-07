@@ -11,7 +11,7 @@ import authBackdrop from "@/assets/auth-quantum.jpg";
 
 type AuthMode = "sign-in" | "sign-up";
 
-export default function AuthSplitScreen({ year }: { year: number }) {
+export default function AuthSplitScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const mode: AuthMode = pathname === "/sign-up" ? "sign-up" : "sign-in";
@@ -62,7 +62,7 @@ export default function AuthSplitScreen({ year }: { year: number }) {
           </div>
 
           <footer className="shrink-0 px-6 pb-8 text-center text-[12px] leading-[1.4] tracking-[0.005em] text-[#6e6e73] dark:text-[#8e8e93]">
-            © {year} EdgePro. All rights reserved.
+            © EdgePro. All rights reserved.
           </footer>
         </main>
       </div>
