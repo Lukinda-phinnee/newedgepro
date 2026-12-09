@@ -168,7 +168,7 @@ export async function getTradeById(userId: string, tradeId: string): Promise<Rec
 export async function closeTradeAtomically(input: {
   userId: string; accountId: string; tradeId: string; key: string; requestHash: string;
   claimToken: string; exitPrice: number; fees: number; pnl: number; pnlPercentage: number;
-  calculationInputs: Record<string, unknown>; conversionSource: string; conversionTimestamp: string;
+  calculationInputs: Record<string, unknown>; conversionSource: string; conversionTimestamp: string; quoteToAccountRate?: number | null;
   accountVersion: number;
 }): Promise<{ kind: "closed" | "replay" | "conflict" | "not_open"; trade?: Trade; responseStatus?: number; responseBody?: unknown }> {
   const rows = await sql`
@@ -202,6 +202,7 @@ export async function closeTradeAtomically(input: {
         calculation_version = 'edgepro-forex-fixed-1', account_currency = upper(${String(input.calculationInputs.accountCurrency)}),
         calculation_inputs = ${JSON.stringify(input.calculationInputs)}::jsonb,
         conversion_source = ${input.conversionSource}, conversion_timestamp = ${input.conversionTimestamp}::timestamptz,
+        quote_to_account_rate = ${input.quoteToAccountRate ?? null},
         updated_at = clock_timestamp()
       FROM locked l, balance b
       WHERE t.id = l.id

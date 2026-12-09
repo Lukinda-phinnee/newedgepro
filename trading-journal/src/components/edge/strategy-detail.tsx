@@ -563,7 +563,7 @@ export function StrategyDetail({
   };
 
   return (
-    <div className="apple-ui flex h-full flex-col">
+    <div className="apple-ui flex h-full w-full min-w-0 flex-col">
       {/* ─── Top Header ─── */}
       <div className="flex items-center justify-between px-5 lg:px-6 pt-3 pb-3 border-b border-border shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -676,7 +676,7 @@ export function StrategyDetail({
 
       {/* ─── Scrollable Playbook Content ─── */}
       <div
-        className="strategy-detail-content flex-1 overflow-y-auto"
+        className="strategy-detail-content w-full min-w-0 flex-1 overflow-y-auto"
         style={{ "--detail-line-spacing": lineSpacing } as React.CSSProperties}
         onClick={() => setShowSpacingPicker(false)}
       >

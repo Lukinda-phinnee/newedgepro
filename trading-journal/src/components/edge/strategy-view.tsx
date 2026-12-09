@@ -171,7 +171,7 @@ function StrategyDetailSkeleton() {
       </div>
 
       {/* Main Content Skeleton */}
-      <div className="flex-1 overflow-y-auto px-6 lg:px-8 py-6 space-y-6 max-w-3xl">
+      <div className="flex-1 min-w-0 overflow-y-auto px-6 lg:px-8 py-6 space-y-6">
         {/* Section 1: Plan Type Skeleton */}
         <section className="pb-6 border-b border-border space-y-3">
           <div className="flex items-center gap-2">
@@ -669,7 +669,7 @@ export function StrategyView({ initialStrategies }: StrategyViewProps) {
         {/* ─── Center: Strategy Detail with Loading Animation on Selection ─── */}
         <div className="flex h-full min-w-0 flex-1 overflow-hidden border-r border-border bg-background">
           {blankPlaybookOpen ? (
-            <div className="flex h-full flex-col bg-background">
+            <div className="flex h-full min-w-0 w-full flex-1 flex-col bg-background">
               <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3 lg:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setBlankPlaybookOpen(false)} className="h-8 gap-1.5 px-2 text-xs">

@@ -199,6 +199,7 @@ export function TradeReviewView({ initialTrades, initialStrategies }: TradeRevie
       const saved = data.trade as Trade;
 
       setTrades((prev) => prev.map((t) => (t.id === saved.id ? saved : t)));
+      window.dispatchEvent(new Event("trade-log:updated"));
       showFeedback({ kind: "success", title: saved.reviewStatus === "reviewed" ? "Review saved" : "Trade updated", description: saved.reviewStatus === "reviewed" ? `${saved.symbol} was reviewed with grade ${saved.executionGrade || "A"}.` : `${saved.symbol} was updated.` });
     } catch (err) {
       showFeedback({ kind: "failure", title: "Review wasn’t saved", description: err instanceof Error ? err.message : "Please check your connection and try again." });

@@ -62,6 +62,7 @@ export function DashboardShell({
   const { showFeedback } = useOperationFeedback();
   const [logTradeOpen, setLogTradeOpen] = useState(false);
   const [tradeCount, setTradeCount] = useState<number | null>(null);
+  const [unreviewedTradeCount, setUnreviewedTradeCount] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -69,10 +70,12 @@ export function DashboardShell({
   useEffect(() => {
     if (!activeAccount) {
       setTradeCount(null);
+      setUnreviewedTradeCount(null);
       return;
     }
 
     setTradeCount(null);
+    setUnreviewedTradeCount(null);
     const controller = new AbortController();
     const refreshTradeCount = async () => {
       try {
@@ -81,8 +84,12 @@ export function DashboardShell({
           { signal: controller.signal, cache: "no-store" },
         );
         if (!response.ok) return;
-        const data: { trades?: unknown[] } = await response.json();
-        setTradeCount(data.trades?.length ?? 0);
+        const data: { trades?: Trade[] } = await response.json();
+        const trades = data.trades ?? [];
+        setTradeCount(trades.length);
+        setUnreviewedTradeCount(
+          trades.filter((trade) => !trade.reviewStatus || trade.reviewStatus === "unreviewed").length,
+        );
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
@@ -118,14 +125,14 @@ export function DashboardShell({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 motion-reduce:transition-none lg:static lg:h-full lg:w-[264px] lg:shrink-0 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 motion-reduce:transition-none lg:static lg:relative lg:h-full lg:w-[264px] lg:shrink-0 lg:translate-x-0",
           collapsed && "lg:w-[72px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div
           className={cn(
-            "flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-4",
+            "flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-4",
             collapsed && "lg:justify-center lg:px-0",
           )}
         >
@@ -158,9 +165,7 @@ export function DashboardShell({
           <button
             type="button"
             className={cn(
-              "hidden size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex",
-              collapsed &&
-                "absolute -right-3 top-[22px] z-10 border border-border/70 bg-sidebar p-1.5",
+              "hidden size-9 items-center justify-center rounded-md border border-border/70 bg-sidebar p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:absolute lg:-right-[18px] lg:top-[38px] lg:z-40 lg:flex",
             )}
             onClick={() => setCollapsed((value) => !value)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -172,7 +177,7 @@ export function DashboardShell({
         </div>
 
         <nav
-          className="flex-1 space-y-5 overflow-y-auto px-3"
+          className="flex-1 space-y-5 overflow-y-auto px-3 pt-4"
           aria-label="Main navigation"
         >
           {navigationGroups.map((group) => (
@@ -201,7 +206,7 @@ export function DashboardShell({
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? label : undefined}
                       className={cn(
-                        "group flex h-11 items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none lg:h-9",
+                        "group relative flex h-11 items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors motion-reduce:transition-none lg:h-9",
                         collapsed && "lg:justify-center lg:px-0",
                         active
                           ? "bg-sidebar-primary/10 text-sidebar-foreground"
@@ -221,6 +226,20 @@ export function DashboardShell({
                       {href === "/trade-log" && !collapsed && tradeCount !== null && (
                         <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
                           {tradeCount}
+                        </span>
+                      )}
+                      {href === "/trade-review" && unreviewedTradeCount !== null && (
+                        <span
+                          aria-label={`${unreviewedTradeCount} unreviewed trades`}
+                          className={cn(
+                            "ml-auto min-w-6 rounded-full border px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums",
+                            unreviewedTradeCount > 0
+                              ? "border-amber-400/40 bg-amber-400/20 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.18)]"
+                              : "border-sidebar-border/70 bg-sidebar-accent/50 text-muted-foreground",
+                            collapsed && "lg:absolute lg:right-1 lg:top-0.5 lg:ml-0 lg:min-w-4 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:text-[9px] lg:shadow-none",
+                          )}
+                        >
+                          {unreviewedTradeCount > 99 ? "99+" : unreviewedTradeCount}
                         </span>
                       )}
                     </Link>
