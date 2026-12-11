@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -64,7 +65,9 @@ function renderPolicy(body: string) {
   return blocks;
 }
 
-export function LegalDocumentPage({ slug, returnTo }: { slug: string; returnTo: "settings" | "sign-up" }) {
+function LegalDocumentPageContent({ slug }: { slug: string }) {
+  const searchParams = useSearchParams();
+  const returnTo = searchParams.get("returnTo") === "settings" ? "settings" : "sign-up";
   const [document, setDocument] = useState<LegalDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -93,4 +96,12 @@ export function LegalDocumentPage({ slug, returnTo }: { slug: string; returnTo: 
       </> : null}
     </article>
   </main>;
+}
+
+export function LegalDocumentPage({ slug }: { slug: string }) {
+  return (
+    <Suspense fallback={<main className="min-h-dvh bg-background px-4 py-8 text-foreground sm:px-8 sm:py-12"><div role="status" className="mx-auto max-w-3xl rounded-xl border border-border/70 bg-card/40 p-5 text-sm text-muted-foreground">Loading policy…</div></main>}>
+      <LegalDocumentPageContent slug={slug} />
+    </Suspense>
+  );
 }

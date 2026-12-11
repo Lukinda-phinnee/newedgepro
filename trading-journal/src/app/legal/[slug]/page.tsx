@@ -9,14 +9,7 @@ export function generateStaticParams() {
   ];
 }
 
-export default async function Page({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ returnTo?: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { returnTo } = await searchParams;
-  return <LegalDocumentPage slug={slug} returnTo={returnTo === "settings" ? "settings" : "sign-up"} />;
+  return <LegalDocumentPage slug={slug} />;
 }
