@@ -3,6 +3,7 @@
  */
 import { neon } from "@neondatabase/serverless";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const dbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!dbUrl) throw new Error("Neither DATABASE_URL_UNPOOLED nor DATABASE_URL is set");
@@ -53,15 +54,46 @@ await sql.query(`CREATE TABLE IF NOT EXISTS legal_documents (
   source_url TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )`);
+await sql.query("ALTER TABLE legal_documents ADD COLUMN IF NOT EXISTS version VARCHAR(40) NOT NULL DEFAULT '1.0.0'");
+await sql.query(`CREATE TABLE IF NOT EXISTS legal_document_versions (
+  slug VARCHAR(60) NOT NULL,
+  version VARCHAR(40) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  body TEXT NOT NULL,
+  content_sha256 CHAR(64) NOT NULL,
+  effective_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (slug, version),
+  UNIQUE (slug, content_sha256)
+)`);
+await sql.query(`CREATE TABLE IF NOT EXISTS legal_acceptances (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  terms_version VARCHAR(40) NOT NULL,
+  privacy_version VARCHAR(40) NOT NULL,
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, terms_version, privacy_version)
+)`);
 
 const legalDocuments = [
-  ["terms-of-service", "Terms of Service", "https://docs.google.com/document/d/1IWwxDxjiMS2A6bIutaOWsrv6J2PAgZeA5OCm5IMHfCk", "terms-of-service.md"],
-  ["privacy-policy", "Privacy Policy", "https://docs.google.com/document/d/1iVrG2qq6dcxMkTZe_0Ltkja8BQWX989lYn5QAfOgzc8", "privacy-policy.md"],
-  ["risk-policy", "Risk Policy", "https://docs.google.com/document/d/1gIf0jbRPij0rA9BIN3-P3hb3AGaJugGAaCI1l2I90eo", "risk-policy.md"],
-  ["cookie-policy", "Cookie Policy", "https://docs.google.com/document/d/1_1yyhhY0hQMRKUTc0TH6nCgjdVpAHzf6V5H4Wr_zNYs", "cookie-policy.md"],
+  ["terms-of-service", "Terms of Service", "terms-of-service.md", "2026-12-11"],
+  ["privacy-policy", "Privacy Policy", "privacy-policy.md", "2026-12-11"],
+  ["risk-policy", "Trading Risk Notice", "risk-policy.md", "2026-12-11"],
+  ["cookie-policy", "Cookie and Browser Storage Notice", "cookie-policy.md", "2026-12-11"],
 ];
-for (const [slug, title, sourceUrl, fileName] of legalDocuments) {
+for (const [slug, title, fileName, version] of legalDocuments) {
   const body = readFileSync(new URL(`../../content/legal/${fileName}`, import.meta.url), "utf8");
-  await sql.query("INSERT INTO legal_documents (slug, title, body, source_url) VALUES ($1, $2, $3, $4) ON CONFLICT (slug) DO NOTHING", [slug, title, body, sourceUrl]);
+  const contentHash = createHash("sha256").update(body).digest("hex");
+  const [current] = await sql.query("SELECT version, title, body FROM legal_documents WHERE slug = $1 LIMIT 1", [slug]);
+  const [publishedVersion] = await sql.query("SELECT content_sha256 FROM legal_document_versions WHERE slug = $1 AND version = $2 LIMIT 1", [slug, version]);
+  if (publishedVersion && publishedVersion.content_sha256.trim() !== contentHash) {
+    throw new Error(`Legal document ${slug} changed without a version update (current version: ${version}).`);
+  }
+  if (current && current.body !== body) {
+    const previousHash = createHash("sha256").update(current.body).digest("hex");
+    const previousVersion = current.version || `legacy-${previousHash.slice(0, 12)}`;
+    await sql.query("INSERT INTO legal_document_versions (slug, version, title, body, content_sha256) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING", [slug, previousVersion, current.title || title, current.body, previousHash]);
+  }
+  await sql.query("INSERT INTO legal_document_versions (slug, version, title, body, content_sha256) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING", [slug, version, title, body, contentHash]);
+  await sql.query("INSERT INTO legal_documents (slug, title, body, source_url, version, updated_at) VALUES ($1, $2, $3, NULL, $4, NOW()) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, source_url = NULL, version = EXCLUDED.version, updated_at = NOW()", [slug, title, body, version]);
 }
-console.log("Profile, app information, and legal document schema are ready.");
+console.log("Profile, app information, legal document versions, and consent ledger are ready.");

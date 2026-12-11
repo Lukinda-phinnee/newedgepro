@@ -24,6 +24,8 @@ export default function proxy(request: NextRequest) {
     pathname.startsWith("/sign-in/") ||
     pathname === "/sign-up" ||
     pathname.startsWith("/sign-up/") ||
+    pathname === "/legal" ||
+    pathname.startsWith("/legal/") ||
     pathname.startsWith("/api/auth");
 
   if (isPublicPage) {

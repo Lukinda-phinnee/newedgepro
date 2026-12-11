@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type LegalDocument = { slug: string; title: string; body: string; updatedAt: string };
+type LegalDocument = { slug: string; title: string; body: string; version: string; updatedAt: string };
 
 function inlineContent(line: string, lineKey: string): ReactNode[] {
   const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g).filter(Boolean);
@@ -64,7 +64,7 @@ function renderPolicy(body: string) {
   return blocks;
 }
 
-export function LegalDocumentPage({ slug }: { slug: string }) {
+export function LegalDocumentPage({ slug, returnTo }: { slug: string; returnTo: "settings" | "sign-up" }) {
   const [document, setDocument] = useState<LegalDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -86,9 +86,9 @@ export function LegalDocumentPage({ slug }: { slug: string }) {
   const blocks = useMemo(() => document ? renderPolicy(document.body) : [], [document]);
   return <main className="min-h-dvh bg-background px-4 py-8 text-foreground sm:px-8 sm:py-12">
     <article className="mx-auto max-w-3xl">
-      <Link href="/settings" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft size={15}/>Back to settings</Link>
+      <Link href={returnTo === "settings" ? "/settings" : "/sign-up"} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft size={15}/>{returnTo === "settings" ? "Back to settings" : "Back to sign up"}</Link>
       {loading ? <div role="status" className="rounded-xl border border-border/70 bg-card/40 p-5 text-sm text-muted-foreground">Loading policy…</div> : error ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/[0.04] p-4"><p role="alert" className="text-sm text-foreground">{error}</p><Button size="sm" variant="outline" onClick={() => setAttempt((current) => current + 1)}><RefreshCw size={14}/>Try again</Button></div> : document ? <>
-        <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-5"><div><p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-primary">Legal</p><h1 className="text-2xl font-semibold tracking-tight">{document.title}</h1></div><a href="/settings" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><ExternalLink size={13}/>Settings</a></header>
+        <header className="mb-6 border-b border-border/70 pb-5"><p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-primary">Legal · Version {document.version}</p><h1 className="text-2xl font-semibold tracking-tight">{document.title}</h1></header>
         <div className="rounded-xl border border-border/70 bg-card/30 px-5 py-5 sm:px-8 sm:py-7">{blocks}</div>
       </> : null}
     </article>

@@ -80,7 +80,29 @@ CREATE TABLE IF NOT EXISTS legal_documents (
   title VARCHAR(160) NOT NULL,
   body TEXT NOT NULL,
   source_url TEXT,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  version VARCHAR(40) NOT NULL DEFAULT '1.0.0'
+);
+ALTER TABLE legal_documents ADD COLUMN IF NOT EXISTS version VARCHAR(40) NOT NULL DEFAULT '1.0.0';
+
+CREATE TABLE IF NOT EXISTS legal_document_versions (
+  slug VARCHAR(60) NOT NULL,
+  version VARCHAR(40) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  body TEXT NOT NULL,
+  content_sha256 CHAR(64) NOT NULL,
+  effective_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (slug, version),
+  UNIQUE (slug, content_sha256)
+);
+
+CREATE TABLE IF NOT EXISTS legal_acceptances (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  terms_version VARCHAR(40) NOT NULL,
+  privacy_version VARCHAR(40) NOT NULL,
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, terms_version, privacy_version)
 );
 
 -- Demo and live trading accounts with per-account risk guardrails.

@@ -74,7 +74,7 @@ export function AboutSettings() {
       {information.legalDocuments.length > 0 && <section aria-labelledby="about-legal-heading">
         <h3 id="about-legal-heading" className="mb-2 text-sm font-medium text-foreground">Legal</h3>
         <div className="overflow-hidden rounded-xl border border-border/70"><div className="grid gap-px bg-border/50 sm:grid-cols-2">
-        {information.legalDocuments.map((document) => <Link key={document.slug} href={`/legal/${document.slug}`} className="flex min-h-14 items-center gap-3 bg-card px-5 py-3 text-sm text-foreground transition-colors hover:bg-accent/60"><Shield size={16} className="text-muted-foreground"/><span className="min-w-0 flex-1">{document.title}</span><ExternalLink size={13} className="text-muted-foreground"/></Link>)}
+        {information.legalDocuments.map((document) => <Link key={document.slug} href={`/legal/${document.slug}?returnTo=settings`} className="flex min-h-14 items-center gap-3 bg-card px-5 py-3 text-sm text-foreground transition-colors hover:bg-accent/60"><Shield size={16} className="text-muted-foreground"/><span className="min-w-0 flex-1">{document.title}</span><ExternalLink size={13} className="text-muted-foreground"/></Link>)}
         </div></div>
       </section>}
       {(information.supportEmail || information.websiteUrl) && <section aria-label="Contact and website" className="overflow-hidden rounded-xl border border-border/70"><div className="grid gap-px bg-border/50 sm:grid-cols-2">

@@ -90,6 +90,7 @@ export default function SignUpForm({ onSwitch }: Props) {
         email: data.email,
         password: data.password,
         name: data.name,
+        acceptedLegalTerms: data.acceptedLegalTerms,
       });
       if (error) {
         setServerError(error);
@@ -198,6 +199,26 @@ export default function SignUpForm({ onSwitch }: Props) {
           <AuthFieldError id="signup-confirm-password-error" message={errors.confirmPassword?.message} />
         </div>
 
+        <div className="pt-1">
+          <div className="flex items-start gap-2.5">
+            <input
+              id="signup-legal-acceptance"
+              type="checkbox"
+              aria-invalid={errors.acceptedLegalTerms ? true : undefined}
+              aria-describedby={errors.acceptedLegalTerms ? "signup-legal-acceptance-error" : undefined}
+              {...register("acceptedLegalTerms")}
+              className="mt-0.5 size-4 shrink-0 accent-[#0071e3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/40"
+            />
+            <label htmlFor="signup-legal-acceptance" className="text-[12px] leading-[1.5] tracking-[0.005em] text-[#6e6e73] dark:text-[#a1a1a6]">
+              I agree to the{" "}
+              <Link href="/legal/terms-of-service" className={authLinkClass}>Terms of Service</Link>
+              {" "}and{" "}
+              <Link href="/legal/privacy-policy" className={authLinkClass}>Privacy Policy</Link>.
+            </label>
+          </div>
+          <AuthFieldError id="signup-legal-acceptance-error" message={errors.acceptedLegalTerms?.message} />
+        </div>
+
         <Button
           id="signup-submit"
           type="submit"
@@ -223,17 +244,6 @@ export default function SignUpForm({ onSwitch }: Props) {
           onClick={onSwitch}
         />
 
-        <p className="px-2 pt-1 text-balance text-center text-[12px] leading-[1.45] tracking-[0.005em] text-[#6e6e73] dark:text-[#a1a1a6]">
-          By creating an account you agree to the{" "}
-          <Link href="/legal/terms-of-service" className={authLinkClass}>
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/legal/privacy-policy" className={authLinkClass}>
-            Privacy Policy
-          </Link>
-          .
-        </p>
       </form>
     </div>
   );

@@ -1,27 +1,23 @@
-# RISK DISCLAIMER — EDGEFLO
+# Trading Risk Notice
 
-Last updated: 10 February 2026
+Version 2026-12-11 · Effective 11 December 2026
 
-EdgeFlo is trading software designed to help you plan, execute, journal, and review your trades. **Trading foreign exchange and leveraged products involves significant risk and may not be suitable for all investors. You can lose some or all of your capital.**
+EdgePro is a trading journal and planning workspace. It does not place trades, route orders, hold funds, or provide investment advice.
 
-## No financial advice
+## Trading involves risk
 
-EdgeFlo and its team do not provide investment, financial, legal, or tax advice. Any information shown in the app, on our website, or in our content is for educational and informational purposes only and should not be interpreted as a recommendation to buy, sell, or hold any financial product.
+Trading currencies, securities, derivatives, and leveraged products can lead to rapid and substantial losses. You may lose some or all of the money you commit. Trading may not be appropriate for your circumstances. Consider your financial position and seek independent advice if you are unsure.
 
-## Past performance
+## EdgePro tools do not control your trading
 
-Past performance, statistics, or results shown in EdgeFlo do not guarantee future results. Market conditions change, and outcomes vary.
+Risk limits, trade calculations, dashboards, routines, and review tools help you organize information and reflect on your process. They do not guarantee that a limit will be followed, prevent a loss, or make a trade suitable for you. You are responsible for checking your entries, calculations, market conditions, and decisions before acting.
 
-## Execution and broker risk
+## Information and AI output
 
-EdgeFlo is not a broker and does not hold client funds. Trades may be routed through third-party brokers and integrations. Execution, pricing, spreads, slippage, latency, outages, and broker restrictions can affect outcomes. You are responsible for verifying all orders, position sizes, and risk settings before placing a trade.
+Market information may be delayed, incomplete, or incorrect. EdgePro calculations depend on the information you provide and the assumptions shown by the product. AI generated summaries and suggestions may be inaccurate or unsuitable. Independently verify important information and do not treat an EdgePro or AI response as a direction to buy or sell.
 
-## Technology risk
+## No promise of results
 
-Software and integrations can fail. EdgeFlo may experience errors, delays, data gaps, or downtime. We do not guarantee that the app will be uninterrupted, accurate, or free of defects.
+Past performance, statistics, simulations, or journal analytics do not predict future results. EdgePro makes no promise that using the service will improve performance or produce a profit.
 
-## User responsibility
-
-You are solely responsible for your trading decisions, risk management, and compliance with applicable laws and broker terms. Do not trade money you cannot afford to lose. If you are unsure, seek independent professional advice.
-
-By using EdgeFlo, you acknowledge and accept these risks.
+By using EdgePro, you acknowledge that trading decisions are yours and that you are responsible for the risks they involve.
