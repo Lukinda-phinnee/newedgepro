@@ -1,5 +1,8 @@
 import type { TradeFinancials, TradeInstrument } from "./trade-financials.mjs";
 
+export type CalculatorSpecQuality = "VERIFIED" | "ESTIMATED" | "UNKNOWN" | "UNSUPPORTED";
+export const SPEC_QUALITY: Readonly<Record<CalculatorSpecQuality, CalculatorSpecQuality>>;
+
 export type CalculatorCategory = "forex" | "stocks" | "futures" | "crypto";
 export type CalculatorStatus = "OK" | "INVALID_INPUT" | "UNVERIFIED" | "UNSUPPORTED_INSTRUMENT";
 export type CalculatorValueQuality =
@@ -69,6 +72,8 @@ export interface CalculatorConversionInput {
 export interface CalculatorOpenExposure {
   totalRiskAmount: number;
   unverifiedCount?: number;
+  tradesCount?: number;
+  source?: string;
 }
 
 export interface CalculatorRiskCap {
@@ -137,6 +142,7 @@ export interface CalculatorTradeResult {
   side: "long" | "short" | null;
   category: CalculatorCategory | null;
   instrument: TradeInstrument | null;
+  specQuality: CalculatorSpecQuality;
   distances: {
     unit: "pips" | "pts" | null;
     pipSize: number | null;
@@ -179,6 +185,8 @@ export interface CalculatorTradeResult {
   quantityDecimals: number | null;
   quantityPolicy: {
     incrementSource: string;
+    specQuality: CalculatorSpecQuality;
+    brokerCompatible: boolean;
     step: number;
     stepDecimals: number;
     minimum: number | null;
@@ -207,6 +215,22 @@ export interface CalculatorTradeResult {
     slippageCost: number;
     estimatedFees: number;
     source: string;
+    adverseExecution: {
+      appliedToStopRisk: boolean;
+      appliedToNetReward: boolean;
+      appliedToBreakEven: boolean;
+      spreadEntered: boolean;
+      slippageEntered: boolean;
+      limitation: string;
+    };
+  } | null;
+  exposureTransparency: {
+    source: string;
+    tradesCount: number | null;
+    unverifiedCount: number;
+    totalRiskAmount: number;
+    includes: string[];
+    excludes: string[];
   } | null;
   financial: TradeFinancials | null;
   engineStatus: string | null;

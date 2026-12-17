@@ -30,6 +30,13 @@ import {
 import { SCALE, decimal, divide, multiply, roundCurrency, roundRiskUp, toNumber } from "./money.mjs";
 import { assessRateFreshness } from "./fx-conversion.mjs";
 
+export const SPEC_QUALITY = Object.freeze({
+  VERIFIED: "VERIFIED",
+  ESTIMATED: "ESTIMATED",
+  UNKNOWN: "UNKNOWN",
+  UNSUPPORTED: "UNSUPPORTED",
+});
+
 const CATEGORY_BY_ASSET_CLASS = Object.freeze({
   forex: "forex",
   stock: "stocks",
@@ -204,6 +211,7 @@ function resolveQuantityPolicy({ instrument, spec, rules, issues }) {
   let stepScaled;
   let stepDecimals;
   let source;
+  let specQuality;
   const incrementRaw = overrides.quantityIncrement;
   if (incrementRaw !== undefined && incrementRaw !== null && incrementRaw !== "") {
     let step;
@@ -240,20 +248,23 @@ function resolveQuantityPolicy({ instrument, spec, rules, issues }) {
     }
     stepScaled = step;
     source = "trusted_override";
+    specQuality = SPEC_QUALITY.VERIFIED;
   } else if (decimals !== null) {
     stepScaled = decimal(`1e-${decimals}`);
     stepDecimals = decimals;
     source = "instrument_spec";
+    specQuality = SPEC_QUALITY.VERIFIED;
   } else {
     stepScaled = decimal("1e-8");
     stepDecimals = 8;
     source = "unspecified_floor";
+    specQuality = SPEC_QUALITY.UNKNOWN;
     issue(
       issues,
       "QUANTITY_INCREMENT_UNSPECIFIED",
       "instrument",
       "info",
-      `${instrument.symbol} has no configured quantity increment; the permitted quantity is floored at 8 decimal places.`,
+      `${instrument.symbol} has no verified broker quantity increment, min/max quantity, or margin specification; quantity is floored at 8 decimal places and is not broker-verified.`,
     );
   }
 
@@ -315,6 +326,7 @@ function resolveQuantityPolicy({ instrument, spec, rules, issues }) {
     stepNumber: toNumber(stepScaled, stepDecimals),
     stepDecimals,
     source,
+    specQuality,
     minScaled,
     maxScaled,
     maxSteps,
@@ -374,6 +386,7 @@ export function calculateTrade(input = {}) {
     side,
     category,
     instrument,
+    specQuality: instrumentInfo.status === "OK" ? SPEC_QUALITY.UNKNOWN : SPEC_QUALITY.UNSUPPORTED,
     distances: null,
     forex: null,
     stocks: null,
@@ -399,6 +412,7 @@ export function calculateTrade(input = {}) {
     },
     breakEven: { status: "unavailable", value: null, reason: null },
     costs: null,
+    exposureTransparency: null,
     financial: null,
     engineStatus: null,
     conversion: {
@@ -872,9 +886,17 @@ export function calculateTrade(input = {}) {
           const remaining = drawdownRemaining - openRisk;
           pushCap({
             key: "open_exposure",
-            label: "Remaining portfolio/open exposure capacity",
+            label: "Remaining open-trade risk capacity (recorded open trades only)",
             amountScaled: remaining > 0n ? remaining : 0n,
           });
+          result.exposureTransparency = {
+            source: exposure.source ?? "open_trades.risk_amount",
+            tradesCount: exposure.tradesCount ?? null,
+            unverifiedCount,
+            totalRiskAmount: totalRisk,
+            includes: ["recorded_open_trades"],
+            excludes: ["pending_orders", "external_broker_positions", "unrealized_pnl_fluctuations"],
+          };
         }
       }
     }
@@ -980,10 +1002,13 @@ export function calculateTrade(input = {}) {
       issues,
     });
     if (!policy) return finalizeStatus(result, issues);
+    result.specQuality = policy.specQuality;
     result.quantityStep = policy.stepNumber;
     result.quantityDecimals = policy.stepDecimals;
     result.quantityPolicy = {
       incrementSource: policy.source,
+      specQuality: policy.specQuality,
+      brokerCompatible: policy.specQuality === SPEC_QUALITY.VERIFIED,
       step: policy.stepNumber,
       stepDecimals: policy.stepDecimals,
       minimum: policy.minScaled === null ? null : toNumber(policy.minScaled, policy.stepDecimals),
@@ -1014,11 +1039,13 @@ export function calculateTrade(input = {}) {
       );
       return finalizeStatus(result, issues);
     }
+    // Value spread and slippage at the stop-out reference price so stop-loss
+    // adverse execution is never underestimated for account-base FX pairs.
     const spreadPerUnit = evaluatePriceMove({
       symbol: source.symbol,
       priceDistance: spread,
       quantity: 1,
-      referencePrice: entry,
+      referencePrice: stop,
       accountCurrency: accountCurrency ?? "",
       quoteToAccountRate: quoteRate,
       contractSize: source.contractSize,
@@ -1028,7 +1055,7 @@ export function calculateTrade(input = {}) {
       symbol: source.symbol,
       priceDistance: slippage,
       quantity: 1,
-      referencePrice: entry,
+      referencePrice: stop,
       accountCurrency: accountCurrency ?? "",
       quoteToAccountRate: quoteRate,
       contractSize: source.contractSize,
@@ -1239,8 +1266,18 @@ export function calculateTrade(input = {}) {
       slippageCost: toNumber(multiply(slippagePerUnit.valueScaled, finalQuantityScaled), 8),
       estimatedFees: evaluation.fees,
       source: "user_assumptions",
+      adverseExecution: {
+        appliedToStopRisk: true,
+        appliedToNetReward: true,
+        appliedToBreakEven: true,
+        spreadEntered: spread > 0,
+        slippageEntered: slippage > 0,
+        limitation: spread > 0 || slippage > 0
+          ? "Spread and slippage are user-entered price-distance assumptions applied to stop risk, net reward, and break-even; live bid/ask depth and gap risk are not modelled."
+          : "No spread or slippage assumptions entered; actual execution risk will be higher under live bid/ask spread, slippage, or market gaps.",
+      },
     };
-    result.values.quantities = "engine";
+    result.values.quantities = policy.specQuality === SPEC_QUALITY.VERIFIED ? "engine" : "estimated";
     result.values.actualRisk = "engine";
     result.values.actualRiskPercent = result.actualRiskPercent === null ? "unavailable" : "engine";
     result.values.grossReward = result.grossReward === null ? "unavailable" : "engine";

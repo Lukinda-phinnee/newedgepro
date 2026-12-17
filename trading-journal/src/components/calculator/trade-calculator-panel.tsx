@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useActiveAccount } from "@/components/active-account-context";
 import { CalculatorInstrumentSelect } from "@/components/calculator/calculator-instrument-select";
+import { resolveAuthoritativeCalculatorState } from "@/lib/calculator-ui-state.mjs";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
@@ -743,9 +744,13 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
   }, [conversionKey, conversionRefresh]);
 
   const prevAccountIdRef = useRef(accountId);
+  const activeAccountIdRef = useRef(accountId);
+  const previewSeqRef = useRef(0);
   useEffect(() => {
+    activeAccountIdRef.current = accountId;
     if (prevAccountIdRef.current === accountId) return;
     prevAccountIdRef.current = accountId;
+    previewSeqRef.current += 1;
     const next = accounts.find((entry) => entry.id === accountId);
     setRiskMode("percent");
     setRiskPercent(next && next.riskPerTradePercent !== undefined && next.riskPerTradePercent !== null ? String(next.riskPerTradePercent) : "");
@@ -848,15 +853,23 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
     if (!previewKey || previewQuantity === null || !result) return;
     const instrument = result.instrument;
     const fees = result.estimatedFees ?? 0;
+    const requestAccountId = accountId;
+    const requestSeq = ++previewSeqRef.current;
     const controller = new AbortController();
+    let timedOut = false;
+    let timeoutId: number | undefined;
     const timer = window.setTimeout(() => {
       setPreview({ key: previewKey, status: "loading" });
+      timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 10_000);
       fetch("/api/calculator/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          accountId,
+          accountId: requestAccountId,
           tradeIntent: {
             symbol: symbol.trim().toUpperCase(),
             side,
@@ -874,9 +887,11 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
         .then(async (response) => {
           const data = await response.json().catch(() => null);
           if (!response.ok) throw new Error(extractErrorMessage(data, "Governance preview failed."));
-          return data as PreviewResponse;
+          return data as PreviewResponse & { accountId?: string };
         })
         .then((data) => {
+          if (requestSeq !== previewSeqRef.current || requestAccountId !== activeAccountIdRef.current) return;
+          if (data.accountId && data.accountId !== activeAccountIdRef.current) return;
           if (!data.evaluation) {
             setPreview({
               key: previewKey,
@@ -899,16 +914,30 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
           }
         })
         .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") return;
+          if (requestSeq !== previewSeqRef.current || requestAccountId !== activeAccountIdRef.current) return;
+          if (error instanceof DOMException && error.name === "AbortError") {
+            if (timedOut) {
+              setPreview({
+                key: previewKey,
+                status: "error",
+                message: "Governance verification timed out. No permitted size is shown.",
+              });
+            }
+            return;
+          }
           setPreview({
             key: previewKey,
             status: "error",
             message: error instanceof Error ? error.message : "Governance preview failed.",
           });
+        })
+        .finally(() => {
+          if (timeoutId !== undefined) window.clearTimeout(timeoutId);
         });
     }, 350);
     return () => {
       window.clearTimeout(timer);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       controller.abort();
     };
     // previewQuantity is represented in previewKey; result identity changes only
@@ -917,6 +946,13 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
   }, [previewKey, previewRetry]);
 
   const currentPreview = preview && preview.key === previewKey ? preview : null;
+  const authoritativeState = resolveAuthoritativeCalculatorState({
+    result,
+    preview: currentPreview,
+    previewKey,
+    accountId,
+    activeAccountId: accountId,
+  });
   const visibleIssues = result
     ? (touched || result.status === "UNVERIFIED" || result.status === "UNSUPPORTED_INSTRUMENT"
       ? result.issues
@@ -1315,17 +1351,49 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                   <h3 className="text-[14px] font-semibold tracking-tight text-foreground">Position sizing</h3>
                   <div className="rounded-xl bg-muted/40 p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[13px] font-medium text-muted-foreground">Allowed position size</span>
-                      <QualityTag quality="engine" />
+                      <span className="text-[13px] font-medium text-muted-foreground">Permitted position size</span>
+                      {authoritativeState.canDisplayPermitted ? (
+                        <QualityTag quality={result.specQuality === "VERIFIED" ? "engine" : "estimated"} />
+                      ) : (
+                        <span className="text-[12px] font-medium text-muted-foreground">
+                          {authoritativeState.status === "PENDING" || authoritativeState.status === "STALE"
+                            ? "Verifying governance…"
+                            : authoritativeState.status === "BLOCKED" || authoritativeState.status === "UNVERIFIED"
+                              ? "Not permitted"
+                              : "Unverified"}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-[30px]">
-                        {formatQuantity(result.allowedQuantity, result.quantityDecimals)}
-                      </span>
-                      <span className="text-[14px] text-muted-foreground">{unitLabel}</span>
+                      {authoritativeState.canDisplayPermitted ? (
+                        <>
+                          <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-[30px]">
+                            {formatQuantity(authoritativeState.permittedQuantity, result.quantityDecimals)}
+                          </span>
+                          <span className="text-[14px] text-muted-foreground">{unitLabel}</span>
+                        </>
+                      ) : authoritativeState.status === "PENDING" || authoritativeState.status === "STALE" ? (
+                        <span className="inline-flex items-center gap-2 text-[16px] font-medium text-muted-foreground">
+                          <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+                          Checking server governance limits…
+                        </span>
+                      ) : authoritativeState.status === "BLOCKED" || authoritativeState.status === "UNVERIFIED" ? (
+                        <>
+                          <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums text-destructive sm:text-[30px]">
+                            0
+                          </span>
+                          <span className="text-[14px] text-muted-foreground">{unitLabel}</span>
+                        </>
+                      ) : (
+                        <span className="text-[18px] font-semibold text-destructive">Unavailable</span>
+                      )}
                     </div>
                     <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
-                      Rounded down to the permitted increment. Actual risk is checked after rounding.
+                      {authoritativeState.canDisplayPermitted
+                        ? result.specQuality === "VERIFIED"
+                          ? "Verified against server governance and instrument increment. Actual risk is checked after rounding."
+                          : "Server governance passed, but broker quantity increment, min/max, and margin are not verified (8 dp floor)."
+                        : authoritativeState.reason ?? "Provisional sizing is withheld until server governance resolves."}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-5">
@@ -1385,8 +1453,13 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                         )}
                       </div>
                       {result.quantityPolicy?.incrementSource === "unspecified_floor" && (
+                        <p className="text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+                          Specification quality: {result.specQuality}. No broker quantity increment, min/max quantity, or margin specification is stored — floored at 8 decimal places (not broker-verified).
+                        </p>
+                      )}
+                      {result.costs?.adverseExecution?.limitation && (
                         <p className="text-[13px] leading-relaxed text-muted-foreground">
-                          No configured increment — quantity floored at 8 decimal places.
+                          Execution costs: {result.costs.adverseExecution.limitation}
                         </p>
                       )}
                       {result.instrument && (
@@ -1424,6 +1497,7 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
               <span className="font-medium text-foreground">Decision support only.</span>{" "}
               A calculator preview is not authorization to create a trade. Trade creation re-validates financials and governance independently on the server.
               FX rates come from the server provider with timestamps and freshness checks; prices, fees and slippage remain user assumptions.
+              Open exposure reflects recorded open trades (<code className="text-[12px]">open_trades.risk_amount</code>) only; pending orders and external broker positions are not included.
             </div>
           </>
         )}

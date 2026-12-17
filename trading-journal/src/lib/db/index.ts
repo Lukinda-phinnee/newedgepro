@@ -11,7 +11,9 @@ function ensureIpv4First() {
   dnsConfigured = true;
   if (typeof process !== "undefined" && typeof process.getBuiltinModule === "function") {
     const dns = process.getBuiltinModule("dns") as typeof import("node:dns") | undefined;
+    const net = process.getBuiltinModule("net") as typeof import("node:net") | undefined;
     dns?.setDefaultResultOrder("ipv4first");
+    net?.setDefaultAutoSelectFamily?.(false);
   }
 }
 
@@ -30,7 +32,7 @@ function getClient(): NeonQueryFunction<false, false> {
 export const sql = new Proxy((() => {}) as unknown as NeonQueryFunction<false, false>, {
   apply(_target, _thisArg, argArray) {
     const client = getClient();
-    return Reflect.apply(client as unknown as Function, client, argArray);
+    return Reflect.apply(client as unknown as (...args: unknown[]) => unknown, client, argArray);
   },
   get(_target, prop) {
     const client = getClient();
