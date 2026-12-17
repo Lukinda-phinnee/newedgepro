@@ -209,7 +209,9 @@ export function TradeReviewCard({
                 "inline-flex items-center gap-1 text-[12px] font-medium",
                 trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                   ? "text-rose-600 dark:text-rose-400"
-                  : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
+                  : trade.ruleVerdict === "WARN" ||
+                      trade.ruleVerdict === "UNVERIFIED" ||
+                      (!trade.ruleVerdict && trade.followedRules === "partial")
                   ? "text-amber-600 dark:text-amber-400"
                   : "text-emerald-600 dark:text-emerald-400"
               )}
@@ -218,6 +220,11 @@ export function TradeReviewCard({
                 <>
                   <Flame size={12} />
                   Rule Breach
+                </>
+              ) : trade.ruleVerdict === "UNVERIFIED" ? (
+                <>
+                  <ShieldAlert size={12} />
+                  Risk Unverified
                 </>
               ) : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial") ? (
                 <>

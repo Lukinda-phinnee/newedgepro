@@ -1,6 +1,16 @@
+import { createHash, randomUUID } from "node:crypto";
+
 import { sql } from "@/lib/db";
 import { getEffectiveRuleSet, recordViolation } from "@/lib/db/rules";
-import { calculateForexRisk, calculateRiskPercent } from "@/lib/forex-financials.mjs";
+import { evaluateTradeFinancials } from "@/lib/trade-financials.mjs";
+import { getForexPair } from "@/lib/forex-financials.mjs";
+import {
+  RULE_CLASSIFICATIONS,
+  classifyUnavailableFinancial,
+  deriveVerdict,
+  getSubmissionDisposition,
+  isUnverifiedClassification,
+} from "@/lib/governance-policy.mjs";
 import type {
   ComparisonOperator,
   EvaluationVerdict,
@@ -83,43 +93,41 @@ function evaluateComparison(
 }
 
 /**
- * Estimate risk percentage from trade intent parameters.
+ * Evaluate a trade intent with the authoritative financial engine, so the rule
+ * engine never re-derives risk, R:R or pip distance with its own formulas.
  */
-function estimateRiskPercent(intent: TradeIntent, balance: number, accountCurrency: string): { value: number | null; error: string | null } {
-  try {
-    const pair = String(intent.symbol).toUpperCase().replace(/[^A-Z]/g, "");
-    const quoteCurrency = pair.length === 6 ? pair.slice(3, 6) : "";
-    const baseCurrency = pair.length === 6 ? pair.slice(0, 3) : "";
-    if (accountCurrency !== quoteCurrency && accountCurrency !== baseCurrency) {
-      return { value: null, error: `A verified ${quoteCurrency}-to-${accountCurrency} conversion rate is unavailable for risk evaluation.` };
-    }
-    const riskAmount = calculateForexRisk({
-      symbol: intent.symbol,
-      side: intent.side,
-      entryPrice: intent.entryPrice,
-      stopLoss: intent.stopLoss ?? null,
-      quantityLots: intent.lotSize ?? intent.quantity,
-      contractSize: 100_000,
-      accountCurrency,
-      fees: intent.fees ?? 0,
-    });
-    return { value: calculateRiskPercent(riskAmount, balance), error: null };
-  } catch (error) {
-    return { value: null, error: error instanceof Error ? error.message : "Forex risk could not be calculated." };
-  }
+function evaluateIntentFinancials(intent: TradeIntent, balance: number, accountCurrency: string) {
+  const snapshotBalance = typeof intent.accountBalance === "number"
+    && Number.isFinite(intent.accountBalance)
+    && intent.accountBalance > 0
+    ? intent.accountBalance
+    : balance;
+  return evaluateTradeFinancials({
+    symbol: intent.symbol,
+    side: intent.side,
+    entryPrice: intent.entryPrice,
+    stopLoss: intent.stopLoss ?? null,
+    takeProfit: intent.takeProfit ?? null,
+    quantity: intent.lotSize ?? intent.quantity,
+    contractSize: intent.contractSize ?? 100_000,
+    accountCurrency,
+    accountBalance: Number.isFinite(snapshotBalance) && snapshotBalance > 0 ? snapshotBalance : null,
+    quoteToAccountRate: intent.quoteToAccountRate ?? null,
+    conversionSource: intent.conversionSource ?? null,
+    conversionTimestamp: intent.conversionTimestamp ?? null,
+    fees: intent.fees ?? 0,
+  });
 }
 
+export type TradeSubmissionDisposition = "accepted" | "warned" | "blocked";
+
 /**
- * Calculate Risk-to-Reward ratio (take profit dist / stop loss dist).
+ * Single mapping from a governance verdict to the persistence decision.
+ * A BLOCK verdict must never reach the database as an accepted trade.
  */
-function calculateRiskReward(intent: TradeIntent): number | null {
-  if (!intent.entryPrice || !intent.stopLoss || !intent.takeProfit) {
-    return null;
-  }
-  const slDist = Math.abs(intent.entryPrice - intent.stopLoss);
-  const tpDist = Math.abs(intent.takeProfit - intent.entryPrice);
-  if (slDist <= 0) return null;
-  return Number((tpDist / slDist).toFixed(2));
+export function getTradeSubmissionDisposition(verdict: EvaluationVerdict): TradeSubmissionDisposition {
+  // ACCEPT/WARN persist; BLOCK, UNVERIFIED and unknown verdicts fail closed.
+  return getSubmissionDisposition(verdict);
 }
 
 /**
@@ -152,50 +160,78 @@ export class RuleService {
     accountId: string,
     tradeData: Record<string, unknown>,
     evaluation: RuleEvaluationResult,
-  ): Promise<void> {
-    for (const triggered of evaluation.triggeredRules) {
-      await recordViolation(userId, {
-        accountId,
-        ruleId: triggered.ruleId.startsWith("sys-") ? null : triggered.ruleId,
-        violationName: triggered.ruleName,
-        ruleType: triggered.ruleCategory.toUpperCase(),
-        severity: triggered.severity,
-        actionTaken: triggered.consequence,
-        metadata: {
-          metric: triggered.metric,
-          threshold: triggered.threshold,
-          actualValue: triggered.actualValue,
-          message: triggered.message,
-          tradeSymbol: tradeData.symbol,
-          consequence: triggered.consequence,
-          attemptStatus: "BLOCKED",
-          attemptedTrade: tradeData,
-          evaluationId: evaluation.evaluatedAt,
-        },
-      });
-
-      // Do not extend an existing system lock merely because a blocked request retried.
-      if (triggered.ruleId.startsWith("sys-")) continue;
-      if (triggered.consequence === "LOCK_ACCOUNT") {
-        const lockUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await sql`
-          UPDATE trading_accounts
-          SET locked_until = ${lockUntil},
-              trade_submission_version = trade_submission_version + 1,
-              updated_at = clock_timestamp()
-          WHERE id = ${accountId} AND user_id = ${userId}
-        `;
-      } else if (triggered.consequence === "COOLDOWN") {
-        const cooldownUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-        await sql`
-          UPDATE trading_accounts
-          SET cooldown_until = ${cooldownUntil},
-              trade_submission_version = trade_submission_version + 1,
-              updated_at = clock_timestamp()
-          WHERE id = ${accountId} AND user_id = ${userId}
-        `;
-      }
-    }
+    options: { idempotencyKey?: string; requestHash?: string } = {},
+  ): Promise<string> {
+    // Blocked attempts, their violations and any account lock/cooldown are
+    // written in a single atomic statement so a partial audit trail can never
+    // survive a crashed request.
+    const idempotencyKey = options.idempotencyKey ?? `blocked-${randomUUID()}`;
+    const requestHash = options.requestHash
+      ?? createHash("sha256").update(JSON.stringify(tradeData)).digest("hex");
+    const hasLock = evaluation.triggeredRules.some(
+      (triggered) => !triggered.ruleId.startsWith("sys-") && triggered.consequence === "LOCK_ACCOUNT",
+    );
+    const hasCooldown = evaluation.triggeredRules.some(
+      (triggered) => !triggered.ruleId.startsWith("sys-") && triggered.consequence === "COOLDOWN",
+    );
+    const lockUntil = hasLock ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null;
+    const cooldownUntil = hasCooldown ? new Date(Date.now() + 60 * 60 * 1000).toISOString() : null;
+    const violations = evaluation.triggeredRules.map((triggered) => ({
+      ruleId: triggered.ruleId.startsWith("sys-") ? null : triggered.ruleId,
+      violationName: triggered.ruleName,
+      ruleType: triggered.ruleCategory.toUpperCase(),
+      severity: triggered.severity,
+      actionTaken: triggered.consequence,
+      metadata: {
+        metric: triggered.metric,
+        threshold: triggered.threshold,
+        actualValue: triggered.actualValue,
+        message: triggered.message,
+        tradeSymbol: tradeData.symbol,
+        consequence: triggered.consequence,
+        classification: triggered.classification ?? null,
+        attemptStatus: "BLOCKED",
+        attemptedTrade: tradeData,
+        evaluationId: evaluation.evaluatedAt,
+      },
+    }));
+    const rows = await sql`
+      WITH attempt AS (
+        INSERT INTO blocked_trade_attempts (
+          user_id, account_id, idempotency_key, request_hash, attempted_trade, rule_evaluation
+        ) VALUES (
+          ${userId}, ${accountId}, ${idempotencyKey}, ${requestHash},
+          ${JSON.stringify(tradeData)}::jsonb, ${JSON.stringify(evaluation)}::jsonb
+        )
+        ON CONFLICT (user_id, account_id, idempotency_key)
+        DO UPDATE SET rule_evaluation = EXCLUDED.rule_evaluation
+        RETURNING id
+      ), recorded AS (
+        INSERT INTO rule_violations (
+          user_id, account_id, rule_id, blocked_attempt_id, violation_name,
+          rule_type, severity, action_taken, metadata
+        )
+        SELECT
+          ${userId}, ${accountId}, item."ruleId"::uuid, (SELECT id FROM attempt),
+          item."violationName", item."ruleType", item."severity", item."actionTaken",
+          item.metadata || jsonb_build_object('attemptId', (SELECT id::text FROM attempt))
+        FROM jsonb_to_recordset(${JSON.stringify(violations)}::jsonb) AS item(
+          "ruleId" text, "violationName" text, "ruleType" text, "severity" text,
+          "actionTaken" text, metadata jsonb
+        )
+        RETURNING id
+      ), account_update AS (
+        UPDATE trading_accounts
+        SET locked_until = CASE WHEN ${hasLock} THEN ${lockUntil}::timestamptz ELSE locked_until END,
+            cooldown_until = CASE WHEN ${hasCooldown} THEN ${cooldownUntil}::timestamptz ELSE cooldown_until END,
+            trade_submission_version = trade_submission_version + CASE WHEN ${hasLock || hasCooldown} THEN 1 ELSE 0 END,
+            updated_at = clock_timestamp()
+        WHERE id = ${accountId} AND user_id = ${userId} AND ${hasLock || hasCooldown}
+        RETURNING id
+      )
+      SELECT id FROM attempt
+    `;
+    return String(rows[0].id);
   }
 
   /**
@@ -248,6 +284,7 @@ export class RuleService {
           actualValue: "unavailable",
           severity: "CRITICAL",
           consequence: "BLOCK_TRADE",
+          classification: RULE_CLASSIFICATIONS.SYSTEM_RESTRICTION,
           message: "No active rule set is configured. The attempted trade is blocked until guardrails are enabled.",
         }],
         passedRules: [],
@@ -256,6 +293,8 @@ export class RuleService {
         ruleSetName: effectiveSet.name,
         isGlobalScope,
         evaluatedAt: new Date().toISOString(),
+        financialStatus: null,
+        unverified: false,
       };
     }
     if (!rules.some((rule) => rule.condition.toLowerCase().trim() === "risk_per_trade")) {
@@ -271,6 +310,7 @@ export class RuleService {
           actualValue: "unavailable",
           severity: "CRITICAL",
           consequence: "BLOCK_TRADE",
+          classification: RULE_CLASSIFICATIONS.SYSTEM_RESTRICTION,
           message: "No active per-trade risk limit is configured. Add one before submitting a trade.",
         }],
         passedRules: [],
@@ -279,15 +319,17 @@ export class RuleService {
         ruleSetName: effectiveSet.name,
         isGlobalScope,
         evaluatedAt: new Date().toISOString(),
+        financialStatus: null,
+        unverified: false,
       };
     }
 
     // Fetch account context metrics if available
-    let accountBalance = tradeIntent.accountBalance || 50000;
+    let accountBalance = tradeIntent.accountBalance ?? 0;
     let accountCurrency = tradeIntent.accountCurrency || "USD";
     let peakBalance = accountBalance;
     let dailyLossPercent = 0;
-    let dailyLossUnavailableReason: string | null = null;
+    const dailyLossUnavailableReason: string | null = null;
     let todayTradesCount = 0;
     let consecutiveLosses = 0;
     let dailyViolationsCount = 0;
@@ -295,7 +337,14 @@ export class RuleService {
     if (accountId) {
       const accRow = await sql`SELECT starting_balance, current_balance, currency FROM trading_accounts WHERE id = ${accountId} AND user_id = ${userId} LIMIT 1`;
       if (accRow.length > 0) {
-        accountBalance = Number(accRow[0].current_balance) || Number(accRow[0].starting_balance) || 50000;
+        const dbBalance = Number(accRow[0].current_balance) || Number(accRow[0].starting_balance) || 0;
+        // The submission route passes the same balance snapshot it persists;
+        // prefer it so rule evaluation and the stored risk % never diverge.
+        accountBalance = typeof tradeIntent.accountBalance === "number"
+          && Number.isFinite(tradeIntent.accountBalance)
+          && tradeIntent.accountBalance > 0
+          ? tradeIntent.accountBalance
+          : dbBalance;
         peakBalance = Math.max(accountBalance, Number(accRow[0].starting_balance) || accountBalance);
         accountCurrency = String(accRow[0].currency || "USD").trim().toUpperCase();
       }
@@ -307,7 +356,6 @@ export class RuleService {
       const todayMetrics = await sql`
         SELECT
           COUNT(*) FILTER (WHERE opened_at >= ${startOfToday.toISOString()})::int AS today_trade_count,
-          COUNT(*) FILTER (WHERE status = 'open')::int AS open_trade_count,
           COALESCE(SUM(pnl) FILTER (
             WHERE status = 'closed' AND closed_at >= ${startOfToday.toISOString()}
           ), 0)::text AS day_pnl,
@@ -333,11 +381,7 @@ export class RuleService {
       `;
 
       todayTradesCount = Number(todayMetrics[0]?.today_trade_count) || 0;
-      const openTrades = Number(todayMetrics[0]?.open_trade_count) || 0;
       dailyLossPercent = Number(todayMetrics[0]?.daily_loss_percent) || 0;
-      if (openTrades > 0) {
-        dailyLossUnavailableReason = "Open positions have no verified mark-to-market P&L.";
-      }
 
       // Query recent closed trades for consecutive loss count
       const recentClosed = await sql`
@@ -369,9 +413,13 @@ export class RuleService {
     const currentDrawdownPercent = peakBalance > 0 ? Math.max(0, ((peakBalance - accountBalance) / peakBalance) * 100) : 0;
     const session = deriveSession(tradeIntent);
     const dayOfWeek = deriveDayOfWeek(tradeIntent);
-    const riskEstimate = estimateRiskPercent(tradeIntent, accountBalance, accountCurrency);
-    const riskPercent = riskEstimate.value;
-    const riskReward = calculateRiskReward(tradeIntent);
+    const financials = evaluateIntentFinancials(tradeIntent, accountBalance, accountCurrency);
+    const riskPercent = financials.riskPercent.value;
+    const riskEstimate = {
+      value: riskPercent,
+      error: financials.riskPercent.reason ?? financials.riskAmount.reason,
+    };
+    const riskReward = financials.rr.value;
 
     const triggeredRules: TriggeredRule[] = [];
     const passedRules: Array<{ ruleId: string; ruleName: string; metric: string }> = [];
@@ -389,6 +437,7 @@ export class RuleService {
         actualValue: true,
         severity: "CRITICAL",
         consequence: "LOCK_ACCOUNT",
+        classification: RULE_CLASSIFICATIONS.ACCOUNT_STATE,
         message: `Account is currently locked from trading until ${lockUntil ? new Date(lockUntil).toLocaleTimeString() : "next session"} due to previous rule breach.`,
       });
       messages.push(`Account locked: No new trade entries permitted.`);
@@ -405,6 +454,7 @@ export class RuleService {
         actualValue: true,
         severity: "HIGH",
         consequence: "COOLDOWN",
+        classification: RULE_CLASSIFICATIONS.ACCOUNT_STATE,
         message: `Account is in a mandatory cooling-off period until ${cooldownUntil ? new Date(cooldownUntil).toLocaleTimeString() : "shortly"}.`,
       });
       messages.push(`Cooldown active: Step away until time elapsed.`);
@@ -454,7 +504,9 @@ export class RuleService {
         // Eligibility
         case "instrument":
         case "symbol":
-          actualValue = tradeIntent.symbol?.toUpperCase();
+          actualValue =
+            getForexPair(tradeIntent.symbol ?? "")?.symbol ??
+            String(tradeIntent.symbol ?? "").trim().toUpperCase();
           break;
         case "session":
           actualValue = session;
@@ -478,10 +530,10 @@ export class RuleService {
 
         // Checklist
         case "has_stop_loss":
-          actualValue = Boolean(tradeIntent.stopLoss && tradeIntent.stopLoss > 0);
+          actualValue = financials.validation.stopLoss.ok;
           break;
         case "has_take_profit":
-          actualValue = Boolean(tradeIntent.takeProfit && tradeIntent.takeProfit > 0);
+          actualValue = financials.validation.takeProfit.ok;
           break;
 
         default:
@@ -499,6 +551,9 @@ export class RuleService {
         isViolation = true;
       } else if (metric === "daily_loss" && dailyLossUnavailableReason) {
         isViolation = true;
+      } else if (metric === "min_rr" && riskReward === null) {
+        // A missing or invalid target must not silently satisfy a minimum R:R rule.
+        isViolation = true;
       } else if (metric === "has_stop_loss") {
         // Triggers violation if stop loss is false/missing
         isViolation = !actualValue;
@@ -511,10 +566,36 @@ export class RuleService {
       if (isViolation) {
         const riskUnavailable = metric === "risk_per_trade" && riskPercent === null;
         const dailyLossUnavailable = metric === "daily_loss" && Boolean(dailyLossUnavailableReason);
+        const rrUnavailable = metric === "min_rr" && riskReward === null;
+        let classification: TriggeredRule["classification"] = RULE_CLASSIFICATIONS.RULE_BREACH;
+        if (riskUnavailable) {
+          const failureStatus = financials.riskPercent.status !== "VALID"
+            ? financials.riskPercent.status
+            : financials.riskAmount.status;
+          classification = classifyUnavailableFinancial(failureStatus);
+        } else if (dailyLossUnavailable) {
+          classification = RULE_CLASSIFICATIONS.MISSING_INFORMATION;
+        } else if (rrUnavailable) {
+          classification = !financials.validation.takeProfit.ok
+            && /must be|positive|precision/i.test(financials.validation.takeProfit.reason ?? "")
+            ? RULE_CLASSIFICATIONS.INVALID_CONFIGURATION
+            : RULE_CLASSIFICATIONS.MISSING_INFORMATION;
+        } else if (metric === "has_stop_loss" || metric === "has_take_profit") {
+          const leg = metric === "has_stop_loss"
+            ? financials.validation.stopLoss
+            : financials.validation.takeProfit;
+          classification = !leg.ok && /must be|positive|precision/i.test(leg.reason ?? "")
+            ? RULE_CLASSIFICATIONS.INVALID_CONFIGURATION
+            : leg.ok
+              ? RULE_CLASSIFICATIONS.RULE_BREACH
+              : RULE_CLASSIFICATIONS.MISSING_INFORMATION;
+        }
         const msg = riskUnavailable
           ? `Risk could not be verified: ${riskEstimate.error || "required Forex specifications are missing."} This trade cannot pass the risk rule.`
           : dailyLossUnavailable
             ? `Daily loss could not be verified: ${dailyLossUnavailableReason} This trade cannot pass the daily loss rule.`
+          : rrUnavailable
+            ? `Risk-to-reward could not be verified: ${financials.rr.reason ?? "a valid stop loss and take profit are required."} The minimum R:R rule cannot be considered satisfied.`
           : rule.userMessage ||
             `Rule violation: ${rule.ruleName} triggered (Value: ${actualValue}, Threshold: ${JSON.stringify(rule.thresholdValue)})`;
 
@@ -525,9 +606,10 @@ export class RuleService {
           metric: rule.condition,
           operator: rule.comparisonOperator,
           threshold: rule.thresholdValue,
-          actualValue: riskUnavailable || dailyLossUnavailable ? "unavailable" : actualValue,
+          actualValue: riskUnavailable || dailyLossUnavailable || rrUnavailable ? "unavailable" : actualValue,
           severity: rule.severity,
           consequence: riskUnavailable || dailyLossUnavailable ? "BLOCK_TRADE" : rule.consequence,
+          classification,
           message: msg,
         });
 
@@ -557,6 +639,9 @@ export class RuleService {
               actualValue: riskPercent ?? "unavailable",
               severity: "HIGH",
               consequence: "BLOCK_TRADE",
+              classification: riskPercent === null
+                ? RULE_CLASSIFICATIONS.UNVERIFIED_FINANCIAL
+                : RULE_CLASSIFICATIONS.RULE_BREACH,
               message: riskMsg,
             });
             messages.push(riskMsg);
@@ -574,36 +659,14 @@ export class RuleService {
       }
     }
 
-    // Decision priority:
-    // Any BLOCK, LOCK, BLOCK_TRADE, LOCK_ACCOUNT, or COOLDOWN produces BLOCK.
-    // If no hard block but at least one WARN, REDUCE_RISK, REQUIRE_REVIEW, LIMIT_TRADES, or SIZE_REDUCTION, produce WARN.
-    // Else ACCEPT.
-    let verdict: EvaluationVerdict = "ACCEPT";
+    // Decision priority (see governance-policy.mjs):
+    // - any hard-block trigger -> BLOCK, or UNVERIFIED when every hard block is
+    //   an unverifiable/missing-input condition (never reported as a breach);
+    // - otherwise any triggered rule -> WARN;
+    // - otherwise ACCEPT.
+    const verdict: EvaluationVerdict = deriveVerdict(triggeredRules);
 
-    const hasBlock = triggeredRules.some(
-      (t) =>
-        t.consequence === "BLOCK" ||
-        t.consequence === "BLOCK_TRADE" ||
-        t.consequence === "LOCK_ACCOUNT" ||
-        t.consequence === "COOLDOWN",
-    );
-
-    const hasWarn = triggeredRules.some(
-      (t) =>
-        t.consequence === "WARN" ||
-        t.consequence === "REDUCE_RISK" ||
-        t.consequence === "REQUIRE_REVIEW" ||
-        t.consequence === "LIMIT_TRADES" ||
-        t.consequence === "SIZE_REDUCTION" ||
-        t.consequence === "AUDIT_FAIL",
-    );
-
-    if (hasBlock) {
-      verdict = "BLOCK";
-    } else if (hasWarn || triggeredRules.length > 0) {
-      verdict = "WARN";
-    } else {
-      verdict = "ACCEPT";
+    if (verdict === "ACCEPT") {
       messages.push("Trade intent conforms to all active trading rules and safety criteria.");
     }
 
@@ -620,6 +683,8 @@ export class RuleService {
       accountCooldown: isCooldown,
       lockUntil,
       cooldownUntil,
+      financialStatus: financials.status,
+      unverified: triggeredRules.some((rule) => isUnverifiedClassification(rule.classification)),
     };
   }
 

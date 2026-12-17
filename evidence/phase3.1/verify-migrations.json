@@ -1,0 +1,116 @@
+{
+  "cols": [
+    {
+      "column_name": "account_balance_at_entry",
+      "data_type": "numeric",
+      "numeric_precision": 18,
+      "numeric_scale": 2
+    },
+    {
+      "column_name": "financial_reason",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "financial_status",
+      "data_type": "character varying",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "is_planned",
+      "data_type": "boolean",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "notional_exposure_percent",
+      "data_type": "numeric",
+      "numeric_precision": 12,
+      "numeric_scale": 4
+    },
+    {
+      "column_name": "realized_r",
+      "data_type": "numeric",
+      "numeric_precision": 10,
+      "numeric_scale": 2
+    },
+    {
+      "column_name": "return_on_account_percent",
+      "data_type": "numeric",
+      "numeric_precision": 12,
+      "numeric_scale": 4
+    },
+    {
+      "column_name": "risk_amount",
+      "data_type": "numeric",
+      "numeric_precision": 18,
+      "numeric_scale": 2
+    },
+    {
+      "column_name": "risk_percent",
+      "data_type": "numeric",
+      "numeric_precision": 10,
+      "numeric_scale": 4
+    },
+    {
+      "column_name": "risk_reward",
+      "data_type": "numeric",
+      "numeric_precision": 10,
+      "numeric_scale": 3
+    }
+  ],
+  "constraints": [
+    {
+      "conname": "trades_account_balance_snapshot_check",
+      "def": "CHECK (((account_balance_at_entry IS NULL) OR (account_balance_at_entry > (0)::numeric)))"
+    },
+    {
+      "conname": "trades_conversion_rate_positive_check",
+      "def": "CHECK (((quote_to_account_rate IS NULL) OR (quote_to_account_rate > (0)::numeric)))"
+    },
+    {
+      "conname": "trades_financial_status_check",
+      "def": "CHECK (((financial_status IS NULL) OR ((financial_status)::text = ANY ((ARRAY['VALID'::character varying, 'MISSING_DATA'::character varying, 'INVALID_INPUT'::character varying, 'UNSUPPORTED_INSTRUMENT'::character varying, 'MISSING_CONVERSION_RATE'::character varying])::text[]))))"
+    },
+    {
+      "conname": "trades_risk_amount_nonnegative_check",
+      "def": "CHECK (((risk_amount IS NULL) OR (risk_amount >= (0)::numeric)))"
+    },
+    {
+      "conname": "trades_risk_percent_nonnegative_check",
+      "def": "CHECK (((risk_percent IS NULL) OR (risk_percent >= (0)::numeric)))"
+    },
+    {
+      "conname": "trades_risk_reward_nonnegative_check",
+      "def": "CHECK (((risk_reward IS NULL) OR (risk_reward >= (0)::numeric)))"
+    }
+  ],
+  "indexes": [
+    {
+      "indexname": "idx_trades_financial_status",
+      "indexdef": "CREATE INDEX idx_trades_financial_status ON public.trades USING btree (account_id, financial_status) WHERE (financial_status IS NOT NULL)"
+    }
+  ],
+  "historical": [
+    {
+      "id": "db4dc1a7-2465-4c7c-8f0c-23e02c102865",
+      "symbol": "FRXGBPUSD",
+      "entry_price": "1.12300000",
+      "stop_loss": "1.20000000",
+      "status": "closed",
+      "pnl": "90.00000000",
+      "financial_status": null
+    }
+  ],
+  "counts": [
+    {
+      "trades": 9,
+      "accounts": 2,
+      "auth_users": 3
+    }
+  ],
+  "testUserRemaining": 0,
+  "neon": 1
+}

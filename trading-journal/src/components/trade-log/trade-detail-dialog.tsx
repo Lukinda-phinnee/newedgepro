@@ -47,8 +47,29 @@ export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD",
   const flagged = trade.reviewStatus === "flagged";
   const compliant = trade.ruleVerdict === "ACCEPT" || (!trade.ruleVerdict && trade.followedRules === "yes");
   const violated = trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no");
-  const ruleLabel = violated ? "Rule violation" : trade.ruleVerdict === "WARN" || trade.followedRules === "partial" ? "Review warning" : compliant ? "Compliant" : "Not recorded";
-  const ruleTone = violated ? "destructive" : ruleLabel === "Review warning" ? "warning" : compliant ? "success" : "muted";
+  const unverified = trade.ruleVerdict === "UNVERIFIED";
+  const ruleLabel = unverified
+    ? "Risk unverified"
+    : violated
+      ? "Rule violation"
+      : trade.ruleVerdict === "WARN" || trade.followedRules === "partial"
+        ? "Review warning"
+        : compliant
+          ? "Compliant"
+          : "Not recorded";
+  const ruleTone = violated ? "destructive" : unverified || ruleLabel === "Review warning" ? "warning" : compliant ? "success" : "muted";
+  const stopOnWrongSide =
+    trade.stopLoss != null &&
+    (trade.side === "long" ? trade.stopLoss >= trade.entryPrice : trade.stopLoss <= trade.entryPrice);
+  const financialReason =
+    trade.financialReason ??
+    (trade.riskPercent == null || trade.riskReward == null
+      ? trade.stopLoss == null
+        ? "No stop loss recorded, so risk and R:R cannot be verified."
+        : stopOnWrongSide
+          ? `Stop loss ${trade.stopLoss} is on the wrong side of entry ${trade.entryPrice} for this ${trade.side} trade, so risk cannot be verified.`
+          : "This historical trade predates financial snapshots; values were never stored."
+      : null);
 
   const submitClose = async () => {
     const payload = { exitPrice: Number(exitPrice), fees: Number(closingFees) };
@@ -120,12 +141,21 @@ export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD",
                     <Field label="Stop loss" value={money(trade.stopLoss)} />
                     <Field label="Take profit" value={money(trade.takeProfit)} />
                     <Field label="Fees" value={money(trade.fees)} />
-                    <Field label="R multiple" value={trade.rMultiple == null ? "—" : `${trade.rMultiple.toFixed(2)}R`} />
+                    <Field label="Risk at entry" value={trade.riskAmount == null ? "N/A" : money(trade.riskAmount)} />
+                    <Field label="Risk %" value={trade.riskPercent == null ? "N/A" : `${trade.riskPercent.toFixed(2)}%`} />
+                    <Field label="Planned R:R" value={trade.riskReward == null ? "N/A" : `1:${trade.riskReward.toFixed(1)}`} />
+                    <Field label="R multiple" value={trade.rMultiple == null ? "N/A" : `${trade.rMultiple.toFixed(2)}R`} />
                     <Field label="Confidence" value={trade.confidence == null ? "—" : `${trade.confidence}/10`} />
                     <Field label="Market session" value={trade.marketSession || "—"} />
                     <Field label="Market condition" value={trade.marketCondition || "—"} />
                     <Field label="Setup" value={trade.strategy || "—"} />
                   </div>
+                  {financialReason && (trade.riskAmount == null || trade.riskPercent == null || trade.riskReward == null || trade.rMultiple == null) && (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Financial note: {financialReason}
+                      {trade.financialStatus ? ` (status: ${trade.financialStatus})` : ""}
+                    </p>
+                  )}
                 </DetailSection>
 
                 {trade.status === "open" && <DetailSection title="Close position">
@@ -140,7 +170,7 @@ export function TradeDetailDialog({ trade, open, onOpenChange, currency = "USD",
 
                 <DetailSection title="Rule discipline">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={ruleTone}>{violated ? <ShieldAlert size={13} /> : compliant ? <ShieldCheck size={13} /> : <AlertTriangle size={13} />}{ruleLabel}</Badge>
+                    <Badge variant={ruleTone}>{violated || unverified ? <ShieldAlert size={13} /> : compliant ? <ShieldCheck size={13} /> : <AlertTriangle size={13} />}{ruleLabel}</Badge>
                     {trade.followedRules && <span className="text-xs text-muted-foreground">Plan followed: {trade.followedRules === "yes" ? "Yes" : trade.followedRules === "partial" ? "Partially" : "No"}</span>}
                     {trade.ruleEvaluation?.ruleSetName && <span className="text-xs text-muted-foreground">· {trade.ruleEvaluation.ruleSetName}</span>}
                   </div>

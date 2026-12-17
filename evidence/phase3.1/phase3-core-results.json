@@ -1,0 +1,438 @@
+{
+  "duplicateCreate": {
+    "first": {
+      "status": 201,
+      "tradeId": "f607ec91-e9fa-4d8a-bcc4-bfc6ca2986e0"
+    },
+    "retrySamePayload": {
+      "status": 201,
+      "tradeId": "f607ec91-e9fa-4d8a-bcc4-bfc6ca2986e0"
+    },
+    "sameKeyDifferentPayload": {
+      "status": 409,
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "This idempotency key was already used with a different trade request."
+      }
+    },
+    "tradeCountBefore": 0,
+    "tradeCountAfter": 1,
+    "versionBefore": "0",
+    "versionAfter": "1",
+    "balanceBefore": "10000.00",
+    "balanceAfter": "10000.00",
+    "storedTrade": {
+      "id": "f607ec91-e9fa-4d8a-bcc4-bfc6ca2986e0",
+      "status": "open",
+      "risk_amount": "100.00",
+      "risk_percent": "1.0000",
+      "risk_reward": "2.000",
+      "account_balance_at_entry": "10000.00",
+      "conversion_source": "quote_currency_identity",
+      "financial_status": "VALID"
+    },
+    "idempotencyRow": {
+      "operation": "CREATE",
+      "idempotency_key": "dup-open-1797246302816-cof9d4rx",
+      "response_status": 201,
+      "trade_id": "f607ec91-e9fa-4d8a-bcc4-bfc6ca2986e0"
+    },
+    "events": [
+      {
+        "event_type": "CREATED",
+        "details": {
+          "status": "open",
+          "entryPrice": 1.1,
+          "calculationVersion": "edgepro-trade-financials-1"
+        },
+        "created_at": "2026-12-14T11:04:12.969Z"
+      },
+      {
+        "event_type": "OPENED",
+        "details": {
+          "entryPrice": 1.1,
+          "calculationVersion": "edgepro-trade-financials-1"
+        },
+        "created_at": "2026-12-14T11:04:12.969Z"
+      }
+    ]
+  },
+  "concurrentDuplicate": {
+    "responses": [
+      {
+        "status": 201,
+        "tradeId": "feaac108-258d-48c2-820f-77f081f42f76"
+      },
+      {
+        "status": 201,
+        "tradeId": "feaac108-258d-48c2-820f-77f081f42f76"
+      }
+    ],
+    "tradeCountBefore": 1,
+    "tradeCountAfter": 2,
+    "versionBefore": "1",
+    "versionAfter": "2",
+    "sameTradeId": true
+  },
+  "concurrentValid": {
+    "responses": [
+      {
+        "status": 201,
+        "tradeId": "f30456cb-46b6-4ce5-97e6-ada4a0b64adb"
+      },
+      {
+        "status": 409,
+        "error": "ACCOUNT_STATE_CHANGED"
+      },
+      {
+        "status": 409,
+        "error": "ACCOUNT_STATE_CHANGED"
+      },
+      {
+        "status": 409,
+        "error": "ACCOUNT_STATE_CHANGED"
+      }
+    ],
+    "tradeCountBefore": 0,
+    "tradeCountAfter": 1,
+    "versionBefore": "0",
+    "versionAfter": "1",
+    "balanceBefore": "10000.00",
+    "balanceAfter": "10000.00"
+  },
+  "tradeDuringDeposit": {
+    "beforeBalance": "10000.00",
+    "beforeVersion": "1",
+    "tradeStatus": 409,
+    "tradeError": "ACCOUNT_STATE_CHANGED",
+    "tradeSnapshot": null,
+    "depositStatus": 200,
+    "afterBalance": "12500.00",
+    "afterVersion": "2"
+  },
+  "tradeDuringWithdrawal": {
+    "beforeBalance": "12500.00",
+    "beforeVersion": "2",
+    "tradeStatus": 409,
+    "tradeError": "ACCOUNT_STATE_CHANGED",
+    "tradeSnapshot": null,
+    "withdrawalStatus": 200,
+    "afterBalance": "9000.00",
+    "afterVersion": "3"
+  },
+  "lifecycle": {
+    "createStatus": 201,
+    "tradeId": "1f9608b9-8838-438a-a11a-917d0ffd820a",
+    "riskSnapshotAtOpen": {
+      "risk_amount": "102.00",
+      "risk_percent": "1.0200",
+      "risk_reward": "2.000",
+      "fees": "2.00000000",
+      "financial_status": "VALID",
+      "account_balance_at_entry": "10000.00"
+    },
+    "closeStatus": 200,
+    "closeError": null,
+    "closeBody": {
+      "trade": {
+        "id": "1f9608b9-8838-438a-a11a-917d0ffd820a",
+        "isDemo": false,
+        "userId": "6845e34b-d3df-46a8-a530-229d9f396493",
+        "accountId": "c123bd2e-9d70-4c84-a1c1-568659158ffa",
+        "symbol": "EURUSD",
+        "side": "long",
+        "entryPrice": 1.1,
+        "exitPrice": 1.11,
+        "quantity": 0.2,
+        "stopLoss": 1.095,
+        "takeProfit": 1.11,
+        "fees": 5,
+        "contractSize": 100000,
+        "quoteToAccountRate": null,
+        "riskAmount": 102,
+        "riskPercent": 1.02,
+        "riskReward": 2,
+        "realizedR": 1.91,
+        "financialStatus": "VALID",
+        "financialReason": null,
+        "accountBalanceAtEntry": 10000,
+        "returnOnAccountPercent": 1.95,
+        "notionalExposurePercent": 220,
+        "isPlanned": true,
+        "calculationVersion": "edgepro-trade-financials-1",
+        "accountCurrency": "USD",
+        "calculationInputs": {
+          "fees": 5,
+          "side": "long",
+          "engine": "edgepro-trade-financials-1",
+          "symbol": "EURUSD",
+          "closedAt": "2026-12-14T11:05:39.778Z",
+          "quantity": 0.2,
+          "stopLoss": 1.095,
+          "exitPrice": 1.11,
+          "totalFees": 5,
+          "assetClass": "forex",
+          "entryPrice": 1.1,
+          "multiplier": 100000,
+          "takeProfit": 1.11,
+          "closingFees": 3,
+          "openingFees": 2,
+          "quoteCurrency": "USD",
+          "accountBalance": 10000,
+          "referenceRates": {
+            "pnl": 1,
+            "risk": 1,
+            "reward": 1,
+            "notional": 1
+          },
+          "accountCurrency": "USD",
+          "conversionSource": "quote_currency_identity",
+          "quoteToAccountRate": 1,
+          "storedRiskSnapshot": 102,
+          "conversionTimestamp": "2026-12-14T11:05:39.778Z"
+        },
+        "conversionSource": "quote_currency_identity",
+        "conversionTimestamp": "2026-12-14T11:05:39.778+00:00",
+        "pnl": 195,
+        "pnlPercentage": 1.95,
+        "status": "closed",
+        "strategy": null,
+        "marketSession": null,
+        "marketCondition": null,
+        "confidence": null,
+        "plannedEntry": null,
+        "notes": null,
+        "openedAt": "2026-12-14T10:20:00+00:00",
+        "closedAt": "2026-12-14T11:05:39.778+00:00",
+        "createdAt": "2026-12-14T11:04:43.518723+00:00",
+        "updatedAt": "2026-12-14T11:04:45.923347+00:00",
+        "rMultiple": 1.91,
+        "reviewStatus": "unreviewed",
+        "reviewedAt": null,
+        "executionGrade": null,
+        "reviewRating": null,
+        "followedRules": "yes",
+        "mistakeTags": [],
+        "whatWentWell": null,
+        "whatToImprove": null,
+        "lessonsLearned": null,
+        "reviewNotes": null,
+        "tradeManagement": null,
+        "screenshots": [],
+        "screenshotTitles": [],
+        "entryConfluences": [],
+        "entryEmotion": null,
+        "exitEmotion": null,
+        "ruleVerdict": "ACCEPT",
+        "ruleViolationsCount": 0,
+        "ruleEvaluation": {
+          "verdict": "ACCEPT",
+          "messages": [
+            "Trade intent conforms to all active trading rules and safety criteria."
+          ],
+          "ruleSetId": "4f825b4e-1388-4827-ad98-abe127f4ec53",
+          "unverified": false,
+          "evaluatedAt": "2026-12-14T11:05:37.389Z",
+          "passedRules": [
+            {
+              "metric": "risk_per_trade",
+              "ruleId": "b755100b-2f39-4283-9922-af52969c401a",
+              "ruleName": "Max Risk per Trade (2%)"
+            },
+            {
+              "metric": "daily_loss",
+              "ruleId": "de24dabb-7030-4730-bc70-cf982dc3b194",
+              "ruleName": "Maximum Daily Loss (4%)"
+            },
+            {
+              "metric": "min_rr",
+              "ruleId": "db27d1f4-4ca6-4626-9da6-17a44e73a43b",
+              "ruleName": "Minimum Risk to Reward (1:1.5)"
+            },
+            {
+              "metric": "max_trades_per_day",
+              "ruleId": "c3556f2e-bdc2-4d59-bccf-ceed204b5ac3",
+              "ruleName": "Daily Trade Frequency Limit (5 Trades)"
+            },
+            {
+              "metric": "consecutive_losses",
+              "ruleId": "8fb4f39e-04ee-4543-ad4e-2189ab908bf3",
+              "ruleName": "Consecutive Loss Cooling Off"
+            },
+            {
+              "metric": "instrument",
+              "ruleId": "b12226ba-5f20-4c0f-9841-a7a7f57b15d5",
+              "ruleName": "Approved Playbook Symbols"
+            },
+            {
+              "metric": "has_stop_loss",
+              "ruleId": "18bc54f2-d8a1-48c1-8bad-26d2a6a558f7",
+              "ruleName": "Mandatory Hard Stop Loss"
+            }
+          ],
+          "ruleSetName": "System Global Guardrails",
+          "accountLocked": false,
+          "isGlobalScope": true,
+          "triggeredRules": [],
+          "accountCooldown": false,
+          "financialStatus": "VALID"
+        }
+      }
+    },
+    "closedTrade": {
+      "status": "closed",
+      "exit_price": "1.11000000",
+      "pnl": "195.00000000",
+      "pnl_percentage": "1.9500",
+      "return_on_account_percent": "1.9500",
+      "fees": "5.00000000",
+      "realized_r": "1.91",
+      "risk_amount": "102.00",
+      "risk_percent": "1.0200",
+      "risk_reward": "2.000",
+      "account_balance_at_entry": "10000.00",
+      "conversion_source": "quote_currency_identity",
+      "calculation_version": "edgepro-trade-financials-1",
+      "storedRiskSnapshot": 102
+    },
+    "accountBeforeClose": {
+      "balance": "10000.00",
+      "version": "1"
+    },
+    "accountAfterClose": {
+      "balance": "10195.00",
+      "version": "2"
+    },
+    "eventsAfterClose": [
+      "CREATED",
+      "OPENED",
+      "CLOSED"
+    ],
+    "replay": {
+      "status": 200,
+      "tradeId": "1f9608b9-8838-438a-a11a-917d0ffd820a",
+      "error": null
+    },
+    "conflictSameKeyDifferentPayload": {
+      "status": 409,
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "This idempotency key was already used with a different close request."
+      }
+    },
+    "secondCloseDifferentKey": {
+      "status": 409,
+      "error": {
+        "code": "TRADE_NOT_OPEN",
+        "message": "Only open trades can be closed."
+      }
+    },
+    "accountAfterReplay": {
+      "balance": "10195.00",
+      "version": "2"
+    },
+    "eventsAfterReplay": [
+      "CREATED",
+      "OPENED",
+      "CLOSED"
+    ]
+  },
+  "closedCreate": {
+    "status": 201,
+    "error": null,
+    "trade": {
+      "id": "583382cf-6639-4672-be3c-36eacbdd310a",
+      "status": "closed",
+      "pnl": "197.00000000",
+      "fees": "3.00000000",
+      "pnl_percentage": "1.9323",
+      "return_on_account_percent": "1.9323",
+      "realized_r": "1.91",
+      "risk_amount": "103.00",
+      "risk_reward": "2.000"
+    },
+    "accountBefore": {
+      "balance": "10195.00",
+      "version": "2"
+    },
+    "accountAfter": {
+      "balance": "10392.00",
+      "version": "3"
+    },
+    "events": [
+      "CREATED",
+      "CLOSED"
+    ]
+  },
+  "conversionHttp": {
+    "missingParams": {
+      "status": 400,
+      "body": {
+        "status": "INVALID_INPUT",
+        "rate": null,
+        "source": null,
+        "timestamp": null,
+        "reason": "Both currencies must be three-letter codes."
+      }
+    },
+    "identity": {
+      "status": 200,
+      "body": {
+        "status": "VALID",
+        "rate": 1,
+        "source": "quote_currency_identity",
+        "timestamp": null,
+        "reason": null
+      }
+    },
+    "crossWithoutOandaCredentials": {
+      "status": 200,
+      "body": {
+        "status": "PROVIDER_UNAVAILABLE",
+        "rate": null,
+        "source": null,
+        "timestamp": null,
+        "reason": "Unable to obtain a EUR-to-GBP conversion rate: OANDA_API_TOKEN and OANDA_ACCOUNT_ID must be configured on the server."
+      }
+    },
+    "futureAt": {
+      "status": 200,
+      "body": {
+        "status": "PROVIDER_UNAVAILABLE",
+        "rate": null,
+        "source": null,
+        "timestamp": null,
+        "reason": "Unable to obtain a EUR-to-USD conversion rate: OANDA_API_TOKEN and OANDA_ACCOUNT_ID must be configured on the server."
+      }
+    },
+    "invalidAt": {
+      "status": 400,
+      "body": {
+        "status": "INVALID_INPUT",
+        "rate": null,
+        "source": null,
+        "timestamp": null,
+        "reason": "The requested conversion timestamp is invalid."
+      }
+    }
+  },
+  "historical": {
+    "frxgBpusd": {
+      "id": "db4dc1a7-2465-4c7c-8f0c-23e02c102865",
+      "symbol": "FRXGBPUSD",
+      "stop_loss": "1.20000000",
+      "entry_price": "1.12300000",
+      "pnl": "90.00000000",
+      "pnl_percentage": "0.8014",
+      "risk_amount": null,
+      "risk_percent": null,
+      "risk_reward": null,
+      "realized_r": null,
+      "return_on_account_percent": null,
+      "account_balance_at_entry": null,
+      "calculation_version": null,
+      "financial_status": null
+    },
+    "otherLegacyCount": 9
+  }
+}

@@ -803,6 +803,7 @@ export async function recordViolation(
     accountId?: string | null;
     ruleId?: string | null;
     tradeId?: string | null;
+    blockedAttemptId?: string | null;
     violationName: string;
     ruleType?: string | null;
     severity?: string;
@@ -818,6 +819,7 @@ export async function recordViolation(
       account_id,
       rule_id,
       trade_id,
+      blocked_attempt_id,
       violation_name,
       rule_type,
       severity,
@@ -828,6 +830,7 @@ export async function recordViolation(
       ${data.accountId || null},
       ${data.ruleId || null},
       ${data.tradeId || null},
+      ${data.blockedAttemptId || null},
       ${data.violationName},
       ${data.ruleType || null},
       ${data.severity || "MEDIUM"},

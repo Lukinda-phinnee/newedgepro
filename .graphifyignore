@@ -1,0 +1,11 @@
+# Graphify scan rules for the newedgepro workspace root.
+# Built-in skips already cover node_modules, .next, .git, build output and lock files.
+
+# DSH sandbox ACL repair artifacts (host tooling, not product code)
+.dsh-acl-reports/
+
+# Graphify bundle source for the harness (local, absolute paths)
+.dsh/
+
+# Graph output itself
+graphify-out/

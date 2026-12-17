@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth/server";
 import { sql } from "@/lib/db";
 import { getUserTradingAccounts, computePortfolioSummary, getTradingAccountById } from "@/lib/db/accounts";
+import { logApiEvent, withApiRequestContext } from "@/lib/observability-server";
 
 const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"] as const;
 
@@ -21,30 +22,33 @@ const createAccountSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-export async function GET() {
+export const GET = withApiRequestContext("/api/accounts", async () => {
   try {
     const { data: session } = await auth.getSession();
     if (!session?.user) {
+      logApiEvent({ level: "warn", operation: "list_accounts", outcome: "unauthorized", status: 401, errorCategory: "AUTH_ERROR" });
       return NextResponse.json({ error: "Please sign in to view accounts." }, { status: 401 });
     }
 
     const accounts = await getUserTradingAccounts(session.user.id);
     const summary = computePortfolioSummary(accounts);
 
+    logApiEvent({ level: "info", operation: "list_accounts", outcome: "success", status: 200 });
     return NextResponse.json({ accounts, summary });
   } catch (error) {
-    console.error("[accounts] Failed to get trading accounts", error);
+    logApiEvent({ level: "error", operation: "list_accounts", outcome: "error", status: 500, error });
     return NextResponse.json(
       { error: "We couldn’t retrieve your accounts right now." },
       { status: 500 },
     );
   }
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withApiRequestContext("/api/accounts", async (request: Request) => {
   try {
     const { data: session } = await auth.getSession();
     if (!session?.user) {
+      logApiEvent({ level: "warn", operation: "create_account", outcome: "unauthorized", status: 401, errorCategory: "AUTH_ERROR" });
       return NextResponse.json({ error: "Please sign in to create an account." }, { status: 401 });
     }
 
@@ -52,11 +56,13 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
+      logApiEvent({ level: "warn", operation: "create_account", outcome: "invalid_json", status: 400, errorCategory: "VALIDATION_ERROR" });
       return NextResponse.json({ error: "The account details are invalid." }, { status: 400 });
     }
 
     const parsed = createAccountSchema.safeParse(body);
     if (!parsed.success) {
+      logApiEvent({ level: "warn", operation: "create_account", outcome: "invalid_input", status: 400, errorCategory: "VALIDATION_ERROR" });
       return NextResponse.json(
         { error: "Check the account and guardrail values and try again." },
         { status: 400 },
@@ -100,12 +106,13 @@ export async function POST(request: Request) {
 
     const account = await getTradingAccountById(session.user.id, String(rows[0].id));
     if (!account) throw new Error("Created account could not be read back.");
+    logApiEvent({ level: "info", operation: "create_account", outcome: "created", status: 201, accountId: account.id });
     return NextResponse.json({ account }, { status: 201 });
   } catch (error) {
-    console.error("[accounts] Failed to create trading account", error);
+    logApiEvent({ level: "error", operation: "create_account", outcome: "error", status: 500, error });
     return NextResponse.json(
       { error: "We couldn’t create your account right now. Please try again." },
       { status: 500 },
     );
   }
-}
+});

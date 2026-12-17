@@ -6,6 +6,7 @@ import type { TraderNotesUser, TraderWorkspaceSummary } from "@/components/trade
 import { initialsFor } from "@/components/trader-notes/workspace-tile";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WorkspaceItemMenu, type PageMenuItem } from "@/components/trader-notes/workspace-item-menu";
+import { TradeCalculator } from "@/components/calculator/trade-calculator";
 
 export function TraderNotesHeader({
   user,
@@ -95,6 +96,7 @@ export function TraderNotesHeader({
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        <TradeCalculator />
         {searchable && (
           <div className="tn-search hidden sm:flex" role="search">
             <Search size={14} aria-hidden="true" />

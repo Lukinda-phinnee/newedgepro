@@ -13,13 +13,15 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { AccountSelector } from "@/components/dashboard/account-selector";
 import { RulesQuickAccess } from "@/components/dashboard/rules-quick-access";
+import { TradeCalculator } from "@/components/calculator/trade-calculator";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/brand-mark";
 import { NavigationPageLoading } from "@/components/dashboard/page-loading";
 import { LogTradeDialog } from "@/components/trade-log/log-trade-dialog";
-import type { Trade } from "@/types/trade";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
 import { useActiveAccount } from "@/components/active-account-context";
+import { fetchTradeListPage } from "@/lib/trade-list-client";
+import type { Trade } from "@/types/trade";
 
 const navigationGroups = [
   {
@@ -79,17 +81,18 @@ export function DashboardShell({
     const controller = new AbortController();
     const refreshTradeCount = async () => {
       try {
-        const response = await fetch(
-          `/api/trades?accountId=${encodeURIComponent(activeAccount.id)}`,
-          { signal: controller.signal, cache: "no-store" },
-        );
-        if (!response.ok) return;
-        const data: { trades?: Trade[] } = await response.json();
-        const trades = data.trades ?? [];
-        setTradeCount(trades.length);
-        setUnreviewedTradeCount(
-          trades.filter((trade) => !trade.reviewStatus || trade.reviewStatus === "unreviewed").length,
-        );
+        const [allResult, unreviewedResult] = await Promise.all([
+          fetchTradeListPage(
+            { accountId: activeAccount.id, page: 1, pageSize: 1 },
+            { signal: controller.signal },
+          ),
+          fetchTradeListPage(
+            { accountId: activeAccount.id, reviewStatus: "unreviewed", page: 1, pageSize: 1 },
+            { signal: controller.signal },
+          ),
+        ]);
+        setTradeCount(allResult.pagination.total);
+        setUnreviewedTradeCount(unreviewedResult.pagination.total);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
@@ -268,6 +271,7 @@ export function DashboardShell({
             <h1 className="truncate text-[15px] font-semibold tracking-tight text-foreground">{title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <TradeCalculator />
             <RulesQuickAccess />
             <AccountSelector />
             <ThemeToggle className="h-10 w-10 rounded-md border-border bg-background/70 backdrop-blur-none lg:h-9 lg:w-9" />
@@ -314,4 +318,3 @@ export function DashboardShell({
     </div>
   );
 }
-

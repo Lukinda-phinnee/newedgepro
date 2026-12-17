@@ -6,9 +6,13 @@ import {
   savePlanChatMessage,
   updatePlanChatSessionTitle,
 } from "@/lib/db/plan-chats";
-import Groq from "groq-sdk";
-import fs from "fs";
-import path from "path";
+import {
+  AI_MAX_RETRIES,
+  AI_REQUEST_TIMEOUT_MS,
+  callAiJson,
+  sanitizeAiErrorForClient,
+} from "@/lib/ai-provider.mjs";
+import { logApiEvent, withApiRequestContext } from "@/lib/observability-server";
 
 interface ConversationMessage {
   role: "user" | "assistant";
@@ -35,24 +39,6 @@ interface CopilotResult {
     summary: string;
     content: string;
   };
-}
-
-// Fallback dynamic reader for GROQ_API_KEY if process.env hasn't picked up .env.local yet
-function getGroqApiKey(): string | undefined {
-  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;
-  try {
-    const envLocalPath = path.resolve(process.cwd(), ".env.local");
-    if (fs.existsSync(envLocalPath)) {
-      const content = fs.readFileSync(envLocalPath, "utf-8");
-      const match = content.match(/GROQ_API_KEY\s*=\s*([^\r\n]+)/);
-      if (match && match[1]) {
-        return match[1].trim().replace(/^['"]|['"]$/g, "");
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return undefined;
 }
 
 function stripHtml(html: string): string {
@@ -316,125 +302,193 @@ What's on your screen right now? If you have an asset and session in mind, let's
   };
 }
 
-export async function POST(request: NextRequest) {
+function parseCopilotContent(rawContent: string, isPlanCreationRequest: boolean): CopilotResult | null {
+  const trimmed = rawContent.trim();
+  if (!trimmed) return null;
   try {
-    const { data: session } = await auth.getSession();
-    if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const parsed = JSON.parse(trimmed) as {
+      action?: unknown;
+      message?: unknown;
+      plan?: { title?: string; sessionTag?: string; summary?: string; content?: string };
+    };
+    if (typeof parsed?.message !== "string" || !parsed.message.trim()) return null;
+    const rawPlan = parsed.plan && typeof parsed.plan === "object" ? parsed.plan : undefined;
+    const plan =
+      rawPlan &&
+      typeof rawPlan.title === "string" &&
+      typeof rawPlan.sessionTag === "string" &&
+      typeof rawPlan.summary === "string" &&
+      typeof rawPlan.content === "string"
+        ? {
+            title: rawPlan.title,
+            sessionTag: rawPlan.sessionTag,
+            summary: rawPlan.summary,
+            content: rawPlan.content,
+          }
+        : undefined;
+    return {
+      action:
+        parsed.action === "create_plan" || (isPlanCreationRequest && typeof plan?.content === "string")
+          ? "create_plan"
+          : "chat",
+      message: parsed.message,
+      plan,
+    };
+  } catch {
+    return { action: "chat", message: trimmed };
+  }
+}
 
-    const body = (await request.json()) as CopilotRequestBody;
-    const prompt = body.prompt?.trim();
-    if (!prompt) {
-      return NextResponse.json({ error: "Missing prompt" }, { status: 400 });
-    }
+function aiFailureStatus(code: string): number {
+  if (code === "TIMEOUT") return 504;
+  if (code === "ABORTED") return 499;
+  if (code === "INVALID_RESPONSE" || code === "REQUEST_ERROR") return 502;
+  return 503;
+}
 
-    const planTitle = body.planTitle || "Trading Plan";
-    const sessionTag = body.sessionTag || "";
-    const plainText = body.planContent ? stripHtml(body.planContent) : "";
-    const conversationHistory = body.conversationHistory || [];
-
-    // Detect if user is asking to create/generate a plan document
-    const planIntentRegex = /\b(create|generate|build|draft|make|write)\b.*\b(plan|doc|document)\b|\bfull plan\b|\bplan doc\b|\bnew plan\b/i;
-    const isPlanCreationRequest = body.mode === "create_plan" || planIntentRegex.test(prompt);
-
-    // Ensure chat session in DB
-    let currentSessionId = body.sessionId;
-    if (!currentSessionId) {
-      const initialTitle = prompt.length > 40 ? `${prompt.slice(0, 37)}...` : prompt;
-      try {
-        const newSession = await createPlanChatSession(session.user.id, initialTitle, body.planId);
-        currentSessionId = newSession.id;
-      } catch (err) {
-        console.error("Failed to create chat session in DB:", err);
+export const POST = withApiRequestContext(
+  "/api/plans/copilot",
+  async (request: NextRequest) => {
+    try {
+      const { data: session } = await auth.getSession();
+      if (!session?.user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
-    }
 
-    if (currentSessionId) {
+      let rawBody: unknown;
       try {
-        await savePlanChatMessage(currentSessionId, "user", prompt);
-      } catch (err) {
-        console.error("Failed to save user message in DB:", err);
+        rawBody = await request.json();
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid request body", code: "INVALID_REQUEST" },
+          { status: 400 },
+        );
       }
-    }
+      const body = (rawBody ?? {}) as Partial<CopilotRequestBody>;
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!prompt) {
+        return NextResponse.json({ error: "Missing prompt" }, { status: 400 });
+      }
 
-    const systemPrompt = buildSystemPrompt(planTitle, sessionTag, plainText);
+      const planTitle = typeof body.planTitle === "string" && body.planTitle ? body.planTitle : "Trading Plan";
+      const sessionTag = typeof body.sessionTag === "string" ? body.sessionTag : "";
+      const plainText = typeof body.planContent === "string" && body.planContent ? stripHtml(body.planContent) : "";
+      const conversationHistory = (Array.isArray(body.conversationHistory) ? body.conversationHistory : [])
+        .filter(
+          (item): item is ConversationMessage =>
+            Boolean(
+              item &&
+                typeof item === "object" &&
+                ((item as { role?: unknown }).role === "user" ||
+                  (item as { role?: unknown }).role === "assistant") &&
+                typeof (item as { content?: unknown }).content === "string",
+            ),
+        )
+        .slice(-6);
+      const requestedSessionId =
+        typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : undefined;
+      const requestedPlanId = typeof body.planId === "string" && body.planId ? body.planId : undefined;
 
-    // Build conversation messages array
-    const llmMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-      { role: "system", content: systemPrompt },
-    ];
+      const planIntentRegex = /\b(create|generate|build|draft|make|write)\b.*\b(plan|doc|document)\b|\bfull plan\b|\bplan doc\b|\bnew plan\b/i;
+      const isPlanCreationRequest = body.mode === "create_plan" || planIntentRegex.test(prompt);
 
-    // Include up to 6 recent conversation history turns for continuity
-    for (const msg of conversationHistory.slice(-6)) {
-      llmMessages.push({
-        role: msg.role === "assistant" ? "assistant" : "user",
-        content: msg.content,
-      });
-    }
+      const systemPrompt = buildSystemPrompt(planTitle, sessionTag, plainText);
+      const llmMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        { role: "system", content: systemPrompt },
+        ...conversationHistory.map((msg) => ({
+          role: msg.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: msg.content,
+        })),
+      ];
+      const augmentedUserPrompt = isPlanCreationRequest
+        ? `${prompt}\n\n[DIRECTIVE: The user explicitly requested to create a full plan document. Output a JSON object with action="create_plan" containing a full rich HTML plan in "plan.content" using 5-minute time blocking, the 5-step engineering algorithm, and first principles strategy.]`
+        : prompt;
+      llmMessages.push({ role: "user", content: augmentedUserPrompt });
 
-    // Add current user prompt with explicit directive if create_plan was requested
-    const augmentedUserPrompt = isPlanCreationRequest
-      ? `${prompt}\n\n[DIRECTIVE: The user explicitly requested to create a full plan document. Output a JSON object with action="create_plan" containing a full rich HTML plan in "plan.content" using 5-minute time blocking, the 5-step engineering algorithm, and first principles strategy.]`
-      : prompt;
+      const groqKey = process.env.GROQ_API_KEY;
+      const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+      const openaiKey = process.env.OPENAI_API_KEY;
+      const providerConfigured = Boolean(groqKey || geminiKey || openaiKey);
 
-    llmMessages.push({ role: "user", content: augmentedUserPrompt });
+      let parsedResult: CopilotResult | null = null;
+      let lastFailure: { code: string; category: string } | null = null;
 
-    let parsedResult: CopilotResult | null = null;
+      const noteFailure = (provider: string, code: string, category: string) => {
+        lastFailure = { code, category };
+        const status = aiFailureStatus(code);
+        logApiEvent({
+          level: "warn",
+          operation: "ai_generate",
+          outcome: "provider_failed",
+          status,
+          errorCategory: category,
+          error: {
+            name: "AiProviderError",
+            code,
+            message: `Copilot provider request failed (${provider})`,
+          },
+        });
+      };
 
-    // ── 1. Groq (Primary Engine) ──────────────────────────────────────────────
-    const groqKey = getGroqApiKey();
-    if (groqKey) {
-      // Prioritized list of available Groq models
-      const groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
-      const groq = new Groq({ apiKey: groqKey });
-
-      for (const model of groqModels) {
-        try {
-          const completion = await groq.chat.completions.create({
-            model,
-            messages: llmMessages,
-            temperature: isPlanCreationRequest ? 0.3 : 0.65,
-            max_tokens: 3000,
-            response_format: { type: "json_object" },
-          });
-
-          const rawContent = completion.choices[0]?.message?.content?.trim();
-          if (rawContent) {
-            try {
-              const parsed = JSON.parse(rawContent);
-              if (parsed.message) {
-                parsedResult = {
-                  action: parsed.action === "create_plan" || (isPlanCreationRequest && parsed.plan?.content) ? "create_plan" : "chat",
-                  message: parsed.message,
-                  plan: parsed.plan,
-                };
-                break; // Model responded successfully
-              }
-            } catch {
-              parsedResult = { action: "chat", message: rawContent };
+      if (providerConfigured) {
+        // ── 1. Groq (Primary Engine) ──────────────────────────────────────────
+        if (groqKey) {
+          const groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
+          for (const model of groqModels) {
+            if (request.signal.aborted) {
+              noteFailure("groq", "ABORTED", "CLIENT_ABORT");
               break;
             }
+            const groqResult = await callAiJson<{
+              choices?: Array<{ message?: { content?: string } }>;
+            }>({
+              url: "https://api.groq.com/openai/v1/chat/completions",
+              timeoutMs: AI_REQUEST_TIMEOUT_MS,
+              maxRetries: AI_MAX_RETRIES,
+              signal: request.signal,
+              init: {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${groqKey}`,
+                },
+                body: JSON.stringify({
+                  model,
+                  messages: llmMessages,
+                  temperature: isPlanCreationRequest ? 0.3 : 0.65,
+                  max_tokens: 3000,
+                  response_format: { type: "json_object" },
+                }),
+              },
+            });
+            if (groqResult.ok) {
+              const rawContent = groqResult.data?.choices?.[0]?.message?.content;
+              const candidate =
+                typeof rawContent === "string"
+                  ? parseCopilotContent(rawContent, isPlanCreationRequest)
+                  : null;
+              if (candidate) {
+                parsedResult = candidate;
+                break;
+              }
+              noteFailure("groq", "INVALID_RESPONSE", "DEPENDENCY_ERROR");
+              continue;
+            }
+            noteFailure("groq", groqResult.error.code, groqResult.error.category);
+            if (groqResult.error.code !== "REQUEST_ERROR") break;
           }
-        } catch (err: unknown) {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          // If model_not_found, try next model in groqModels
-          if (errMsg.includes("model_not_found") || errMsg.includes("does not exist")) {
-            continue;
-          }
-          console.error(`Groq error on model ${model}:`, errMsg);
         }
-      }
-    }
 
-    // ── 2. Gemini Fallback ───────────────────────────────────────────────────
-    if (!parsedResult) {
-      const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-      if (geminiKey) {
-        try {
-          const geminiRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
-            {
+        // ── 2. Gemini Fallback ────────────────────────────────────────────────
+        if (!parsedResult && geminiKey && !request.signal.aborted) {
+          const geminiResult = await callAiJson<{
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          }>({
+            url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+            timeoutMs: AI_REQUEST_TIMEOUT_MS,
+            maxRetries: AI_MAX_RETRIES,
+            signal: request.signal,
+            init: {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -444,156 +498,197 @@ export async function POST(request: NextRequest) {
                     parts: [
                       {
                         text: `${systemPrompt}\n\nRecent Conversation:\n${JSON.stringify(
-                          conversationHistory.slice(-4)
+                          conversationHistory.slice(-4),
                         )}\n\nUser: ${augmentedUserPrompt}\n\nIMPORTANT: Return ONLY raw valid JSON with {"action": "chat"|"create_plan", "message": "...", "plan": {...}}`,
                       },
                     ],
                   },
                 ],
-                generationConfig: {
-                  responseMimeType: "application/json",
-                },
+                generationConfig: { responseMimeType: "application/json" },
               }),
-            }
-          );
-
-          if (geminiRes.ok) {
-            const geminiData = await geminiRes.json();
-            const rawText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (rawText) {
-              try {
-                const parsed = JSON.parse(rawText);
-                if (parsed.message) {
-                  parsedResult = {
-                    action: parsed.action === "create_plan" || (isPlanCreationRequest && parsed.plan?.content) ? "create_plan" : "chat",
-                    message: parsed.message,
-                    plan: parsed.plan,
-                  };
-                }
-              } catch {
-                parsedResult = { action: "chat", message: rawText };
-              }
-            }
+            },
+          });
+          if (geminiResult.ok) {
+            const rawText = geminiResult.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const candidate =
+              typeof rawText === "string" ? parseCopilotContent(rawText, isPlanCreationRequest) : null;
+            if (candidate) parsedResult = candidate;
+            else noteFailure("gemini", "INVALID_RESPONSE", "DEPENDENCY_ERROR");
+          } else {
+            noteFailure("gemini", geminiResult.error.code, geminiResult.error.category);
           }
+        }
+
+        // ── 3. OpenAI Fallback ────────────────────────────────────────────────
+        if (!parsedResult && openaiKey && !request.signal.aborted) {
+          const openaiResult = await callAiJson<{
+            choices?: Array<{ message?: { content?: string } }>;
+          }>({
+            url: "https://api.openai.com/v1/chat/completions",
+            timeoutMs: AI_REQUEST_TIMEOUT_MS,
+            maxRetries: AI_MAX_RETRIES,
+            signal: request.signal,
+            init: {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${openaiKey}`,
+              },
+              body: JSON.stringify({
+                model: "gpt-4o-mini",
+                response_format: { type: "json_object" },
+                messages: llmMessages,
+              }),
+            },
+          });
+          if (openaiResult.ok) {
+            const rawText = openaiResult.data?.choices?.[0]?.message?.content;
+            const candidate =
+              typeof rawText === "string" ? parseCopilotContent(rawText, isPlanCreationRequest) : null;
+            if (candidate) parsedResult = candidate;
+            else noteFailure("openai", "INVALID_RESPONSE", "DEPENDENCY_ERROR");
+          } else {
+            noteFailure("openai", openaiResult.error.code, openaiResult.error.category);
+          }
+        }
+
+        if (!parsedResult) {
+          if (request.signal.aborted) {
+            lastFailure = { code: "ABORTED", category: "CLIENT_ABORT" };
+          }
+          const failure = lastFailure ?? { code: "PROVIDER_ERROR", category: "DEPENDENCY_ERROR" };
+          const safe = sanitizeAiErrorForClient(failure);
+          return NextResponse.json(
+            { error: safe.message, code: safe.status },
+            { status: aiFailureStatus(failure.code) },
+          );
+        }
+      } else {
+        // No external AI provider is configured: use the deterministic local coach.
+        parsedResult = generateLocalFallback(
+          prompt,
+          planTitle,
+          plainText,
+          sessionTag,
+          isPlanCreationRequest,
+        );
+      }
+
+      const finalResult = parsedResult;
+
+      // All provider calls resolved before any DB write so failed requests create no side effects.
+      let currentSessionId = requestedSessionId;
+      if (!currentSessionId) {
+        const initialTitle = prompt.length > 40 ? `${prompt.slice(0, 37)}...` : prompt;
+        try {
+          const newSession = await createPlanChatSession(session.user.id, initialTitle, requestedPlanId);
+          currentSessionId = newSession.id;
         } catch (err) {
-          console.error("Gemini copilot call failed, falling back:", err);
+          logApiEvent({
+            level: "error",
+            operation: "ai_persist_session",
+            outcome: "failed",
+            status: 500,
+            error: err,
+          });
         }
       }
-    }
 
-    // ── 3. OpenAI Fallback ───────────────────────────────────────────────────
-    if (!parsedResult) {
-      const openaiKey = process.env.OPENAI_API_KEY;
-      if (openaiKey) {
+      if (currentSessionId) {
         try {
-          const openaiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${openaiKey}`,
-            },
-            body: JSON.stringify({
-              model: "gpt-4o-mini",
-              response_format: { type: "json_object" },
-              messages: llmMessages,
-            }),
+          await savePlanChatMessage(currentSessionId, "user", prompt);
+        } catch (err) {
+          logApiEvent({
+            level: "error",
+            operation: "ai_persist_user_message",
+            outcome: "failed",
+            status: 500,
+            error: err,
+          });
+        }
+      }
+
+      if (finalResult.action === "create_plan" && finalResult.plan?.content) {
+        try {
+          const dbTitle = finalResult.plan.title || (sessionTag ? `${sessionTag} Trading Plan` : "Trading Plan");
+          const dbSession = finalResult.plan.sessionTag || sessionTag || "";
+          const dbSummary = finalResult.plan.summary || "Engineered trading plan generated by Copilot.";
+          const dbContent = finalResult.plan.content;
+
+          const newDbPlan = await createTradingPlan(session.user.id, {
+            title: dbTitle,
+            sessionTag: dbSession,
+            summary: dbSummary,
+            content: dbContent,
           });
 
-          if (openaiRes.ok) {
-            const openaiData = await openaiRes.json();
-            const rawText = openaiData.choices?.[0]?.message?.content?.trim();
-            if (rawText) {
-              try {
-                const parsed = JSON.parse(rawText);
-                if (parsed.message) {
-                  parsedResult = {
-                    action: parsed.action === "create_plan" || (isPlanCreationRequest && parsed.plan?.content) ? "create_plan" : "chat",
-                    message: parsed.message,
-                    plan: parsed.plan,
-                  };
-                }
-              } catch {
-                parsedResult = { action: "chat", message: rawText };
-              }
+          if (currentSessionId) {
+            try {
+              await savePlanChatMessage(currentSessionId, "assistant", finalResult.message, newDbPlan.id);
+              await updatePlanChatSessionTitle(session.user.id, currentSessionId, dbTitle);
+            } catch (mErr) {
+              logApiEvent({
+                level: "error",
+                operation: "ai_persist_assistant_message",
+                outcome: "failed",
+                status: 500,
+                error: mErr,
+              });
             }
           }
-        } catch (err) {
-          console.error("OpenAI copilot call failed, falling back:", err);
+
+          return NextResponse.json({
+            response: finalResult.message,
+            createdPlan: newDbPlan,
+            action: "create_plan",
+            sessionId: currentSessionId,
+          });
+        } catch (dbErr) {
+          logApiEvent({
+            level: "error",
+            operation: "ai_persist_plan",
+            outcome: "failed",
+            status: 500,
+            error: dbErr,
+          });
+          return NextResponse.json(
+            { error: "Failed to save generated trading plan", code: "PLAN_PERSISTENCE_ERROR" },
+            { status: 500 },
+          );
         }
       }
-    }
 
-    // ── 4. Intelligent Local Engine Fallback ───────────────────────────────────
-    const finalResult: CopilotResult =
-      parsedResult ?? generateLocalFallback(prompt, planTitle, plainText, sessionTag, isPlanCreationRequest);
-
-    // ── IF A PLAN WAS GENERATED: INSERT INTO DATABASE ─────────────────────────
-    if (finalResult.action === "create_plan" && finalResult.plan?.content) {
-      try {
-        const dbTitle = finalResult.plan.title || (sessionTag ? `${sessionTag} Trading Plan` : "Trading Plan");
-        const dbSession = finalResult.plan.sessionTag || sessionTag || "";
-        const dbSummary = finalResult.plan.summary || "Engineered trading plan generated by Copilot.";
-        const dbContent = finalResult.plan.content;
-
-        const newDbPlan = await createTradingPlan(session.user.id, {
-          title: dbTitle,
-          sessionTag: dbSession,
-          summary: dbSummary,
-          content: dbContent,
-        });
-
-        if (currentSessionId) {
-          try {
-            await savePlanChatMessage(currentSessionId, "assistant", finalResult.message, newDbPlan.id);
-            await updatePlanChatSessionTitle(session.user.id, currentSessionId, dbTitle);
-          } catch (mErr) {
-            console.error("Failed to save assistant plan message to DB:", mErr);
-          }
+      if (currentSessionId) {
+        try {
+          await savePlanChatMessage(currentSessionId, "assistant", finalResult.message);
+        } catch (mErr) {
+          logApiEvent({
+            level: "error",
+            operation: "ai_persist_assistant_message",
+            outcome: "failed",
+            status: 500,
+            error: mErr,
+          });
         }
-
-        return NextResponse.json({
-          response: finalResult.message,
-          createdPlan: newDbPlan,
-          action: "create_plan",
-          sessionId: currentSessionId,
-        });
-      } catch (dbErr) {
-        console.error("Failed to insert generated plan into database:", dbErr);
-        if (currentSessionId) {
-          try {
-            await savePlanChatMessage(currentSessionId, "assistant", finalResult.message);
-          } catch {
-            // ignore
-          }
-        }
-        // Still return the message with error notice
-        return NextResponse.json({
-          response: `${finalResult.message}\n\n*(Note: Could not automatically save to database, please copy the content if needed)*`,
-          action: "chat",
-          sessionId: currentSessionId,
-        });
       }
-    }
 
-    // Pure conversational reply
-    if (currentSessionId) {
-      try {
-        await savePlanChatMessage(currentSessionId, "assistant", finalResult.message);
-      } catch (mErr) {
-        console.error("Failed to save assistant message to DB:", mErr);
-      }
+      return NextResponse.json({
+        response: finalResult.message,
+        action: "chat",
+        sessionId: currentSessionId,
+      });
+    } catch (error) {
+      logApiEvent({
+        level: "error",
+        operation: "ai_generate",
+        outcome: "failed",
+        status: 500,
+        error,
+      });
+      return NextResponse.json(
+        { error: "Failed to process Copilot request", code: "INTERNAL_ERROR" },
+        { status: 500 },
+      );
     }
-
-    return NextResponse.json({
-      response: finalResult.message,
-      action: "chat",
-      sessionId: currentSessionId,
-    });
-  } catch (error) {
-    console.error("POST /api/plans/copilot error:", error);
-    return NextResponse.json(
-      { error: "Failed to process Copilot request" },
-      { status: 500 }
-    );
-  }
-}
+  },
+);

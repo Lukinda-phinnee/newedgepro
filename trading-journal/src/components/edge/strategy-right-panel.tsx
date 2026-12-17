@@ -16,6 +16,7 @@ import type { Strategy } from "@/types/strategy";
 import type { Trade } from "@/types/trade";
 import { cn } from "@/lib/utils";
 import { useActiveAccount } from "@/components/active-account-context";
+import { fetchAllTradePages } from "@/lib/trade-list-client";
 
 interface StrategyRightPanelProps {
   strategy: Strategy;
@@ -29,13 +30,13 @@ export function StrategyRightPanel({ strategy }: StrategyRightPanelProps) {
   useEffect(() => {
     const controller = new AbortController();
     setTrades(null);
-    const query = tradeAccountId ? `?accountId=${encodeURIComponent(tradeAccountId)}` : "";
     const loadTrades = async () => {
       try {
-        const response = await fetch(`/api/trades${query}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error("Unable to load plan trades");
-        const data = (await response.json()) as { trades?: Trade[] };
-        setTrades(data.trades ?? []);
+        const nextTrades = await fetchAllTradePages(
+          { accountId: tradeAccountId ?? undefined, strategy: strategy.name },
+          { signal: controller.signal },
+        );
+        setTrades(nextTrades);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setTrades([]);

@@ -259,6 +259,16 @@ ALTER TABLE trades ADD COLUMN IF NOT EXISTS account_currency CHAR(3);
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS calculation_inputs JSONB;
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS conversion_source TEXT;
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS conversion_timestamp TIMESTAMPTZ;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_amount NUMERIC(18, 2);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_percent NUMERIC(10, 4);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_reward NUMERIC(10, 3);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS realized_r NUMERIC(10, 2);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS financial_status VARCHAR(30);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS financial_reason TEXT;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS account_balance_at_entry NUMERIC(18, 2);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS is_planned BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS return_on_account_percent NUMERIC(12, 4);
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS notional_exposure_percent NUMERIC(12, 4);
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_fees_nonnegative_check' AND conrelid = 'trades'::regclass) THEN
     ALTER TABLE trades ADD CONSTRAINT trades_fees_nonnegative_check CHECK (fees >= 0);
@@ -266,10 +276,33 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_contract_size_positive_check' AND conrelid = 'trades'::regclass) THEN
     ALTER TABLE trades ADD CONSTRAINT trades_contract_size_positive_check CHECK (contract_size > 0);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_financial_status_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_financial_status_check
+      CHECK (financial_status IS NULL OR financial_status IN (
+        'VALID', 'MISSING_DATA', 'INVALID_INPUT', 'UNSUPPORTED_INSTRUMENT', 'MISSING_CONVERSION_RATE'
+      ));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_risk_amount_nonnegative_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_risk_amount_nonnegative_check CHECK (risk_amount IS NULL OR risk_amount >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_risk_percent_nonnegative_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_risk_percent_nonnegative_check CHECK (risk_percent IS NULL OR risk_percent >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_risk_reward_nonnegative_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_risk_reward_nonnegative_check CHECK (risk_reward IS NULL OR risk_reward >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_account_balance_snapshot_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_account_balance_snapshot_check CHECK (account_balance_at_entry IS NULL OR account_balance_at_entry > 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trades_conversion_rate_positive_check' AND conrelid = 'trades'::regclass) THEN
+    ALTER TABLE trades ADD CONSTRAINT trades_conversion_rate_positive_check CHECK (quote_to_account_rate IS NULL OR quote_to_account_rate > 0);
+  END IF;
 END $$;
 CREATE INDEX IF NOT EXISTS trades_user_id_account_id_idx ON trades (user_id, account_id, opened_at DESC);
 CREATE INDEX IF NOT EXISTS trades_user_review_status_idx ON trades (user_id, review_status, opened_at DESC);
 CREATE INDEX IF NOT EXISTS trades_rule_verdict_idx ON trades (user_id, rule_verdict);
+CREATE INDEX IF NOT EXISTS idx_trades_financial_status ON trades (account_id, financial_status) WHERE financial_status IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_trades_user_opened_at_id ON trades (user_id, opened_at DESC, id DESC);
 
 -- ==========================================
 -- RULE ENGINE: Sets, Rules & Violations
@@ -597,4 +630,5 @@ CREATE TABLE IF NOT EXISTS trading_plans (
 );
 
 CREATE INDEX IF NOT EXISTS trading_plans_user_updated_idx ON trading_plans (user_id, updated_at DESC);
-
+CREATE INDEX IF NOT EXISTS idx_trades_user_opened_at_id
+  ON trades (user_id, opened_at DESC, id DESC);

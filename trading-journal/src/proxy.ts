@@ -1,9 +1,17 @@
 import { auth } from "@/lib/auth/server";
 import { NextRequest, NextResponse } from "next/server";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/observability.mjs";
 
 const protect = auth.middleware({ loginUrl: "/sign-in" });
 
-export default function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
+  request.headers.set(REQUEST_ID_HEADER, requestId);
+  const withRequestId = (response: NextResponse): NextResponse => {
+    response.headers.set(REQUEST_ID_HEADER, requestId);
+    return response;
+  };
+
   const cookieHeader = request.headers.get("cookie") ?? "";
   const isLocalHttp =
     process.env.NODE_ENV !== "production" &&
@@ -29,16 +37,16 @@ export default function proxy(request: NextRequest) {
     pathname.startsWith("/api/auth");
 
   if (isPublicPage) {
-    return NextResponse.next({ request: { headers: request.headers } });
+    return withRequestId(NextResponse.next({ request: { headers: request.headers } }));
   }
 
   // API routes return their own JSON auth errors; only normalize localhost
   // cookies here instead of redirecting API callers through page middleware.
   if (pathname.startsWith("/api/")) {
-    return NextResponse.next({ request: { headers: request.headers } });
+    return withRequestId(NextResponse.next({ request: { headers: request.headers } }));
   }
 
-  return protect(request);
+  return withRequestId(await protect(request));
 }
 
 export const config = {

@@ -1,24 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
-import Groq from "groq-sdk";
-import * as fs from "fs";
-import * as path from "path";
-import dotenv from "dotenv";
-
-function getGroqApiKey(): string | undefined {
-  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;
-  try {
-    const envPath = path.resolve(process.cwd(), ".env.local");
-    if (fs.existsSync(envPath)) {
-      const parsed = dotenv.parse(fs.readFileSync(envPath));
-      if (parsed.GROQ_API_KEY) {
-        process.env.GROQ_API_KEY = parsed.GROQ_API_KEY;
-        return parsed.GROQ_API_KEY;
-      }
-    }
-  } catch {}
-  return undefined;
-}
+import {
+  AI_MAX_RETRIES,
+  AI_REQUEST_TIMEOUT_MS,
+  callAiJson,
+  sanitizeAiErrorForClient,
+} from "@/lib/ai-provider.mjs";
+import { logApiEvent, withApiRequestContext } from "@/lib/observability-server";
 
 const SERENITY_SYSTEM_PROMPT = `You are Serenity, an empathetic, deeply calming AI meditation guide and nervous system coach built specifically for traders inside their Sanctuary platform.
 
@@ -80,73 +68,149 @@ How are you feeling in this exact moment? We can do:
 Take a slow breath, and tell me what your mind needs right now.`;
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { data: session } = await auth.getSession();
-    if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const prompt = (body.prompt || "").trim();
-    if (!prompt) {
-      return NextResponse.json({ error: "Missing prompt" }, { status: 400 });
-    }
-
-    const conversationHistory = (body.history || []) as Array<{
-      role: "user" | "assistant";
-      content: string;
-    }>;
-
-    const groqKey = getGroqApiKey();
-    let reply = "";
-
-    if (groqKey) {
-      const groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
-      const groq = new Groq({ apiKey: groqKey });
-
-      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-        { role: "system", content: SERENITY_SYSTEM_PROMPT },
-      ];
-
-      for (const m of conversationHistory.slice(-6)) {
-        messages.push({ role: m.role, content: m.content });
-      }
-
-      messages.push({ role: "user", content: prompt });
-
-      for (const model of groqModels) {
-        try {
-          const completion = await groq.chat.completions.create({
-            model,
-            messages,
-            temperature: 0.6,
-            max_tokens: 1500,
-          });
-
-          const content = completion.choices[0]?.message?.content?.trim();
-          if (content) {
-            reply = content;
-            break;
-          }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : String(err);
-          if (msg.includes("model_not_found") || msg.includes("does not exist")) continue;
-          console.error(`Serenity AI Groq error (${model}):`, msg);
-        }
-      }
-    }
-
-    if (!reply) {
-      reply = generateLocalSerenityFallback(prompt);
-    }
-
-    return NextResponse.json({ response: reply });
-  } catch (err) {
-    console.error("Serenity AI API error:", err);
-    return NextResponse.json({
-      response: generateLocalSerenityFallback(""),
-    });
-  }
+function failureStatus(code: string): number {
+  if (code === "TIMEOUT") return 504;
+  if (code === "ABORTED") return 499;
+  if (code === "INVALID_RESPONSE" || code === "REQUEST_ERROR") return 502;
+  return 503;
 }
 
+export const POST = withApiRequestContext(
+  "/api/sanctuary/serenity",
+  async (request: NextRequest) => {
+    try {
+      const { data: session } = await auth.getSession();
+      if (!session?.user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid request body", code: "INVALID_REQUEST" },
+          { status: 400 },
+        );
+      }
+      const payload = (body ?? {}) as {
+        prompt?: unknown;
+        history?: unknown;
+      };
+      const prompt = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
+      if (!prompt) {
+        return NextResponse.json({ error: "Missing prompt" }, { status: 400 });
+      }
+
+      const conversationHistory = (Array.isArray(payload.history) ? payload.history : [])
+        .filter(
+          (item): item is { role: "user" | "assistant"; content: string } =>
+            Boolean(
+              item &&
+                typeof item === "object" &&
+                (item as { role?: unknown }).role !== undefined &&
+                ((item as { role?: unknown }).role === "user" ||
+                  (item as { role?: unknown }).role === "assistant") &&
+                typeof (item as { content?: unknown }).content === "string",
+            ),
+        )
+        .slice(-6);
+
+      const groqKey = process.env.GROQ_API_KEY;
+      if (!groqKey) {
+        return NextResponse.json({ response: generateLocalSerenityFallback(prompt) });
+      }
+
+      const groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
+      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        { role: "system", content: SERENITY_SYSTEM_PROMPT },
+        ...conversationHistory,
+        { role: "user", content: prompt },
+      ];
+
+      let lastFailure: { code: string; category: string; status: number } | null = null;
+      for (const model of groqModels) {
+        if (request.signal.aborted) {
+          lastFailure = { code: "ABORTED", category: "CLIENT_ABORT", status: 499 };
+          break;
+        }
+        const result = await callAiJson<{
+          choices?: Array<{ message?: { content?: string } }>;
+        }>({
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          timeoutMs: AI_REQUEST_TIMEOUT_MS,
+          maxRetries: AI_MAX_RETRIES,
+          signal: request.signal,
+          init: {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${groqKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.6,
+              max_tokens: 1500,
+            }),
+          },
+        });
+
+        if (result.ok) {
+          const content = result.data?.choices?.[0]?.message?.content?.trim();
+          if (content) {
+            return NextResponse.json({ response: content });
+          }
+          lastFailure = { code: "INVALID_RESPONSE", category: "DEPENDENCY_ERROR", status: 502 };
+          continue;
+        }
+
+        lastFailure = {
+          code: result.error.code,
+          category: result.error.category,
+          status: failureStatus(result.error.code),
+        };
+        logApiEvent({
+          level: "warn",
+          operation: "ai_generate",
+          outcome: "provider_failed",
+          status: lastFailure.status,
+          errorCategory: result.error.category,
+          error: {
+            name: "AiProviderError",
+            code: result.error.code,
+            message: `Serenity provider request failed (${model}, HTTP ${result.status})`,
+          },
+        });
+
+        // Only model-specific rejections are worth trying with the next model.
+        if (result.error.code !== "REQUEST_ERROR") {
+          break;
+        }
+      }
+
+      const failure = lastFailure ?? {
+        code: "PROVIDER_ERROR",
+        category: "DEPENDENCY_ERROR",
+        status: 503,
+      };
+      const safe = sanitizeAiErrorForClient({ code: failure.code, status: failure.code });
+      return NextResponse.json(
+        { error: safe.message, code: safe.status },
+        { status: failure.status },
+      );
+    } catch (err) {
+      logApiEvent({
+        level: "error",
+        operation: "ai_generate",
+        outcome: "failed",
+        status: 500,
+        error: err,
+      });
+      return NextResponse.json(
+        { error: "Failed to process Serenity request", code: "INTERNAL_ERROR" },
+        { status: 500 },
+      );
+    }
+  },
+);

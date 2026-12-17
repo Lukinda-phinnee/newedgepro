@@ -1,0 +1,12 @@
+# Generated / local-only artifacts
+
+# Graphify graph output and caches (regenerate with `graphify extract . --code-only`)
+graphify-out/
+
+# Local DeepSeek Harness bundle source and sandbox ACL repair reports
+.dsh/
+.dsh-acl-reports/
+
+# Local temporary / E2E artifacts (browser profiles, throwaway scripts, staging env files)
+.tmp-*/
+.tmp-*

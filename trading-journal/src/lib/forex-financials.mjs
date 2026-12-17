@@ -1,76 +1,28 @@
+import { SCALE, decimal, divide, multiply, roundCurrency, roundRiskUp } from "./money.mjs";
+
 const CURRENCIES = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
 const DEFAULT_CONTRACT_SIZE = 100_000;
-const SCALE = 10n ** 12n;
-
-function decimal(value, label) {
-  if (typeof value !== "number" && typeof value !== "string") throw new Error(`${label} must be a finite decimal number.`);
-  const source = String(value).trim();
-  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(source)) throw new Error(`${label} must be a finite decimal number.`);
-  const parsed = Number(source);
-  if (!Number.isFinite(parsed)) throw new Error(`${label} must be a finite decimal number.`);
-  const [coefficient, exponentText] = source.toLowerCase().split("e");
-  const exponent = Number(exponentText || 0);
-  const negative = coefficient.startsWith("-");
-  const unsigned = coefficient.replace(/^[+-]/, "");
-  const [whole = "0", fraction = ""] = unsigned.split(".");
-  let digits = BigInt(`${whole || "0"}${fraction}` || "0");
-  let scale = fraction.length - exponent;
-  if (scale < 0) {
-    digits *= 10n ** BigInt(-scale);
-    scale = 0;
-  }
-  if (scale > 24) throw new Error(`${label} has excessive decimal precision.`);
-  const numerator = negative ? -digits : digits;
-  if (scale <= 12) return numerator * (10n ** BigInt(12 - scale));
-  const divisor = 10n ** BigInt(scale - 12);
-  const abs = numerator < 0n ? -numerator : numerator;
-  const rounded = (abs + divisor / 2n) / divisor;
-  return numerator < 0n ? -rounded : rounded;
-}
-
-function divide(a, b, label) {
-  if (b === 0n) throw new Error(`${label} cannot be zero.`);
-  const numerator = a * SCALE;
-  const quotient = numerator / b;
-  const remainder = numerator % b;
-  if (remainder === 0n) return quotient;
-  const absRemainder = remainder < 0n ? -remainder : remainder;
-  const absDivisor = b < 0n ? -b : b;
-  const adjustment = absRemainder * 2n >= absDivisor ? (numerator < 0n !== b < 0n ? -1n : 1n) : 0n;
-  return quotient + adjustment;
-}
-
-function multiply(a, b) {
-  const product = a * b;
-  const quotient = product / SCALE;
-  const remainder = product % SCALE;
-  const absRemainder = remainder < 0n ? -remainder : remainder;
-  const adjustment = absRemainder * 2n >= SCALE ? (product < 0n ? -1n : 1n) : 0n;
-  return quotient + adjustment;
-}
-
-function roundCurrency(value) {
-  const cents = value / 10_000_000_000n;
-  const remainder = value % 10_000_000_000n;
-  const absRemainder = remainder < 0n ? -remainder : remainder;
-  const adjustment = absRemainder * 2n >= 10_000_000_000n ? (value < 0n ? -1n : 1n) : 0n;
-  const roundedCents = cents + adjustment;
-  return Number(roundedCents) / 100;
-}
-
-function roundRiskUp(value) {
-  if (value <= 0n) return 0;
-  const cents = (value + 9_999_999_999n) / 10_000_000_000n;
-  return Number(cents) / 100;
-}
 
 export function getForexPair(symbol) {
-  const pair = String(symbol ?? "").trim().toUpperCase().replace(/[^A-Z]/g, "");
-  if (pair.length !== 6) return null;
-  const baseCurrency = pair.slice(0, 3);
-  const quoteCurrency = pair.slice(3, 6);
-  if (baseCurrency === quoteCurrency || !CURRENCIES.has(baseCurrency) || !CURRENCIES.has(quoteCurrency)) return null;
-  return { symbol: pair, baseCurrency, quoteCurrency };
+  const cleaned = String(symbol ?? "").trim().toUpperCase().replace(/[^A-Z]/g, "");
+  // Broker feeds often prefix or suffix their symbols (e.g. Deriv's "frxGBPUSD"
+  // or "EURUSD.pro"). Try the bare symbol first, then any six-letter window that
+  // spells a supported pair, preferring the suffix.
+  const candidates = [];
+  if (cleaned.length === 6) candidates.push(cleaned);
+  if (cleaned.length > 6) candidates.push(cleaned.slice(-6));
+  for (let index = 0; index + 6 <= cleaned.length; index += 1) {
+    const candidate = cleaned.slice(index, index + 6);
+    if (!candidates.includes(candidate)) candidates.push(candidate);
+  }
+  for (const pair of candidates) {
+    const baseCurrency = pair.slice(0, 3);
+    const quoteCurrency = pair.slice(3, 6);
+    if (baseCurrency !== quoteCurrency && CURRENCIES.has(baseCurrency) && CURRENCIES.has(quoteCurrency)) {
+      return { symbol: pair, baseCurrency, quoteCurrency };
+    }
+  }
+  return null;
 }
 
 function getQuoteToAccountRate({ pair, accountCurrency, referencePrice, quoteToAccountRate }) {

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { getUserTradingAccounts } from "@/lib/db/accounts";
-import { getUserTrades } from "@/lib/db/trades";
+import { getUserTradesForView } from "@/lib/db/trades";
 import { JournalView } from "@/components/journal/journal-view";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ async function JournalDataLoader() {
   if (accounts.length === 0) redirect("/onboarding");
 
   const defaultAccount = accounts.find((a) => a.isDefault) || accounts[0];
-  const trades = await getUserTrades(session.user.id, defaultAccount.id);
+  const trades = await getUserTradesForView(session.user.id, defaultAccount.id);
 
   return <JournalView initialTrades={trades} />;
 }

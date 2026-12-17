@@ -7,15 +7,20 @@ const API_BASE = process.env.OANDA_ENVIRONMENT === "practice"
 
 type OandaPrice = { bids?: Array<{ price: string }>; asks?: Array<{ price: string }> };
 
-function credentials() {
+function apiToken() {
   const token = process.env.OANDA_API_TOKEN;
+  if (!token) throw new Error("OANDA_API_TOKEN must be configured on the server.");
+  return token;
+}
+
+function accountId() {
   const accountId = process.env.OANDA_ACCOUNT_ID;
-  if (!token || !accountId) throw new Error("OANDA_API_TOKEN and OANDA_ACCOUNT_ID must be configured on the server.");
-  return { token, accountId };
+  if (!accountId) throw new Error("OANDA_ACCOUNT_ID must be configured on the server for live OANDA pricing.");
+  return accountId;
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const { token } = credentials();
+  const token = apiToken();
   const response = await fetch(`${API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     cache: "no-store",
@@ -62,11 +67,11 @@ export async function getOandaConversionRate(from: string, to: string, at?: stri
       timestamp = found.timestamp;
       usedInstrument = directCandle ? direct : inverse;
     } else {
-      const { accountId } = credentials();
+      const account = accountId();
       const direct = instrument(base, quote);
       const inverse = instrument(quote, base);
       const fetchPrice = async (name: string) => {
-        const data = await getJson<{ prices?: Array<OandaPrice & { instrument: string; time: string }> }>(`/v3/accounts/${encodeURIComponent(accountId)}/pricing?instruments=${name}`);
+        const data = await getJson<{ prices?: Array<OandaPrice & { instrument: string; time: string }> }>(`/v3/accounts/${encodeURIComponent(account)}/pricing?instruments=${name}`);
         return data.prices?.find((item) => item.instrument === name && item.bids?.[0]?.price && item.asks?.[0]?.price);
       };
       let selected: (OandaPrice & { instrument: string; time: string }) | undefined;
@@ -91,9 +96,9 @@ export async function getOandaPairPrice(pair: string) {
   const base = normalized.slice(0, 3);
   const quote = normalized.slice(3, 6);
   if (normalized.length !== 6 || !OANDA_CURRENCIES.has(base) || !OANDA_CURRENCIES.has(quote) || base === quote) throw new Error("Provide a supported six-letter Forex pair, such as EURUSD.");
-  const { accountId } = credentials();
+  const account = accountId();
   const instrumentName = instrument(base, quote);
-  const data = await getJson<{ prices?: Array<OandaPrice & { instrument: string; time: string }> }>(`/v3/accounts/${encodeURIComponent(accountId)}/pricing?instruments=${instrumentName}`);
+  const data = await getJson<{ prices?: Array<OandaPrice & { instrument: string; time: string }> }>(`/v3/accounts/${encodeURIComponent(account)}/pricing?instruments=${instrumentName}`);
   const quoteData = data.prices?.find((item) => item.instrument === instrumentName);
   const bid = Number(quoteData?.bids?.[0]?.price);
   const ask = Number(quoteData?.asks?.[0]?.price);

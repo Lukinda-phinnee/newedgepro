@@ -1,0 +1,580 @@
+[
+  {
+    "id": "fx_long_valid",
+    "httpStatus": 201,
+    "verdict": "ACCEPT",
+    "errorCode": null,
+    "errorField": null,
+    "errorMessage": null,
+    "tradesDelta": 1,
+    "blockedDelta": 0,
+    "tradeId": "c02b9ef0-b4b7-4cf9-b6e5-eb0cee870bf4",
+    "blockedAttemptId": null,
+    "stored": {
+      "id": "c02b9ef0-b4b7-4cf9-b6e5-eb0cee870bf4",
+      "symbol": "EURUSD",
+      "status": "open",
+      "rule_verdict": "ACCEPT",
+      "risk_amount": "100.00",
+      "risk_percent": "1.0000",
+      "risk_reward": "2.000",
+      "realized_r": null,
+      "financial_status": "VALID",
+      "financial_reason": null,
+      "account_balance_at_entry": "10000.00",
+      "return_on_account_percent": null,
+      "notional_exposure_percent": "220.0000",
+      "conversion_source": "quote_currency_identity",
+      "conversion_timestamp": null,
+      "quote_to_account_rate": null,
+      "contract_size": "100000.000000",
+      "calculation_version": "edgepro-trade-financials-1",
+      "is_planned": true,
+      "pnl": "0.00000000",
+      "pnl_percentage": "0.0000"
+    },
+    "snapshotKeys": [
+      "accountBalance",
+      "accountCurrency",
+      "assetClass",
+      "conversionSource",
+      "conversionTimestamp",
+      "engine",
+      "entryPrice",
+      "exitPrice",
+      "fees",
+      "multiplier",
+      "quantity",
+      "quoteCurrency",
+      "quoteToAccountRate",
+      "referenceRates",
+      "side",
+      "stopLoss",
+      "symbol",
+      "takeProfit"
+    ],
+    "responseFinancials": {
+      "status": "VALID",
+      "riskAmount": {
+        "status": "VALID",
+        "value": 100,
+        "reason": null
+      },
+      "riskPercent": {
+        "status": "VALID",
+        "value": 1,
+        "reason": null
+      },
+      "rr": {
+        "status": "VALID",
+        "value": 2,
+        "reason": null,
+        "formatted": "1:2.0"
+      },
+      "pnl": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "P&L requires a closed trade with an exit price."
+      },
+      "returnOnAccountPercent": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "Account return requires a verified P&L and a positive account balance snapshot."
+      },
+      "notionalExposurePercent": {
+        "status": "VALID",
+        "value": 220,
+        "reason": null
+      }
+    },
+    "triggered": []
+  },
+  {
+    "id": "fx_short_valid",
+    "httpStatus": 201,
+    "verdict": "ACCEPT",
+    "errorCode": null,
+    "errorField": null,
+    "errorMessage": null,
+    "tradesDelta": 1,
+    "blockedDelta": 0,
+    "tradeId": "c6b2ca49-02d3-4a47-b351-7e1f36f6bf93",
+    "blockedAttemptId": null,
+    "stored": {
+      "id": "c6b2ca49-02d3-4a47-b351-7e1f36f6bf93",
+      "symbol": "EURUSD",
+      "status": "open",
+      "rule_verdict": "ACCEPT",
+      "risk_amount": "100.00",
+      "risk_percent": "1.0000",
+      "risk_reward": "2.000",
+      "realized_r": null,
+      "financial_status": "VALID",
+      "financial_reason": null,
+      "account_balance_at_entry": "10000.00",
+      "return_on_account_percent": null,
+      "notional_exposure_percent": "220.0000",
+      "conversion_source": "quote_currency_identity",
+      "conversion_timestamp": null,
+      "quote_to_account_rate": null,
+      "contract_size": "100000.000000",
+      "calculation_version": "edgepro-trade-financials-1",
+      "is_planned": false,
+      "pnl": "0.00000000",
+      "pnl_percentage": "0.0000"
+    },
+    "snapshotKeys": [
+      "accountBalance",
+      "accountCurrency",
+      "assetClass",
+      "conversionSource",
+      "conversionTimestamp",
+      "engine",
+      "entryPrice",
+      "exitPrice",
+      "fees",
+      "multiplier",
+      "quantity",
+      "quoteCurrency",
+      "quoteToAccountRate",
+      "referenceRates",
+      "side",
+      "stopLoss",
+      "symbol",
+      "takeProfit"
+    ],
+    "responseFinancials": {
+      "status": "VALID",
+      "riskAmount": {
+        "status": "VALID",
+        "value": 100,
+        "reason": null
+      },
+      "riskPercent": {
+        "status": "VALID",
+        "value": 1,
+        "reason": null
+      },
+      "rr": {
+        "status": "VALID",
+        "value": 2,
+        "reason": null,
+        "formatted": "1:2.0"
+      },
+      "pnl": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "P&L requires a closed trade with an exit price."
+      },
+      "returnOnAccountPercent": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "Account return requires a verified P&L and a positive account balance snapshot."
+      },
+      "notionalExposurePercent": {
+        "status": "VALID",
+        "value": 220,
+        "reason": null
+      }
+    },
+    "triggered": []
+  },
+  {
+    "id": "invalid_long_sl",
+    "httpStatus": 422,
+    "verdict": null,
+    "errorCode": "INVALID_TRADE_CONFIGURATION",
+    "errorField": "stopLoss",
+    "errorMessage": "Stop loss 1.105 is above entry 1.1 for a long trade. A long stop loss must be below entry.",
+    "tradesDelta": 0,
+    "blockedDelta": 0,
+    "tradeId": null,
+    "blockedAttemptId": null
+  },
+  {
+    "id": "invalid_short_sl",
+    "httpStatus": 422,
+    "verdict": null,
+    "errorCode": "INVALID_TRADE_CONFIGURATION",
+    "errorField": "stopLoss",
+    "errorMessage": "Stop loss 1.095 is below entry 1.1 for a short trade. A short stop loss must be above entry.",
+    "tradesDelta": 0,
+    "blockedDelta": 0,
+    "tradeId": null,
+    "blockedAttemptId": null
+  },
+  {
+    "id": "invalid_take_profit",
+    "httpStatus": 422,
+    "verdict": null,
+    "errorCode": "INVALID_TRADE_CONFIGURATION",
+    "errorField": "takeProfit",
+    "errorMessage": "Take profit 1.099 is below entry 1.1 for a long trade. A long target must be above entry.",
+    "tradesDelta": 0,
+    "blockedDelta": 0,
+    "tradeId": null,
+    "blockedAttemptId": null
+  },
+  {
+    "id": "missing_stop_loss",
+    "httpStatus": 422,
+    "verdict": "UNVERIFIED",
+    "errorCode": "TRADE_BLOCKED",
+    "errorField": null,
+    "errorMessage": "Risk could not be verified: A stop loss is required to calculate this dimension. This trade cannot pass the risk rule.",
+    "tradesDelta": 0,
+    "blockedDelta": 1,
+    "tradeId": null,
+    "blockedAttemptId": "c9c495ee-051f-4f01-b641-0466f29e5d3e",
+    "triggered": [
+      {
+        "metric": "risk_per_trade",
+        "actualValue": "unavailable",
+        "classification": "MISSING_INFORMATION",
+        "consequence": "BLOCK_TRADE"
+      },
+      {
+        "metric": "min_rr",
+        "actualValue": "unavailable",
+        "classification": "MISSING_INFORMATION",
+        "consequence": "BLOCK_TRADE"
+      },
+      {
+        "metric": "has_stop_loss",
+        "actualValue": false,
+        "classification": "MISSING_INFORMATION",
+        "consequence": "BLOCK_TRADE"
+      }
+    ]
+  },
+  {
+    "id": "missing_conversion_rate",
+    "httpStatus": 422,
+    "verdict": "UNVERIFIED",
+    "errorCode": "TRADE_BLOCKED",
+    "errorField": null,
+    "errorMessage": "Risk could not be verified: A verified GBP-to-USD conversion rate is unavailable, so GBP risk cannot be expressed in USD. This trade cannot pass the risk rule.",
+    "tradesDelta": 0,
+    "blockedDelta": 1,
+    "tradeId": null,
+    "blockedAttemptId": "b6c2cbe2-f499-4f1f-a519-9ed69ef1fecc",
+    "triggered": [
+      {
+        "metric": "risk_per_trade",
+        "actualValue": "unavailable",
+        "classification": "UNVERIFIED_FINANCIAL",
+        "consequence": "BLOCK_TRADE"
+      }
+    ]
+  },
+  {
+    "id": "risk_above_limit",
+    "httpStatus": 422,
+    "verdict": "BLOCK",
+    "errorCode": "TRADE_BLOCKED",
+    "errorField": null,
+    "errorMessage": "Risk per trade exceeds maximum allowable threshold of 2.0%.",
+    "tradesDelta": 0,
+    "blockedDelta": 1,
+    "tradeId": null,
+    "blockedAttemptId": "93ba2d45-3476-4112-8f92-e01b06d49f5e",
+    "triggered": [
+      {
+        "metric": "risk_per_trade",
+        "actualValue": 5,
+        "classification": "RULE_BREACH",
+        "consequence": "BLOCK_TRADE"
+      }
+    ]
+  },
+  {
+    "id": "rr_below_minimum",
+    "httpStatus": 422,
+    "verdict": "BLOCK",
+    "errorCode": "TRADE_BLOCKED",
+    "errorField": null,
+    "errorMessage": "Setup does not satisfy the 1:1.5 minimum Risk-to-Reward requirement.",
+    "tradesDelta": 0,
+    "blockedDelta": 1,
+    "tradeId": null,
+    "blockedAttemptId": "3c9a17f1-ea35-4b1b-96ee-afb66a3b7118",
+    "triggered": [
+      {
+        "metric": "min_rr",
+        "actualValue": 0.4,
+        "classification": "RULE_BREACH",
+        "consequence": "BLOCK_TRADE"
+      }
+    ]
+  },
+  {
+    "id": "stock_valid",
+    "httpStatus": 201,
+    "verdict": "ACCEPT",
+    "errorCode": null,
+    "errorField": null,
+    "errorMessage": null,
+    "tradesDelta": 1,
+    "blockedDelta": 0,
+    "tradeId": "e9af0d53-5059-46da-9692-3fec7ee68497",
+    "blockedAttemptId": null,
+    "stored": {
+      "id": "e9af0d53-5059-46da-9692-3fec7ee68497",
+      "symbol": "AAPL",
+      "status": "open",
+      "rule_verdict": "ACCEPT",
+      "risk_amount": "100.00",
+      "risk_percent": "1.0000",
+      "risk_reward": "2.000",
+      "realized_r": null,
+      "financial_status": "VALID",
+      "financial_reason": null,
+      "account_balance_at_entry": "10000.00",
+      "return_on_account_percent": null,
+      "notional_exposure_percent": "20.0000",
+      "conversion_source": "quote_currency_identity",
+      "conversion_timestamp": null,
+      "quote_to_account_rate": null,
+      "contract_size": "1.000000",
+      "calculation_version": "edgepro-trade-financials-1",
+      "is_planned": false,
+      "pnl": "0.00000000",
+      "pnl_percentage": "0.0000"
+    },
+    "snapshotKeys": [
+      "accountBalance",
+      "accountCurrency",
+      "assetClass",
+      "conversionSource",
+      "conversionTimestamp",
+      "engine",
+      "entryPrice",
+      "exitPrice",
+      "fees",
+      "multiplier",
+      "quantity",
+      "quoteCurrency",
+      "quoteToAccountRate",
+      "referenceRates",
+      "side",
+      "stopLoss",
+      "symbol",
+      "takeProfit"
+    ],
+    "responseFinancials": {
+      "status": "VALID",
+      "riskAmount": {
+        "status": "VALID",
+        "value": 100,
+        "reason": null
+      },
+      "riskPercent": {
+        "status": "VALID",
+        "value": 1,
+        "reason": null
+      },
+      "rr": {
+        "status": "VALID",
+        "value": 2,
+        "reason": null,
+        "formatted": "1:2.0"
+      },
+      "pnl": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "P&L requires a closed trade with an exit price."
+      },
+      "returnOnAccountPercent": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "Account return requires a verified P&L and a positive account balance snapshot."
+      },
+      "notionalExposurePercent": {
+        "status": "VALID",
+        "value": 20,
+        "reason": null
+      }
+    },
+    "triggered": []
+  },
+  {
+    "id": "futures_valid",
+    "httpStatus": 201,
+    "verdict": "ACCEPT",
+    "errorCode": null,
+    "errorField": null,
+    "errorMessage": null,
+    "tradesDelta": 1,
+    "blockedDelta": 0,
+    "tradeId": "029eb872-d1a3-4d28-8b4b-619f1f91743d",
+    "blockedAttemptId": null,
+    "stored": {
+      "id": "029eb872-d1a3-4d28-8b4b-619f1f91743d",
+      "symbol": "NQ",
+      "status": "open",
+      "rule_verdict": "ACCEPT",
+      "risk_amount": "100.00",
+      "risk_percent": "1.0000",
+      "risk_reward": "2.000",
+      "realized_r": null,
+      "financial_status": "VALID",
+      "financial_reason": null,
+      "account_balance_at_entry": "10000.00",
+      "return_on_account_percent": null,
+      "notional_exposure_percent": "200.0000",
+      "conversion_source": "quote_currency_identity",
+      "conversion_timestamp": null,
+      "quote_to_account_rate": null,
+      "contract_size": "20.000000",
+      "calculation_version": "edgepro-trade-financials-1",
+      "is_planned": false,
+      "pnl": "0.00000000",
+      "pnl_percentage": "0.0000"
+    },
+    "snapshotKeys": [
+      "accountBalance",
+      "accountCurrency",
+      "assetClass",
+      "conversionSource",
+      "conversionTimestamp",
+      "engine",
+      "entryPrice",
+      "exitPrice",
+      "fees",
+      "multiplier",
+      "quantity",
+      "quoteCurrency",
+      "quoteToAccountRate",
+      "referenceRates",
+      "side",
+      "stopLoss",
+      "symbol",
+      "takeProfit"
+    ],
+    "responseFinancials": {
+      "status": "VALID",
+      "riskAmount": {
+        "status": "VALID",
+        "value": 100,
+        "reason": null
+      },
+      "riskPercent": {
+        "status": "VALID",
+        "value": 1,
+        "reason": null
+      },
+      "rr": {
+        "status": "VALID",
+        "value": 2,
+        "reason": null,
+        "formatted": "1:2.0"
+      },
+      "pnl": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "P&L requires a closed trade with an exit price."
+      },
+      "returnOnAccountPercent": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "Account return requires a verified P&L and a positive account balance snapshot."
+      },
+      "notionalExposurePercent": {
+        "status": "VALID",
+        "value": 200,
+        "reason": null
+      }
+    },
+    "triggered": []
+  },
+  {
+    "id": "crypto_valid",
+    "httpStatus": 201,
+    "verdict": "ACCEPT",
+    "errorCode": null,
+    "errorField": null,
+    "errorMessage": null,
+    "tradesDelta": 1,
+    "blockedDelta": 0,
+    "tradeId": "09cb2215-868c-44f9-8e9a-e0db955adb58",
+    "blockedAttemptId": null,
+    "stored": {
+      "id": "09cb2215-868c-44f9-8e9a-e0db955adb58",
+      "symbol": "BTCUSD",
+      "status": "open",
+      "rule_verdict": "ACCEPT",
+      "risk_amount": "10.00",
+      "risk_percent": "0.1000",
+      "risk_reward": "2.000",
+      "realized_r": null,
+      "financial_status": "VALID",
+      "financial_reason": null,
+      "account_balance_at_entry": "10000.00",
+      "return_on_account_percent": null,
+      "notional_exposure_percent": "5.0000",
+      "conversion_source": "quote_currency_identity",
+      "conversion_timestamp": null,
+      "quote_to_account_rate": null,
+      "contract_size": "1.000000",
+      "calculation_version": "edgepro-trade-financials-1",
+      "is_planned": false,
+      "pnl": "0.00000000",
+      "pnl_percentage": "0.0000"
+    },
+    "snapshotKeys": [
+      "accountBalance",
+      "accountCurrency",
+      "assetClass",
+      "conversionSource",
+      "conversionTimestamp",
+      "engine",
+      "entryPrice",
+      "exitPrice",
+      "fees",
+      "multiplier",
+      "quantity",
+      "quoteCurrency",
+      "quoteToAccountRate",
+      "referenceRates",
+      "side",
+      "stopLoss",
+      "symbol",
+      "takeProfit"
+    ],
+    "responseFinancials": {
+      "status": "VALID",
+      "riskAmount": {
+        "status": "VALID",
+        "value": 10,
+        "reason": null
+      },
+      "riskPercent": {
+        "status": "VALID",
+        "value": 0.1,
+        "reason": null
+      },
+      "rr": {
+        "status": "VALID",
+        "value": 2,
+        "reason": null,
+        "formatted": "1:2.0"
+      },
+      "pnl": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "P&L requires a closed trade with an exit price."
+      },
+      "returnOnAccountPercent": {
+        "status": "MISSING_DATA",
+        "value": null,
+        "reason": "Account return requires a verified P&L and a positive account balance snapshot."
+      },
+      "notionalExposurePercent": {
+        "status": "VALID",
+        "value": 5,
+        "reason": null
+      }
+    },
+    "triggered": []
+  }
+]

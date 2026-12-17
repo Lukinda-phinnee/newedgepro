@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth/server";
 import { updateTrade, deleteTrade } from "@/lib/db/trades";
+import { logApiEvent, withApiRequestContext } from "@/lib/observability-server";
 
 const reviewUpdateSchema = z.object({
   reviewStatus: z.enum(["unreviewed", "reviewed", "flagged"]).optional(),
@@ -23,59 +24,79 @@ const reviewUpdateSchema = z.object({
   exitEmotion: z.string().max(60).nullable().optional(),
 }).strict();
 
-export async function PATCH(
+export const PATCH = withApiRequestContext("/api/trades/[id]", async (
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+  _context,
+  routeContext,
+) => {
+  let tradeIdForLog: string | null = null;
   try {
     const { data: session } = await auth.getSession();
     if (!session?.user) {
+      logApiEvent({ level: "warn", operation: "update_trade_review", outcome: "unauthorized", status: 401, errorCategory: "AUTH_ERROR" });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = await params;
-    const parsed = reviewUpdateSchema.safeParse(await request.json());
+    const { id } = await (routeContext as { params: Promise<{ id: string }> }).params;
+    tradeIdForLog = id;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      logApiEvent({ level: "warn", operation: "update_trade_review", outcome: "invalid_json", status: 400, errorCategory: "VALIDATION_ERROR", tradeId: id });
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
+    const parsed = reviewUpdateSchema.safeParse(body);
     if (!parsed.success) {
+      logApiEvent({ level: "warn", operation: "update_trade_review", outcome: "invalid_input", status: 400, errorCategory: "VALIDATION_ERROR", tradeId: id });
       return NextResponse.json({ error: { code: "INVALID_REVIEW_UPDATE", message: "Trade execution fields can only be changed through a guarded trade submission; this endpoint accepts review fields only." } }, { status: 400 });
     }
 
     const updated = await updateTrade(id, session.user.id, parsed.data);
     if (!updated) {
+      logApiEvent({ level: "warn", operation: "update_trade_review", outcome: "not_found", status: 404, errorCategory: "NOT_FOUND", tradeId: id });
       return NextResponse.json({ error: "Trade not found" }, { status: 404 });
     }
 
+    logApiEvent({ level: "info", operation: "update_trade_review", outcome: "updated", status: 200, tradeId: id });
     return NextResponse.json({ trade: updated });
   } catch (error) {
-    console.error("PATCH /api/trades/[id] error:", error);
+    logApiEvent({ level: "error", operation: "update_trade_review", outcome: "error", status: 500, error, tradeId: tradeIdForLog });
     return NextResponse.json(
       { error: "Failed to update trade" },
       { status: 500 },
     );
   }
-}
+});
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const DELETE = withApiRequestContext("/api/trades/[id]", async (
+  _request: NextRequest,
+  _context,
+  routeContext,
+) => {
+  let tradeIdForLog: string | null = null;
   try {
     const { data: session } = await auth.getSession();
     if (!session?.user) {
+      logApiEvent({ level: "warn", operation: "delete_trade", outcome: "unauthorized", status: 401, errorCategory: "AUTH_ERROR" });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = await params;
+    const { id } = await (routeContext as { params: Promise<{ id: string }> }).params;
+    tradeIdForLog = id;
     const deleted = await deleteTrade(id, session.user.id);
     if (!deleted) {
+      logApiEvent({ level: "warn", operation: "delete_trade", outcome: "not_found", status: 404, errorCategory: "NOT_FOUND", tradeId: id });
       return NextResponse.json({ error: "Trade not found" }, { status: 404 });
     }
 
+    logApiEvent({ level: "info", operation: "delete_trade", outcome: "deleted", status: 200, tradeId: id });
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/trades/[id] error:", error);
+    logApiEvent({ level: "error", operation: "delete_trade", outcome: "error", status: 500, error, tradeId: tradeIdForLog });
     return NextResponse.json(
       { error: "Failed to delete trade" },
       { status: 500 },
     );
   }
-}
+});

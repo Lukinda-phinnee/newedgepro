@@ -149,15 +149,23 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
 
   // Calculations
   const calculations = useMemo(() => {
-    const slDist =
-      intent.entryPrice && intent.stopLoss
-        ? Math.abs(intent.entryPrice - intent.stopLoss)
-        : 0;
-    const tpDist =
-      intent.entryPrice && intent.takeProfit
-        ? Math.abs(intent.takeProfit - intent.entryPrice)
-        : 0;
-    const rr = slDist > 0 && tpDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
+    // Direction-aware: a stop on the wrong side of entry has no risk distance and
+    // therefore no R:R. Never use Math.abs to hide an invalid stop or target.
+    const stop = intent.stopLoss ?? null;
+    const target = intent.takeProfit ?? null;
+    const slValid =
+      intent.entryPrice > 0 &&
+      stop !== null &&
+      stop > 0 &&
+      (intent.side === "long" ? stop < intent.entryPrice : stop > intent.entryPrice);
+    const tpValid =
+      intent.entryPrice > 0 &&
+      target !== null &&
+      target > 0 &&
+      (intent.side === "long" ? target > intent.entryPrice : target < intent.entryPrice);
+    const slDist = slValid && stop !== null ? Math.abs(intent.entryPrice - stop) : 0;
+    const tpDist = tpValid && target !== null ? Math.abs(target - intent.entryPrice) : 0;
+    const rr = slValid && tpValid ? Number((tpDist / slDist).toFixed(2)) : null;
     return {
       slDist,
       tpDist,
@@ -374,8 +382,8 @@ export function SimulationTab({ accounts, selectedAccountId }: SimulationTabProp
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 text-[13px]">
             <div className="rounded-lg border border-border bg-muted/30 p-2.5">
               <span className="text-[12px] text-muted-foreground block">Projected R:R</span>
-              <span className={cn("text-base font-semibold font-mono mt-0.5 block", calculations.rr >= 1.5 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
-                {calculations.rr > 0 ? `1 : ${calculations.rr}` : "N/A (No TP/SL)"}
+              <span className={cn("text-base font-semibold font-mono mt-0.5 block", calculations.rr !== null && calculations.rr >= 1.5 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+                {calculations.rr !== null ? `1 : ${calculations.rr}` : "N/A (invalid stop/target)"}
               </span>
             </div>
             <div className="rounded-xl border border-border bg-muted/30 p-2.5">

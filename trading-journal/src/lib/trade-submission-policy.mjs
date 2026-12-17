@@ -1,4 +1,7 @@
+import { getSubmissionDisposition } from "./governance-policy.mjs";
+
 export function getTradeSubmissionDisposition(verdict) {
-  if (verdict === "ACCEPT" || verdict === "WARN") return "PERSIST";
+  const disposition = getSubmissionDisposition(verdict);
+  if (disposition === "accepted" || disposition === "warned") return "PERSIST";
   return "BLOCK";
 }

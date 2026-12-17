@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { TradingAccount } from "@/types/account";
 import type { Trade } from "@/types/trade";
+import { fetchAllTradePages } from "@/lib/trade-list-client";
 
 interface AccountPerformanceRowProps {
   selectedAccount: TradingAccount;
@@ -30,11 +31,11 @@ export function AccountPerformanceRow({
   useEffect(() => {
     const controller = new AbortController();
     setTrades([]);
-    fetch(`/api/trades?accountId=${encodeURIComponent(selectedAccount.id)}`, {
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((data: { trades?: Trade[] }) => setTrades(data.trades ?? []))
+    fetchAllTradePages(
+      { accountId: selectedAccount.id },
+      { signal: controller.signal },
+    )
+      .then((nextTrades) => setTrades(nextTrades))
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setTrades([]);
@@ -489,7 +490,6 @@ export function AccountPerformanceRow({
     </div>
   );
 }
-
 
 
 

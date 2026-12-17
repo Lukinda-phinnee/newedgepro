@@ -456,7 +456,9 @@ export function JournalDetailModal({
                         "font-semibold flex items-center gap-1",
                         trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                           ? "text-rose-500"
-                          : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
+                          : trade.ruleVerdict === "WARN" ||
+                              trade.ruleVerdict === "UNVERIFIED" ||
+                              (!trade.ruleVerdict && trade.followedRules === "partial")
                           ? "text-amber-500"
                           : "text-emerald-500"
                       )}
@@ -464,6 +466,10 @@ export function JournalDetailModal({
                       {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
                         <>
                           <Flame size={12} /> Violation Detected
+                        </>
+                      ) : trade.ruleVerdict === "UNVERIFIED" ? (
+                        <>
+                          <ShieldAlert size={12} /> Risk Unverified
                         </>
                       ) : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial") ? (
                         <>
@@ -569,4 +575,3 @@ export function JournalDetailModal({
     </AnimatePresence>
   );
 }
-

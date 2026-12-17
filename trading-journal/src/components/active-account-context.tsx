@@ -26,7 +26,7 @@ export interface ActiveAccountContextValue {
   refreshAccounts: (updated: TradingAccount[]) => void;
 }
 
-const ActiveAccountContext = createContext<ActiveAccountContextValue | null>(
+export const ActiveAccountContext = createContext<ActiveAccountContextValue | null>(
   null,
 );
 

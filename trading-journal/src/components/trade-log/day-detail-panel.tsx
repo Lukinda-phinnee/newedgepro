@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -47,14 +48,22 @@ export function DayDetailPanel({
   // Selected trade for detail popover / inspection
   const [expandedTradeId, setExpandedTradeId] = useState<string | null>(null);
 
-  // Routine completion status for this day (Pre, During, Post)
-  const [dayRoutines, setDayRoutines] = useState<{
-    premarket: { completed: boolean; count: number; total: number; enabled: boolean };
-    intraday: { completed: boolean; count: number; total: number; enabled: boolean };
-    postmarket: { completed: boolean; count: number; total: number; enabled: boolean };
+  // Routine completion status for this day (Pre, During, Post), tagged with the
+  // date it belongs to so switching days derives a loading state without
+  // synchronously resetting state inside an effect.
+  const [routinesState, setRoutinesState] = useState<{
+    date: string;
+    routines: {
+      premarket: { completed: boolean; count: number; total: number; enabled: boolean };
+      intraday: { completed: boolean; count: number; total: number; enabled: boolean };
+      postmarket: { completed: boolean; count: number; total: number; enabled: boolean };
+    } | null;
+    unavailable: boolean;
   } | null>(null);
-  const [routinesLoading, setRoutinesLoading] = useState(false);
-  const [routinesUnavailable, setRoutinesUnavailable] = useState(false);
+  const routinesForDate = day?.date && routinesState?.date === day.date ? routinesState : null;
+  const dayRoutines = routinesForDate?.routines ?? null;
+  const routinesUnavailable = routinesForDate?.unavailable ?? false;
+  const routinesLoading = Boolean(day?.date) && !routinesForDate;
 
   // Handle ESC key to close panel
   useEffect(() => {
@@ -69,17 +78,10 @@ export function DayDetailPanel({
 
   // Fetch routine completion status when the selected day changes
   useEffect(() => {
-    if (!day?.date) {
-      setDayRoutines(null);
-      setRoutinesLoading(false);
-      setRoutinesUnavailable(false);
-      return;
-    }
+    const date = day?.date;
+    if (!date) return;
     let active = true;
-    setDayRoutines(null);
-    setRoutinesLoading(true);
-    setRoutinesUnavailable(false);
-    fetch(`/api/routines/completions?date=${day.date}`, { cache: "no-store" })
+    fetch(`/api/routines/completions?date=${date}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error("Routine data unavailable");
         if (!active) return;
@@ -106,18 +108,20 @@ export function DayDetailPanel({
         };
 
         if (active) {
-          setDayRoutines({
-            premarket: getStatus("premarket"),
-            intraday: getStatus("intraday"),
-            postmarket: getStatus("postmarket"),
+          setRoutinesState({
+            date,
+            routines: {
+              premarket: getStatus("premarket"),
+              intraday: getStatus("intraday"),
+              postmarket: getStatus("postmarket"),
+            },
+            unavailable: false,
           });
-          setRoutinesLoading(false);
         }
       })
       .catch(() => {
         if (active) {
-          setRoutinesUnavailable(true);
-          setRoutinesLoading(false);
+          setRoutinesState({ date, routines: null, unavailable: true });
         }
       });
     return () => {
@@ -195,7 +199,7 @@ export function DayDetailPanel({
   const guardrailUnrecordedCount = day.trades.length - guardrailRecordedTrades.length;
   const guardrailViolations = guardrailRecordedTrades.reduce((total, trade) => total + Math.max(
     trade.ruleViolationsCount ?? 0,
-    trade.ruleVerdict === "WARN" || trade.ruleVerdict === "BLOCK" ? 1 : 0,
+    trade.ruleVerdict === "WARN" || trade.ruleVerdict === "BLOCK" || trade.ruleVerdict === "UNVERIFIED" ? 1 : 0,
   ), 0);
   const money = (amount: number) => new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -691,6 +695,11 @@ export function DayDetailPanel({
                                           <ShieldAlert size={10} className="text-amber-400" />
                                           Warning
                                         </span>
+                                      ) : t.ruleVerdict === "UNVERIFIED" ? (
+                                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                                          <ShieldAlert size={10} className="text-amber-400" />
+                                          Unverified
+                                        </span>
                                       ) : t.ruleVerdict === "ACCEPT" || (!t.ruleVerdict && t.reviewStatus === "reviewed" && t.followedRules === "yes") ? (
                                         <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                                           <ShieldCheck size={10} className="text-emerald-400" />
@@ -704,12 +713,12 @@ export function DayDetailPanel({
                                     </div>
                                   </div>
 
-                                  <a
+                                  <Link
                                     href="/trade-review"
                                     className="text-xs font-medium text-primary hover:underline shrink-0"
                                   >
                                     {t.reviewStatus === "reviewed" ? "Review Studio →" : "Audit Trade →"}
-                                  </a>
+                                  </Link>
                                 </div>
 
                                 {t.ruleEvaluation?.triggeredRules && t.ruleEvaluation.triggeredRules.length > 0 && (

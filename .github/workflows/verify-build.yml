@@ -19,10 +19,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: trading-journal/package-lock.json
 
@@ -35,6 +35,4 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
           # Dummy values for build phase type checks
           DATABASE_URL: "postgresql://dummy:dummy@ep-dummy.neon.tech/dummy?sslmode=require"
-          JWT_SECRET: "ci-dummy-secret-key-for-building-verification"
           STORAGE_REGION: "us-east-1"
-

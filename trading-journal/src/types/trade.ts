@@ -33,6 +33,18 @@ export interface Trade {
   fees?: number;
   contractSize?: number;
   quoteToAccountRate?: number | null;
+  /** Verified financial snapshot persisted at submission time. */
+  riskAmount?: number | null;
+  riskPercent?: number | null;
+  riskReward?: number | null;
+  realizedR?: number | null;
+  financialStatus?: string | null;
+  financialReason?: string | null;
+  accountBalanceAtEntry?: number | null;
+  isPlanned?: boolean;
+  /** Realized P&L as a percentage of the persisted entry account balance. */
+  returnOnAccountPercent?: number | null;
+  notionalExposurePercent?: number | null;
   calculationVersion?: string | null;
   accountCurrency?: string | null;
   calculationInputs?: Record<string, unknown> | null;
@@ -57,10 +69,10 @@ export interface Trade {
   entryEmotion?: string | null;
   exitEmotion?: string | null;
   // Automated Rule Engine evaluation properties
-  ruleVerdict?: "ACCEPT" | "WARN" | "BLOCK" | null;
+  ruleVerdict?: "ACCEPT" | "WARN" | "BLOCK" | "UNVERIFIED" | null;
   ruleViolationsCount?: number | null;
   ruleEvaluation?: {
-    verdict: "ACCEPT" | "WARN" | "BLOCK";
+    verdict: "ACCEPT" | "WARN" | "BLOCK" | "UNVERIFIED";
     triggeredRules: Array<{
       ruleId: string;
       ruleName: string;
@@ -71,11 +83,14 @@ export interface Trade {
       message: string;
       actualValue?: unknown;
       threshold?: unknown;
+      classification?: string;
     }>;
     passedRules?: Array<{ ruleId: string; ruleName: string; metric: string }>;
     messages: string[];
     evaluatedAt: string;
     ruleSetName?: string;
+    financialStatus?: string | null;
+    unverified?: boolean;
   } | null;
 }
 

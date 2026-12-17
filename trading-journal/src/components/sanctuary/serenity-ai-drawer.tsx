@@ -28,7 +28,10 @@ interface SerenityMessage {
   role: "user" | "assistant";
   content: string;
   createdAt: string;
+  isError?: boolean;
 }
+
+const AI_CLIENT_TIMEOUT_MS = 20_000;
 
 const QUICK_PROMPTS = [
   { label: "Red trade / Tilt reset", prompt: "I just took an unexpected loss and I'm feeling angry and tilted. Help me reset before I do something reckless." },
@@ -57,6 +60,13 @@ How does your mind and body feel right now?`,
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeRequestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activeRequestRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -78,6 +88,13 @@ How does your mind and body feel right now?`,
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+    const controller = new AbortController();
+    activeRequestRef.current = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, AI_CLIENT_TIMEOUT_MS);
 
     try {
       const historyPayload = messages.map((m) => ({
@@ -92,9 +109,17 @@ How does your mind and body feel right now?`,
           prompt,
           history: historyPayload,
         }),
+        signal: controller.signal,
       });
 
-      if (!res.ok) throw new Error("Failed to contact Serenity AI");
+      if (!res.ok) {
+        const errorData = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        throw new Error(
+          typeof errorData?.error === "string" && errorData.error
+            ? errorData.error
+            : "Serenity AI is temporarily unavailable. Please try again.",
+        );
+      }
       const data = await res.json();
 
       const assistantMessage: SerenityMessage = {
@@ -106,18 +131,27 @@ How does your mind and body feel right now?`,
 
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
-      console.error("Serenity AI error:", err);
+      const message =
+        err instanceof Error && err.name === "AbortError"
+          ? timedOut
+            ? "Serenity AI took too long to respond. Please try again."
+            : "Serenity AI request was cancelled."
+          : err instanceof Error && err.message
+            ? err.message
+            : "Serenity AI is temporarily unavailable. Please try again.";
       setMessages((prev) => [
         ...prev,
         {
           id: `serenity-err-${Date.now()}`,
           role: "assistant",
-          content:
-            "Take a gentle breath with me right now. Release your shoulders, unclench your jaw, and give yourself permission to step away from the screen for 10 minutes. Your edge will be waiting when you return with a calm mind.",
+          content: message,
           createdAt: "Just now",
+          isError: true,
         },
       ]);
     } finally {
+      clearTimeout(timeoutId);
+      if (activeRequestRef.current === controller) activeRequestRef.current = null;
       setIsLoading(false);
     }
   };
@@ -187,13 +221,19 @@ How does your mind and body feel right now?`,
                   "p-3.5 rounded-2xl text-xs leading-relaxed shadow-xs",
                   msg.role === "user"
                     ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-tr-xs"
-                    : "bg-white/5 border border-white/10 text-white/90 rounded-tl-xs"
+                    : msg.isError
+                      ? "bg-red-500/10 border border-red-500/40 text-red-200 rounded-tl-xs"
+                      : "bg-white/5 border border-white/10 text-white/90 rounded-tl-xs"
                 )}
               >
-                <RichChatMessage
-                  content={msg.content}
-                  isUser={msg.role === "user"}
-                />
+                {msg.isError ? (
+                  msg.content
+                ) : (
+                  <RichChatMessage
+                    content={msg.content}
+                    isUser={msg.role === "user"}
+                  />
+                )}
               </div>
               <span className="text-[9px] text-white/40 font-mono px-1">
                 {msg.createdAt}
@@ -258,4 +298,3 @@ How does your mind and body feel right now?`,
     </div>
   );
 }
-

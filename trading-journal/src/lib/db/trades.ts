@@ -1,6 +1,13 @@
 import "server-only";
 import { sql } from "@/lib/db";
 import type { ExecutionGrade, FollowedRules, ReviewStatus, Trade, TradeSide, TradeStatus } from "@/types/trade";
+import {
+  buildTradeListPagination,
+  buildTradeListSql,
+  parseTradeListQuery,
+  type TradeListPagination,
+  type TradeListQuery,
+} from "@/lib/trade-list-query.mjs";
 
 export function mapTradeRow(row: Record<string, unknown>): Trade {
   const pnl = Number(row.pnl) || 0;
@@ -73,7 +80,7 @@ export function mapTradeRow(row: Record<string, unknown>): Trade {
     }
   }
 
-  const ruleVerdict = (row.rule_verdict as "ACCEPT" | "WARN" | "BLOCK") || null;
+  const ruleVerdict = (row.rule_verdict as "ACCEPT" | "WARN" | "BLOCK" | "UNVERIFIED") || null;
   const ruleViolationsCount =
     row.rule_violations_count !== null && row.rule_violations_count !== undefined
       ? Number(row.rule_violations_count)
@@ -94,6 +101,16 @@ export function mapTradeRow(row: Record<string, unknown>): Trade {
     fees: row.fees !== null && row.fees !== undefined ? Number(row.fees) : 0,
     contractSize: row.contract_size !== null && row.contract_size !== undefined ? Number(row.contract_size) : 100_000,
     quoteToAccountRate: row.quote_to_account_rate !== null && row.quote_to_account_rate !== undefined ? Number(row.quote_to_account_rate) : null,
+    riskAmount: row.risk_amount !== null && row.risk_amount !== undefined ? Number(row.risk_amount) : null,
+    riskPercent: row.risk_percent !== null && row.risk_percent !== undefined ? Number(row.risk_percent) : null,
+    riskReward: row.risk_reward !== null && row.risk_reward !== undefined ? Number(row.risk_reward) : null,
+    realizedR: row.realized_r !== null && row.realized_r !== undefined ? Number(row.realized_r) : null,
+    financialStatus: row.financial_status ? String(row.financial_status) : null,
+    financialReason: row.financial_reason ? String(row.financial_reason) : null,
+    accountBalanceAtEntry: row.account_balance_at_entry !== null && row.account_balance_at_entry !== undefined ? Number(row.account_balance_at_entry) : null,
+    returnOnAccountPercent: row.return_on_account_percent !== null && row.return_on_account_percent !== undefined ? Number(row.return_on_account_percent) : null,
+    notionalExposurePercent: row.notional_exposure_percent !== null && row.notional_exposure_percent !== undefined ? Number(row.notional_exposure_percent) : null,
+    isPlanned: Boolean(row.is_planned),
     calculationVersion: row.calculation_version ? String(row.calculation_version) : null,
     accountCurrency: row.account_currency ? String(row.account_currency).trim().toUpperCase() : null,
     calculationInputs: row.calculation_inputs && typeof row.calculation_inputs === "object"
@@ -114,9 +131,9 @@ export function mapTradeRow(row: Record<string, unknown>): Trade {
     closedAt: row.closed_at instanceof Date ? row.closed_at.toISOString() : row.closed_at ? String(row.closed_at) : null,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
-    rMultiple: stopLoss && stopLoss !== entryPrice
-      ? Math.round(((side === "long" ? 1 : -1) * ((exitPrice || entryPrice) - entryPrice)) / Math.abs(entryPrice - stopLoss) * 10) / 10
-      : undefined,
+    // Never derive R from Math.abs price differences: only the verified,
+    // persisted realized R is authoritative for this trade.
+    rMultiple: row.realized_r !== null && row.realized_r !== undefined ? Number(row.realized_r) : undefined,
     // Professional review properties
     reviewStatus,
     reviewedAt,
@@ -141,22 +158,84 @@ export function mapTradeRow(row: Record<string, unknown>): Trade {
   };
 }
 
-export async function getUserTrades(
+export interface TradeListSummary {
+  count: number;
+  totalPnl: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+}
+
+export interface TradePageResult {
+  trades: Trade[];
+  pagination: TradeListPagination;
+  summary: TradeListSummary;
+}
+
+/**
+ * Bounded, parameterized trade listing. The caller must provide a validated
+ * query plan (page size is capped at TRADE_LIST_MAX_PAGE_SIZE) so no unbounded
+ * query can be issued through this path.
+ */
+export async function getUserTradesPage(
+  userId: string,
+  params: TradeListQuery,
+): Promise<TradePageResult> {
+  const statements = buildTradeListSql(userId, params);
+  const [rows, summaryRows] = await Promise.all([
+    sql.query(statements.rows.text, statements.rows.values),
+    sql.query(statements.summary.text, statements.summary.values),
+  ]);
+  const summaryRow = (summaryRows as Record<string, unknown>[])[0] ?? {};
+  const total = Number(summaryRow.count ?? 0);
+  const wins = Number(summaryRow.wins ?? 0);
+  const losses = Number(summaryRow.losses ?? 0);
+  const totalPnl = Number(summaryRow.total_pnl ?? 0);
+  return {
+    trades: (rows as Record<string, unknown>[]).map(mapTradeRow),
+    pagination: buildTradeListPagination({
+      page: params.page,
+      pageSize: params.pageSize,
+      total,
+    }),
+    summary: {
+      count: total,
+      totalPnl: Math.round(totalPnl * 100) / 100,
+      wins,
+      losses,
+      winRate: total > 0 ? Math.round((wins / total) * 100) : 0,
+    },
+  };
+}
+
+/**
+ * Server-rendered analytics/journal views currently need the whole history.
+ * They intentionally walk bounded pages (max TRADE_LIST_MAX_PAGE_SIZE rows per
+ * query) rather than issuing a single unbounded SELECT. Pages are always
+ * deterministically ordered and scoped to the user.
+ */
+export async function getUserTradesForView(
   userId: string,
   accountId?: string,
 ): Promise<Trade[]> {
-  const rows = accountId
-    ? await sql`
-        SELECT * FROM trades
-        WHERE user_id = ${userId} AND account_id = ${accountId}
-        ORDER BY opened_at DESC
-      `
-    : await sql`
-        SELECT * FROM trades
-        WHERE user_id = ${userId}
-        ORDER BY opened_at DESC
-      `;
-  return (rows as Record<string, unknown>[]).map(mapTradeRow);
+  const pageSize = 200;
+  const allTrades: Trade[] = [];
+  for (let page = 1; ; page += 1) {
+    if (page > 10_000) {
+      throw new Error("Trade history exceeds the supported page safety limit.");
+    }
+    const parsed = parseTradeListQuery({
+      accountId,
+      page: String(page),
+      pageSize: String(pageSize),
+      sort: "date-desc",
+    });
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const result = await getUserTradesPage(userId, parsed.params);
+    allTrades.push(...result.trades);
+    if (!result.pagination.hasNextPage) break;
+  }
+  return allTrades;
 }
 
 export async function getTradeById(userId: string, tradeId: string): Promise<Record<string, unknown> | null> {
@@ -169,14 +248,24 @@ export async function closeTradeAtomically(input: {
   userId: string; accountId: string; tradeId: string; key: string; requestHash: string;
   claimToken: string; exitPrice: number; fees: number; pnl: number; pnlPercentage: number;
   calculationInputs: Record<string, unknown>; conversionSource: string; conversionTimestamp: string; quoteToAccountRate?: number | null;
+  closedAt?: string; calculationVersion?: string; returnOnAccountPercent?: number | null; notionalExposurePercent?: number | null;
+  /** Validated realized R-multiple from the shared engine; null when initial risk was unverifiable. */
+  realizedR?: number | null;
   accountVersion: number;
-}): Promise<{ kind: "closed" | "replay" | "conflict" | "not_open"; trade?: Trade; responseStatus?: number; responseBody?: unknown }> {
+}): Promise<{ kind: "closed" | "replay" | "conflict" | "not_open" | "in_progress"; trade?: Trade; responseStatus?: number; responseBody?: unknown }> {
+  // Claim in its own statement so the main statement's snapshot can see and
+  // update this row when it saves the response (CTE sub-statements share one
+  // snapshot and cannot see each other's writes to the same table).
+  const claimRows = (await sql`
+    INSERT INTO trade_idempotency (user_id, account_id, operation, idempotency_key, request_hash, claim_token)
+    VALUES (${input.userId}, ${input.accountId}, 'CLOSE', ${input.key}, ${input.requestHash}, ${input.claimToken}::uuid)
+    ON CONFLICT (user_id, account_id, operation, idempotency_key) DO NOTHING
+    RETURNING claim_token
+  `) as Record<string, unknown>[];
+  const ownsClaim = claimRows.length > 0;
   const rows = await sql`
     WITH claim AS (
-      INSERT INTO trade_idempotency (user_id, account_id, operation, idempotency_key, request_hash, claim_token)
-      VALUES (${input.userId}, ${input.accountId}, 'CLOSE', ${input.key}, ${input.requestHash}, ${input.claimToken}::uuid)
-      ON CONFLICT (user_id, account_id, operation, idempotency_key) DO NOTHING
-      RETURNING claim_token
+      SELECT 1 AS ok WHERE ${ownsClaim}::boolean
     ), prior AS MATERIALIZED (
       SELECT request_hash, response_status, response_body, trade_id
       FROM trade_idempotency
@@ -198,11 +287,14 @@ export async function closeTradeAtomically(input: {
     ), closed AS (
       UPDATE trades t SET status = 'closed', exit_price = ${input.exitPrice}, pnl = ${input.pnl},
         pnl_percentage = ${input.pnlPercentage}, fees = COALESCE(t.fees, 0) + ${input.fees},
-        closed_at = ${input.conversionTimestamp}::timestamptz,
-        calculation_version = 'edgepro-forex-fixed-1', account_currency = upper(${String(input.calculationInputs.accountCurrency)}),
+        closed_at = ${input.closedAt ?? input.conversionTimestamp}::timestamptz,
+        calculation_version = ${input.calculationVersion ?? "edgepro-trade-financials-1"}, account_currency = upper(${String(input.calculationInputs.accountCurrency)}),
         calculation_inputs = ${JSON.stringify(input.calculationInputs)}::jsonb,
         conversion_source = ${input.conversionSource}, conversion_timestamp = ${input.conversionTimestamp}::timestamptz,
         quote_to_account_rate = ${input.quoteToAccountRate ?? null},
+        realized_r = ${input.realizedR ?? null},
+        return_on_account_percent = ${input.returnOnAccountPercent ?? null},
+        notional_exposure_percent = ${input.notionalExposurePercent ?? null},
         updated_at = clock_timestamp()
       FROM locked l, balance b
       WHERE t.id = l.id
@@ -210,7 +302,11 @@ export async function closeTradeAtomically(input: {
     ), event AS (
       INSERT INTO trade_lifecycle_events (user_id, account_id, trade_id, event_type, idempotency_key, details)
       SELECT ${input.userId}, ${input.accountId}, c.id, 'CLOSED', ${input.key},
-        jsonb_build_object('exitPrice', ${input.exitPrice}, 'pnl', ${input.pnl}, 'calculationVersion', 'edgepro-forex-fixed-1')
+        jsonb_build_object(
+          'exitPrice', ${input.exitPrice}::double precision,
+          'pnl', ${input.pnl}::double precision,
+          'calculationVersion', ${input.calculationVersion ?? "edgepro-trade-financials-1"}::text
+        )
       FROM closed c RETURNING id
     ), saved AS (
       UPDATE trade_idempotency i SET response_status = 200,
@@ -229,7 +325,11 @@ export async function closeTradeAtomically(input: {
     SELECT 'closed' AS kind, to_jsonb(c) AS trade, 200 AS response_status, jsonb_build_object('trade', to_jsonb(c)) AS response_body
       FROM closed c
     UNION ALL
-    SELECT CASE WHEN p.request_hash <> ${input.requestHash} THEN 'conflict' ELSE 'replay' END,
+    SELECT CASE
+        WHEN p.request_hash <> ${input.requestHash} THEN 'conflict'
+        WHEN p.response_status IS NULL THEN 'in_progress'
+        ELSE 'replay'
+      END,
       NULL::jsonb, p.response_status, p.response_body FROM prior p
     UNION ALL
     SELECT 'not_open', NULL::jsonb, NULL::smallint, NULL::jsonb
@@ -251,6 +351,7 @@ export async function closeTradeAtomically(input: {
     return { kind: "not_open" };
   }
   if (row.kind === "conflict") return { kind: "conflict" };
+  if (row.kind === "in_progress") return { kind: "in_progress" };
   if (row.kind === "replay") {
     const body = row.response_body as Record<string, unknown> | null;
     const rawTrade = body?.trade as Record<string, unknown> | undefined;
@@ -274,6 +375,22 @@ export async function createTrade(
     fees?: number;
     contractSize?: number;
     quoteToAccountRate?: number | null;
+    /** Verified financial snapshot computed by the shared engine. */
+    riskAmount?: number | null;
+    riskPercent?: number | null;
+    riskReward?: number | null;
+    realizedR?: number | null;
+    financialStatus?: string | null;
+    financialReason?: string | null;
+    accountBalanceAtEntry?: number | null;
+    isPlanned?: boolean;
+    accountCurrency?: string | null;
+    calculationVersion?: string | null;
+    calculationInputs?: Record<string, unknown> | null;
+    conversionSource?: string | null;
+    conversionTimestamp?: string | null;
+    returnOnAccountPercent?: number | null;
+    notionalExposurePercent?: number | null;
     pnl?: number;
     pnlPercentage?: number;
     status?: TradeStatus;
@@ -301,13 +418,23 @@ export async function createTrade(
     entryConfluences?: string[] | null;
     entryEmotion?: string | null;
     exitEmotion?: string | null;
-    ruleVerdict?: "ACCEPT" | "WARN" | "BLOCK" | null;
+    ruleVerdict?: "ACCEPT" | "WARN" | "BLOCK" | "UNVERIFIED" | null;
     ruleViolationsCount?: number | null;
     ruleEvaluation?: Record<string, unknown> | null;
     isDemo?: boolean;
     expectedAccountVersion: number;
+    idempotency: {
+      key: string;
+      requestHash: string;
+      claimToken: string;
+    };
   },
-): Promise<Trade | null> {
+): Promise<{
+  kind: "created" | "replay" | "conflict" | "state_changed" | "in_progress";
+  trade?: Trade;
+  responseStatus?: number;
+  responseBody?: Record<string, unknown>;
+}> {
   const pnl = trade.pnl ?? 0;
   const pnlPct = trade.pnlPercentage ?? 0;
   const reviewStatus = trade.reviewStatus || "unreviewed";
@@ -316,18 +443,40 @@ export async function createTrade(
   const screenshotTitlesStr = trade.screenshotTitles ? JSON.stringify(trade.screenshotTitles) : JSON.stringify([]);
   const entryConfluencesStr = trade.entryConfluences ? JSON.stringify(trade.entryConfluences) : JSON.stringify([]);
   const ruleEvaluationStr = trade.ruleEvaluation ? JSON.stringify(trade.ruleEvaluation) : null;
+  const idem = trade.idempotency;
+  const status = trade.status ?? "closed";
+  const calculationVersion = trade.calculationVersion ?? null;
 
+  // Claim in its own statement so the main statement's snapshot can see and
+  // update this row when it saves the response (CTE sub-statements share one
+  // snapshot and cannot see each other's writes to the same table).
+  const claimRows = (await sql`
+    INSERT INTO trade_idempotency (user_id, account_id, operation, idempotency_key, request_hash, claim_token)
+    VALUES (${userId}, ${trade.accountId}, 'CREATE', ${idem.key}, ${idem.requestHash}, ${idem.claimToken}::uuid)
+    ON CONFLICT (user_id, account_id, operation, idempotency_key) DO NOTHING
+    RETURNING claim_token
+  `) as Record<string, unknown>[];
+  const ownsClaim = claimRows.length > 0;
   const rows = (await sql`
-    WITH reserved AS (
+    WITH claim AS (
+      SELECT 1 AS ok WHERE ${ownsClaim}::boolean
+    ), prior AS MATERIALIZED (
+      SELECT request_hash, response_status, response_body
+      FROM trade_idempotency
+      WHERE user_id = ${userId} AND account_id = ${trade.accountId} AND operation = 'CREATE'
+        AND idempotency_key = ${idem.key}
+        AND NOT EXISTS (SELECT 1 FROM claim)
+    ), reserved AS (
       UPDATE trading_accounts
       SET trade_submission_version = trade_submission_version + 1,
           current_balance = COALESCE(current_balance, starting_balance)
-            + CASE WHEN ${trade.status ?? "closed"} = 'closed' THEN ${pnl} ELSE 0 END,
+            + CASE WHEN ${status} = 'closed' THEN ${pnl} ELSE 0 END,
           updated_at = clock_timestamp()
       WHERE id::text = ${trade.accountId}
         AND user_id = ${userId}
         AND status = 'active'
         AND trade_submission_version = ${trade.expectedAccountVersion}
+        AND EXISTS (SELECT 1 FROM claim)
       RETURNING id
     ), created AS (
     INSERT INTO trades (
@@ -343,6 +492,21 @@ export async function createTrade(
       fees,
       contract_size,
       quote_to_account_rate,
+      risk_amount,
+      risk_percent,
+      risk_reward,
+      realized_r,
+      financial_status,
+      financial_reason,
+      account_balance_at_entry,
+      is_planned,
+      account_currency,
+      calculation_version,
+      calculation_inputs,
+      conversion_source,
+      conversion_timestamp,
+      return_on_account_percent,
+      notional_exposure_percent,
       pnl,
       pnl_percentage,
       status,
@@ -387,9 +551,24 @@ export async function createTrade(
       ${trade.fees ?? 0},
       ${trade.contractSize ?? 100_000},
       ${trade.quoteToAccountRate ?? null},
+      ${trade.riskAmount ?? null},
+      ${trade.riskPercent ?? null},
+      ${trade.riskReward ?? null},
+      ${trade.realizedR ?? null},
+      ${trade.financialStatus ?? null},
+      ${trade.financialReason ?? null},
+      ${trade.accountBalanceAtEntry ?? null},
+      ${Boolean(trade.isPlanned)},
+      ${trade.accountCurrency ?? null},
+      ${trade.calculationVersion ?? null},
+      ${trade.calculationInputs ? JSON.stringify(trade.calculationInputs) : null}::jsonb,
+      ${trade.conversionSource ?? null},
+      ${trade.conversionTimestamp ?? null},
+      ${trade.returnOnAccountPercent ?? null},
+      ${trade.notionalExposurePercent ?? null},
       ${pnl},
       ${pnlPct},
-      ${trade.status ?? "closed"},
+      ${status},
       ${trade.strategy ?? null},
       ${trade.marketSession ?? null},
       ${trade.marketCondition ?? null},
@@ -420,11 +599,130 @@ export async function createTrade(
       ${Boolean(trade.isDemo)}
     FROM reserved
     RETURNING *
+    ), event_created AS (
+      INSERT INTO trade_lifecycle_events (user_id, account_id, trade_id, event_type, idempotency_key, details)
+      SELECT ${userId}, ${trade.accountId}, c.id, 'CREATED', ${idem.key},
+        jsonb_build_object(
+          'entryPrice', ${trade.entryPrice}::double precision,
+          'status', ${status}::text,
+          'calculationVersion', ${calculationVersion}::text
+        )
+      FROM created c
+      RETURNING id
+    ), event_opened AS (
+      INSERT INTO trade_lifecycle_events (user_id, account_id, trade_id, event_type, idempotency_key, details)
+      SELECT ${userId}, ${trade.accountId}, c.id, 'OPENED', ${idem.key},
+        jsonb_build_object(
+          'entryPrice', ${trade.entryPrice}::double precision,
+          'calculationVersion', ${calculationVersion}::text
+        )
+      FROM created c
+      WHERE ${status}::text = 'open'
+      RETURNING id
+    ), event_closed AS (
+      INSERT INTO trade_lifecycle_events (user_id, account_id, trade_id, event_type, idempotency_key, details)
+      SELECT ${userId}, ${trade.accountId}, c.id, 'CLOSED', ${idem.key},
+        jsonb_build_object(
+          'exitPrice', ${trade.exitPrice ?? null}::double precision,
+          'pnl', ${pnl}::double precision,
+          'calculationVersion', ${calculationVersion}::text
+        )
+      FROM created c
+      WHERE ${status}::text = 'closed'
+      RETURNING id
+    ), saved AS (
+      UPDATE trade_idempotency i
+      SET response_status = 201,
+          response_body = jsonb_build_object('trade', to_jsonb(c)),
+          trade_id = c.id,
+          last_seen_at = clock_timestamp()
+      FROM created c, event_created e
+      WHERE i.user_id = ${userId} AND i.account_id = ${trade.accountId} AND i.operation = 'CREATE'
+        AND i.idempotency_key = ${idem.key} AND i.claim_token = ${idem.claimToken}::uuid
+      RETURNING i.idempotency_key
+    ), cleanup AS (
+      DELETE FROM trade_idempotency i
+      WHERE i.user_id = ${userId} AND i.account_id = ${trade.accountId} AND i.operation = 'CREATE'
+        AND i.idempotency_key = ${idem.key} AND i.claim_token = ${idem.claimToken}::uuid
+        AND NOT EXISTS (SELECT 1 FROM created)
+      RETURNING i.idempotency_key
     )
-    SELECT * FROM created
+    SELECT 'created' AS kind, to_jsonb(c) AS trade, 201 AS response_status,
+      jsonb_build_object('trade', to_jsonb(c)) AS response_body
+      FROM created c
+    UNION ALL
+    SELECT CASE
+        WHEN p.request_hash <> ${idem.requestHash} THEN 'conflict'
+        WHEN p.response_status IS NULL THEN 'in_progress'
+        ELSE 'replay'
+      END,
+      NULL::jsonb, p.response_status, p.response_body
+      FROM prior p
+    UNION ALL
+    SELECT 'state_changed', NULL::jsonb, NULL::smallint, NULL::jsonb
+      WHERE EXISTS (SELECT 1 FROM claim) AND NOT EXISTS (SELECT 1 FROM created)
+        AND (SELECT count(*) FROM cleanup) >= 0
   `) as Record<string, unknown>[];
 
-  return rows[0] ? mapTradeRow(rows[0]) : null;
+  const row = rows[0];
+  if (!row) {
+    const committed = (await sql`
+      SELECT request_hash, response_status, response_body FROM trade_idempotency
+      WHERE user_id = ${userId} AND account_id = ${trade.accountId} AND operation = 'CREATE'
+        AND idempotency_key = ${idem.key}
+    `) as Record<string, unknown>[];
+    const prior = committed[0];
+    if (!prior) return { kind: "state_changed" };
+    if (String(prior.request_hash) !== idem.requestHash) return { kind: "conflict" };
+    if (prior.response_body) {
+      const body = prior.response_body as Record<string, unknown>;
+      const rawTrade = body.trade as Record<string, unknown> | undefined;
+      return {
+        kind: "replay",
+        responseStatus: Number(prior.response_status),
+        responseBody: rawTrade ? { trade: mapTradeRow(rawTrade) } : body,
+        trade: rawTrade ? mapTradeRow(rawTrade) : undefined,
+      };
+    }
+    return { kind: "state_changed" };
+  }
+  if (row.kind === "conflict") return { kind: "conflict" };
+  if (row.kind === "in_progress") {
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      const committed = (await sql`
+        SELECT request_hash, response_status, response_body FROM trade_idempotency
+        WHERE user_id = ${userId} AND account_id = ${trade.accountId} AND operation = 'CREATE'
+          AND idempotency_key = ${idem.key}
+      `) as Record<string, unknown>[];
+      const prior = committed[0];
+      if (!prior) return { kind: "state_changed" };
+      if (String(prior.request_hash) !== idem.requestHash) return { kind: "conflict" };
+      if (prior.response_status !== null && prior.response_status !== undefined && prior.response_body) {
+        const body = prior.response_body as Record<string, unknown>;
+        const rawTrade = body.trade as Record<string, unknown> | undefined;
+        return {
+          kind: "replay",
+          responseStatus: Number(prior.response_status),
+          responseBody: rawTrade ? { trade: mapTradeRow(rawTrade) } : body,
+          trade: rawTrade ? mapTradeRow(rawTrade) : undefined,
+        };
+      }
+    }
+    return { kind: "in_progress" };
+  }
+  if (row.kind === "replay") {
+    const body = row.response_body as Record<string, unknown> | null;
+    const rawTrade = body?.trade as Record<string, unknown> | undefined;
+    return {
+      kind: "replay",
+      responseStatus: Number(row.response_status),
+      responseBody: rawTrade ? { trade: mapTradeRow(rawTrade) } : body ?? undefined,
+      trade: rawTrade ? mapTradeRow(rawTrade) : undefined,
+    };
+  }
+  if (row.kind !== "created") return { kind: "state_changed" };
+  return { kind: "created", trade: mapTradeRow(row.trade as Record<string, unknown>), responseStatus: 201 };
 }
 
 export async function updateTrade(

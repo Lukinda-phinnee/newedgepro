@@ -36,7 +36,10 @@ export interface ChatMessage {
   content: string;
   createdAt: string;
   createdPlan?: TradingPlanItem;
+  isError?: boolean;
 }
+
+const AI_CLIENT_TIMEOUT_MS = 20_000;
 
 export interface ChatSessionSummary {
   id: string;
@@ -254,6 +257,13 @@ export function PlanAiSidebar({ activePlan, onPlanCreated, className }: PlanAiSi
       textareaRef.current.style.height = "auto";
     }
 
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, AI_CLIENT_TIMEOUT_MS);
+
     try {
       const historyPayload = messages.slice(-6).map((m) => ({
         role: m.role,
@@ -273,10 +283,16 @@ export function PlanAiSidebar({ activePlan, onPlanCreated, className }: PlanAiSi
           sessionId: currentSessionId || undefined,
           conversationHistory: historyPayload,
         }),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
-        throw new Error("Copilot response failed");
+        const errorData = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        throw new Error(
+          typeof errorData?.error === "string" && errorData.error
+            ? errorData.error
+            : "Copilot request failed. Please try again.",
+        );
       }
 
       const data = await response.json();
@@ -309,19 +325,27 @@ export function PlanAiSidebar({ activePlan, onPlanCreated, className }: PlanAiSi
         onPlanCreated(data.createdPlan);
       }
     } catch (err) {
-      console.error("Copilot request error:", err);
+      const message =
+        err instanceof Error && err.name === "AbortError"
+          ? timedOut
+            ? "Copilot took too long to respond. Please try again."
+            : "Copilot request was cancelled."
+          : err instanceof Error && err.message
+            ? err.message
+            : "Copilot is temporarily unavailable. Please try again.";
       const errorMessage: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
-        content:
-          "I encountered an issue processing your request. Please check your connection or API key and try again.",
+        content: message,
         createdAt: new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         }),
+        isError: true,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
+      clearTimeout(timeoutId);
       setIsResponding(false);
     }
   };
@@ -729,7 +753,13 @@ export function PlanAiSidebar({ activePlan, onPlanCreated, className }: PlanAiSi
                       </div>
 
                       {/* Rich Text Rendered Content */}
-                      <RichChatMessage content={message.content} />
+                      {message.isError ? (
+                        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                          {message.content}
+                        </div>
+                      ) : (
+                        <RichChatMessage content={message.content} />
+                      )}
 
                       {/* Render Created Plan Card if this message created a DB plan */}
                       {message.createdPlan && (

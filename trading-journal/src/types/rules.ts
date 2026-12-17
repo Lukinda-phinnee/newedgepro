@@ -40,7 +40,7 @@ export type ConsequenceType =
   | "SIZE_REDUCTION"
   | "AUDIT_FAIL";
 
-export type EvaluationVerdict = "ACCEPT" | "WARN" | "BLOCK";
+export type EvaluationVerdict = "ACCEPT" | "WARN" | "BLOCK" | "UNVERIFIED";
 
 export interface RuleFilters {
   instrument_labels?: string[];
@@ -122,8 +122,11 @@ export interface TradeIntent {
   takeProfit?: number | null;
   quantity: number; // standard Forex lots in the Forex risk evaluator
   lotSize?: number;
+  contractSize?: number;
   accountCurrency?: string;
   quoteToAccountRate?: number | null;
+  conversionSource?: string | null;
+  conversionTimestamp?: string | null;
   fees?: number;
   riskPercent?: number;
   marketSession?: string;
@@ -144,6 +147,19 @@ export interface TriggeredRule {
   severity: SeverityLevel;
   consequence: ConsequenceType;
   message: string;
+  /**
+   * Why the rule triggered. Distinguishes an actual rule breach from missing
+   * information, unverifiable financials, unsupported instruments, invalid
+   * configuration and account-state restrictions.
+   */
+  classification?:
+    | "RULE_BREACH"
+    | "ACCOUNT_STATE"
+    | "SYSTEM_RESTRICTION"
+    | "MISSING_INFORMATION"
+    | "UNVERIFIED_FINANCIAL"
+    | "UNSUPPORTED_INSTRUMENT"
+    | "INVALID_CONFIGURATION";
 }
 
 export interface RuleEvaluationResult {
@@ -159,6 +175,10 @@ export interface RuleEvaluationResult {
   accountCooldown?: boolean;
   lockUntil?: string;
   cooldownUntil?: string;
+  /** Engine status of the financial evaluation backing this verdict. */
+  financialStatus?: string | null;
+  /** True when a mandatory financial input could not be verified. */
+  unverified?: boolean;
 }
 
 export interface RuleEngineStatus {

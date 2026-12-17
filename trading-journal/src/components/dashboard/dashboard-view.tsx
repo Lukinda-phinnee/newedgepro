@@ -686,10 +686,10 @@ export function DashboardView({
     // Compute violations breakdown from trades
     const closedTrades = trades.filter((t) => t.status === "closed");
     const tradesWithViolations = closedTrades.filter(
-      (t) => t.ruleVerdict === "WARN" || t.ruleVerdict === "BLOCK",
+      (t) => t.ruleVerdict === "WARN" || t.ruleVerdict === "BLOCK" || t.ruleVerdict === "UNVERIFIED",
     ).length;
     const cleanTrades = closedTrades.filter(
-      (t) => t.ruleVerdict === "ACCEPT" || !t.ruleVerdict,
+      (t) => t.ruleVerdict === "ACCEPT",
     ).length;
 
     let statusColor: string;
@@ -732,7 +732,9 @@ export function DashboardView({
   const analytics = useMemo(() => {
     const closed = trades.filter((trade) => trade.status === "closed");
     const wins = closed.filter((trade) => trade.pnl > 0).length;
-    const violations = closed.filter((trade) => trade.ruleVerdict === "WARN" || trade.ruleVerdict === "BLOCK").length;
+    const violations = closed.filter(
+      (trade) => trade.ruleVerdict === "WARN" || trade.ruleVerdict === "BLOCK" || trade.ruleVerdict === "UNVERIFIED",
+    ).length;
     const withTiming = closed.filter((trade) => Boolean(trade.marketSession)).length;
     const radar = [
       { label: "Adherence", value: Math.round(disciplineMetrics.adherenceRate ?? 0) },

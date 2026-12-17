@@ -1,0 +1,186 @@
+{
+  "forex": {
+    "account": {
+      "id": "40b18e9b-0ba0-442c-aa72-af8d20a69b95",
+      "startingBalance": 10000
+    },
+    "status": 201,
+    "error": null,
+    "tradeId": "33893e0c-ebff-4018-8376-a0772a1136ac",
+    "stored": {
+      "risk_amount": 102,
+      "risk_percent": 1.02,
+      "risk_reward": 2,
+      "pnl": 198,
+      "fees": 2,
+      "realized_r": 1.94,
+      "return_on_account_percent": 1.98,
+      "notional_exposure_percent": 110,
+      "pnl_percentage": 1.98,
+      "financial_status": "VALID",
+      "account_balance_at_entry": 10000
+    },
+    "expected": {
+      "risk_amount": 102,
+      "risk_percent": 1.02,
+      "risk_reward": 2,
+      "pnl": 198,
+      "fees": 2,
+      "realized_r": 1.94,
+      "return_on_account_percent": 1.98,
+      "notional_exposure_percent": 110,
+      "pnl_percentage": 1.98
+    },
+    "checks": {
+      "risk_amount": true,
+      "risk_percent": true,
+      "risk_reward": true,
+      "pnl": true,
+      "fees": true,
+      "realized_r": true,
+      "return_on_account_percent": true,
+      "notional_exposure_percent": true,
+      "pnl_percentage": true
+    },
+    "allPassed": true,
+    "balanceAfter": 10198
+  },
+  "stock": {
+    "account": {
+      "id": "129c4a93-8e1c-47cf-bdee-35c79ae28c25",
+      "startingBalance": 10000
+    },
+    "status": 201,
+    "error": null,
+    "tradeId": "a957d467-b923-471b-8625-c389bf52cf0d",
+    "stored": {
+      "risk_amount": 55,
+      "risk_percent": 0.55,
+      "risk_reward": 2,
+      "pnl": 75,
+      "fees": 5,
+      "realized_r": 1.36,
+      "return_on_account_percent": 0.75,
+      "notional_exposure_percent": 15,
+      "pnl_percentage": 0.75,
+      "financial_status": "VALID",
+      "account_balance_at_entry": 10000
+    },
+    "expected": {
+      "risk_amount": 55,
+      "risk_percent": 0.55,
+      "risk_reward": 2,
+      "pnl": 75,
+      "fees": 5,
+      "realized_r": 1.36,
+      "return_on_account_percent": 0.75,
+      "notional_exposure_percent": 15,
+      "pnl_percentage": 0.75
+    },
+    "checks": {
+      "risk_amount": true,
+      "risk_percent": true,
+      "risk_reward": true,
+      "pnl": true,
+      "fees": true,
+      "realized_r": true,
+      "return_on_account_percent": true,
+      "notional_exposure_percent": true,
+      "pnl_percentage": true
+    },
+    "allPassed": true,
+    "balanceAfter": 10075
+  },
+  "futures": {
+    "account": {
+      "id": "5612d15b-5a76-4175-b872-a6722e802293",
+      "startingBalance": 50000
+    },
+    "status": 201,
+    "error": null,
+    "tradeId": "27043c73-04b9-429e-b820-11ea189592e9",
+    "stored": {
+      "risk_amount": 407,
+      "risk_percent": 0.814,
+      "risk_reward": 3,
+      "pnl": 993,
+      "fees": 7,
+      "realized_r": 2.44,
+      "return_on_account_percent": 1.986,
+      "notional_exposure_percent": 1600,
+      "pnl_percentage": 1.986,
+      "financial_status": "VALID",
+      "account_balance_at_entry": 50000
+    },
+    "expected": {
+      "risk_amount": 407,
+      "risk_percent": 0.814,
+      "risk_reward": 3,
+      "pnl": 993,
+      "fees": 7,
+      "realized_r": 2.44,
+      "return_on_account_percent": 1.986,
+      "notional_exposure_percent": 1600,
+      "pnl_percentage": 1.986
+    },
+    "checks": {
+      "risk_amount": true,
+      "risk_percent": true,
+      "risk_reward": true,
+      "pnl": true,
+      "fees": true,
+      "realized_r": true,
+      "return_on_account_percent": true,
+      "notional_exposure_percent": true,
+      "pnl_percentage": true
+    },
+    "allPassed": true,
+    "balanceAfter": 50993
+  },
+  "crypto": {
+    "account": {
+      "id": "1f0b87fb-71c1-4b52-be6b-8320435b963c",
+      "startingBalance": 10000
+    },
+    "status": 201,
+    "error": null,
+    "tradeId": "e4d05981-0b56-4f98-9808-ef5867d7f60f",
+    "stored": {
+      "risk_amount": 110,
+      "risk_percent": 1.1,
+      "risk_reward": 2,
+      "pnl": 90,
+      "fees": 10,
+      "realized_r": 0.82,
+      "return_on_account_percent": 0.9,
+      "notional_exposure_percent": 50,
+      "pnl_percentage": 0.9,
+      "financial_status": "VALID",
+      "account_balance_at_entry": 10000
+    },
+    "expected": {
+      "risk_amount": 110,
+      "risk_percent": 1.1,
+      "risk_reward": 2,
+      "pnl": 90,
+      "fees": 10,
+      "realized_r": 0.82,
+      "return_on_account_percent": 0.9,
+      "notional_exposure_percent": 50,
+      "pnl_percentage": 0.9
+    },
+    "checks": {
+      "risk_amount": true,
+      "risk_percent": true,
+      "risk_reward": true,
+      "pnl": true,
+      "fees": true,
+      "realized_r": true,
+      "return_on_account_percent": true,
+      "notional_exposure_percent": true,
+      "pnl_percentage": true
+    },
+    "allPassed": true,
+    "balanceAfter": 10090
+  }
+}

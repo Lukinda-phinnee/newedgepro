@@ -1,0 +1,139 @@
+{
+  "mode": "apply",
+  "testUserId": "6845e34b-d3df-46a8-a530-229d9f396493",
+  "testEmail": "e2e.phase3.mxn5ig58@example.com",
+  "accounts": [
+    {
+      "id": "3b8720ac-6ad8-404d-ab48-05ff480293bc",
+      "name": "E2E Phase 3 Account"
+    },
+    {
+      "id": "9237c394-d1df-4c97-bd7a-0ba0623a91de",
+      "name": "E2E Core Idempotency Account"
+    },
+    {
+      "id": "6767fd12-f640-4bc6-be1f-393090daecba",
+      "name": "E2E Concurrency Account"
+    },
+    {
+      "id": "d0997866-8990-456f-a03c-9c75c379a3da",
+      "name": "E2E Lifecycle Account"
+    },
+    {
+      "id": "fdf5a07e-ad1f-48f0-b44c-b1bf50dded0a",
+      "name": "E2E Core Idempotency Account"
+    },
+    {
+      "id": "aca675e2-dfd4-45cd-b637-e5d26020a1d3",
+      "name": "E2E Concurrency Account"
+    },
+    {
+      "id": "6fc23a16-8e60-47ab-84d6-7bfdc25bacad",
+      "name": "E2E Lifecycle Account"
+    },
+    {
+      "id": "15327669-ca52-44b6-ad4e-47d5667d9896",
+      "name": "Debug Retry 1797246121512"
+    },
+    {
+      "id": "caaaed93-2bd2-4e61-80c9-4152a460a430",
+      "name": "Debug Retry2 1797246277476"
+    },
+    {
+      "id": "2f646b27-731b-40e5-abc4-2241021789e5",
+      "name": "E2E Core Idempotency Account 1797246297806"
+    },
+    {
+      "id": "7faa5650-b9bc-4f0e-8eb2-69936a2aeab6",
+      "name": "E2E Concurrency Account 1797246297806"
+    },
+    {
+      "id": "c123bd2e-9d70-4c84-a1c1-568659158ffa",
+      "name": "E2E Lifecycle Account 1797246297806"
+    },
+    {
+      "id": "eda78879-4d7d-47ff-93c7-6df5e8433d4a",
+      "name": "E2E 3.1 Multi-Asset forex 1797247787823"
+    },
+    {
+      "id": "40b18e9b-0ba0-442c-aa72-af8d20a69b95",
+      "name": "E2E 3.1 Multi-Asset forex 1797247801472"
+    },
+    {
+      "id": "129c4a93-8e1c-47cf-bdee-35c79ae28c25",
+      "name": "E2E 3.1 Multi-Asset stock 1797247808171"
+    },
+    {
+      "id": "5612d15b-5a76-4175-b872-a6722e802293",
+      "name": "E2E 3.1 Multi-Asset futures 1797247814316"
+    },
+    {
+      "id": "1f0b87fb-71c1-4b52-be6b-8320435b963c",
+      "name": "E2E 3.1 Multi-Asset crypto 1797247820364"
+    }
+  ],
+  "counts": {
+    "trading_accounts": 17,
+    "trades": 26,
+    "rule_sets": 1,
+    "rules": 7,
+    "rule_violations": 7,
+    "blocked_trade_attempts": 5,
+    "trade_idempotency": 28,
+    "trade_lifecycle_events": 42,
+    "rule_simulations": 0,
+    "trading_plans": 0,
+    "strategies": 0,
+    "neon_auth_sessions": 12,
+    "neon_auth_accounts": 1,
+    "neon_auth_members": 0
+  },
+  "deletedRowsByStatement": {
+    "statement_2": 7,
+    "statement_3": 42,
+    "statement_4": 28,
+    "statement_5": 5,
+    "statement_6": 26,
+    "statement_7": 0,
+    "statement_8": 0,
+    "statement_9": 0,
+    "statement_10": 7,
+    "statement_11": 1,
+    "statement_12": 17,
+    "statement_13": 0,
+    "statement_14": 0,
+    "statement_15": 0,
+    "statement_16": 0,
+    "statement_17": 0,
+    "statement_18": 0,
+    "statement_19": 0,
+    "statement_20": 0,
+    "statement_21": 0,
+    "statement_22": 0,
+    "statement_23": 0,
+    "statement_24": 0,
+    "statement_25": 0,
+    "statement_26": 0,
+    "statement_27": 12,
+    "statement_28": 1,
+    "statement_29": 0,
+    "statement_30": 1
+  },
+  "remaining": {
+    "auth_user": 0,
+    "trading_accounts": 0,
+    "trades": 0,
+    "rule_sets": 0,
+    "rule_violations": 0,
+    "blocked_trade_attempts": 0,
+    "trade_idempotency": 0,
+    "trade_lifecycle_events": 0,
+    "neon_auth_sessions": 0
+  },
+  "genuineDataPreserved": true,
+  "nonTestTradesBefore": 9,
+  "nonTestTradesAfter": 9,
+  "nonTestAccountsBefore": 2,
+  "nonTestAccountsAfter": 2,
+  "historicalTradePresentAfter": true
+}

@@ -338,13 +338,17 @@ export function JournalTradeCard({
                   "inline-flex items-center gap-0.5 text-[10px] font-semibold",
                   trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                     ? "text-rose-500 dark:text-rose-400"
-                    : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
+                    : trade.ruleVerdict === "WARN" ||
+                        trade.ruleVerdict === "UNVERIFIED" ||
+                        (!trade.ruleVerdict && trade.followedRules === "partial")
                     ? "text-amber-500 dark:text-amber-400"
                     : "text-emerald-500 dark:text-emerald-400"
                 )}
                 title={
                   trade.ruleVerdict === "BLOCK"
                     ? "Rule violation"
+                    : trade.ruleVerdict === "UNVERIFIED"
+                    ? "Risk could not be verified"
                     : trade.ruleVerdict === "WARN"
                     ? "Minor rule deviation"
                     : "Complied with rules"
@@ -352,7 +356,9 @@ export function JournalTradeCard({
               >
                 {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
                   <Flame size={11} />
-                ) : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial") ? (
+                ) : trade.ruleVerdict === "WARN" ||
+                  trade.ruleVerdict === "UNVERIFIED" ||
+                  (!trade.ruleVerdict && trade.followedRules === "partial") ? (
                   <ShieldAlert size={11} />
                 ) : (
                   <ShieldCheck size={11} />
@@ -369,4 +375,3 @@ export function JournalTradeCard({
     </Card>
   );
 }
-

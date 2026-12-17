@@ -17,11 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TradeDetailDialog } from "@/components/trade-log/trade-detail-dialog";
-import { useActiveAccount } from "@/components/active-account-context";
-import { calculatePipInfo } from "@/lib/pips";
-import { calculateForexPipInfo, calculateForexRisk, calculateRiskPercent as calculateForexRiskPercent, getForexPair } from "@/lib/forex-financials.mjs";
 import type { Trade } from "@/types/trade";
-import type { TradingAccount } from "@/types/account";
 
 interface TradeTableViewProps {
   trades: Trade[];
@@ -38,7 +34,6 @@ export function TradeTableView({
   currency = "USD",
   onTradeUpdated,
 }: TradeTableViewProps) {
-  const { accounts } = useActiveAccount();
   const [search, setSearch] = useState("");
   const [sideFilter, setSideFilter] = useState<"all" | "long" | "short">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss" | "open">("all");
@@ -246,7 +241,7 @@ export function TradeTableView({
               <th className="px-3 py-3">Risk %</th>
               <th className="px-3 py-3">RR</th>
               <th className="px-3 py-3">P&L</th>
-              <th className="px-3 py-3">Pips</th>
+              <th className="px-3 py-3">R</th>
               <th className="px-3 py-3">Governance</th>
               <th className="px-3 py-3">Score</th>
               <th className="px-3 py-3">Review</th>
@@ -281,10 +276,21 @@ export function TradeTableView({
               filteredTrades.map((trade) => {
                 const isProfitable = trade.pnl > 0;
                 const isLosing = trade.pnl < 0;
-                const pipInfo = getForexPair(trade.symbol)
-                  ? calculateForexPipInfo({ symbol: trade.symbol, entryPrice: trade.entryPrice, exitPrice: trade.exitPrice, side: trade.side, stopLoss: trade.stopLoss, takeProfit: trade.takeProfit })!
-                  : calculatePipInfo(trade.symbol, trade.entryPrice, trade.exitPrice, trade.side, trade.stopLoss, trade.takeProfit);
-                const riskPercent = calculateRiskPercent(trade, accounts.find((account) => account.id === trade.accountId));
+                // Display-only: every financial figure is read from the persisted
+                // engine snapshot; nothing is recalculated in the view layer.
+                const riskPercent = trade.riskPercent ?? null;
+                const riskReward = trade.riskReward ?? null;
+                const realizedR = trade.realizedR ?? null;
+                const stopOnWrongSide =
+                  trade.stopLoss != null &&
+                  (trade.side === "long" ? trade.stopLoss >= trade.entryPrice : trade.stopLoss <= trade.entryPrice);
+                const financialReason =
+                  trade.financialReason ??
+                  (trade.stopLoss == null
+                    ? "No stop loss recorded, so risk and R:R cannot be verified."
+                    : stopOnWrongSide
+                      ? `Stop loss ${trade.stopLoss} is on the wrong side of entry ${trade.entryPrice} for this ${trade.side} trade, so risk cannot be verified.`
+                      : "This historical trade predates financial snapshots; values were never stored.");
 
                 const dateObj = new Date(trade.openedAt);
                 const dateStr = dateObj.toLocaleDateString("en-US", {
@@ -371,18 +377,24 @@ export function TradeTableView({
 
                     {/* Planning */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
-                      <span className={`inline-flex items-center rounded-md px-2 py-1 text-[11px] font-semibold ${trade.plannedEntry != null ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-700 dark:text-orange-300"}`}>
-                        {trade.plannedEntry != null ? "Planned" : "Unplanned"}
+                      <span className={`inline-flex items-center rounded-md px-2 py-1 text-[11px] font-semibold ${trade.isPlanned ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-700 dark:text-orange-300"}`}>
+                        {trade.isPlanned ? "Planned" : "Unplanned"}
                       </span>
                     </td>
 
                     {/* Estimated risk as a percentage of the trade account balance */}
-                    <td className="px-3 py-3.5 text-foreground whitespace-nowrap" title={riskPercent == null ? "Risk cannot be calculated without a supported FX pair, stop loss, and account balance" : "Estimated loss at stop as a percentage of account balance"}>
-                      {riskPercent == null ? <span className="text-muted-foreground">—</span> : `${riskPercent.toFixed(2)}%`}
+                    <td className="px-3 py-3.5 text-foreground whitespace-nowrap" title={riskPercent == null ? financialReason : "Validated loss at stop as a percentage of account balance at entry"}>
+                      {riskPercent == null ? (
+                        <span className="text-muted-foreground" title={financialReason}>N/A</span>
+                      ) : (
+                        `${riskPercent.toFixed(2)}%`
+                      )}
                     </td>
 
                     {/* Planned risk / reward */}
-                    <td className="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">{pipInfo.riskRewardRatio || "—"}</td>
+                    <td className="px-3 py-3.5 font-medium text-foreground whitespace-nowrap" title={riskReward == null ? financialReason : "Planned reward divided by validated initial risk"}>
+                      {riskReward == null ? <span className="text-muted-foreground">N/A</span> : `1:${riskReward.toFixed(1)}`}
+                    </td>
 
                     {/* P&L */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
@@ -407,14 +419,25 @@ export function TradeTableView({
                       </div>
                     </td>
 
-                    {/* Pips / points */}
-                    <td className="px-3 py-3.5 whitespace-nowrap text-foreground">
-                      {pipInfo.pipsFormatted || <span className="text-muted-foreground">—</span>}
+                    {/* Realized R-multiple */}
+                    <td className="px-3 py-3.5 whitespace-nowrap text-foreground" title={realizedR == null ? financialReason : "Realized P&L divided by validated initial risk"}>
+                      {realizedR == null ? <span className="text-muted-foreground">N/A</span> : `${realizedR >= 0 ? "+" : ""}${realizedR.toFixed(2)}R`}
                     </td>
 
                     {/* Governance */}
                     <td className="px-3 py-3.5 whitespace-nowrap">
-                      {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
+                      {trade.ruleVerdict === "UNVERIFIED" ? (
+                        <div
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
+                          title={
+                            trade.ruleEvaluation?.messages?.join("\n") ||
+                            "Mandatory financial information could not be verified."
+                          }
+                        >
+                          <ShieldAlert size={11} className="text-amber-400" />
+                          <span>Unverified</span>
+                        </div>
+                      ) : trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
                         <div
                           className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-300"
                           title={
@@ -528,27 +551,4 @@ export function TradeTableView({
       />
     </div>
   );
-}
-
-function calculateRiskPercent(trade: Trade, account?: TradingAccount): number | null {
-  if (!account || !trade.stopLoss || trade.entryPrice <= 0 || trade.quantity <= 0) return null;
-  const balance = account.currentBalance > 0 ? account.currentBalance : account.startingBalance;
-  const pair = getForexPair(trade.symbol);
-  const accountCurrency = account.currency.toUpperCase();
-  if (!pair || (accountCurrency !== pair.baseCurrency && accountCurrency !== pair.quoteCurrency) || balance <= 0) return null;
-  try {
-    const risk = calculateForexRisk({
-      symbol: trade.symbol,
-      side: trade.side,
-      entryPrice: trade.entryPrice,
-      stopLoss: trade.stopLoss,
-      quantityLots: trade.quantity,
-      contractSize: trade.contractSize ?? 100_000,
-      accountCurrency,
-      fees: trade.fees ?? 0,
-    });
-    return calculateForexRiskPercent(risk, balance);
-  } catch {
-    return null;
-  }
 }

@@ -219,20 +219,26 @@ export function TradeReviewTable({
                             "inline-flex items-center gap-1 text-[12px] font-medium",
                             trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                               ? "text-rose-600 dark:text-rose-400"
-                              : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
+                              : trade.ruleVerdict === "WARN" ||
+                                  trade.ruleVerdict === "UNVERIFIED" ||
+                                  (!trade.ruleVerdict && trade.followedRules === "partial")
                               ? "text-amber-600 dark:text-amber-400"
                               : "text-emerald-600 dark:text-emerald-400"
                           )}
                         >
                           {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no") ? (
                             <Flame size={12} />
-                          ) : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial") ? (
+                          ) : trade.ruleVerdict === "WARN" ||
+                            trade.ruleVerdict === "UNVERIFIED" ||
+                            (!trade.ruleVerdict && trade.followedRules === "partial") ? (
                             <ShieldAlert size={12} />
                           ) : (
                             <ShieldCheck size={12} />
                           )}
                           {trade.ruleVerdict === "BLOCK" || (!trade.ruleVerdict && trade.followedRules === "no")
                             ? "Broke Rules"
+                            : trade.ruleVerdict === "UNVERIFIED"
+                            ? "Unverified"
                             : trade.ruleVerdict === "WARN" || (!trade.ruleVerdict && trade.followedRules === "partial")
                             ? "Deviation"
                             : "Compliant"}

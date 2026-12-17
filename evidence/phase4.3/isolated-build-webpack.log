@@ -1,0 +1,99 @@
+▲ Next.js 16.4.2 (webpack)
+✓ Running next.config.ts took 25ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 20.8s
+  Running TypeScript ...
+  Finished TypeScript in 12.0s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/49) ...
+  Generating static pages using 15 workers (12/49) 
+  Generating static pages using 15 workers (24/49) 
+  Generating static pages using 15 workers (36/49) 
+✓ Generating static pages using 15 workers (49/49) in 3.1s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├   /[section]
+│ └ ◐ /[section]
+├ ƒ /api/accounts
+├ ƒ /api/accounts/[id]
+├ ƒ /api/accounts/[id]/default
+├ ƒ /api/accounts/[id]/reset
+├ ƒ /api/app-information
+├ ƒ /api/auth/[...path]
+├ ƒ /api/fx/rate
+├ ƒ /api/instruments/derive
+├ ƒ /api/instruments/search
+├ ƒ /api/legal-documents
+├ ƒ /api/market-data/oanda
+├ ƒ /api/notes
+├ ƒ /api/notes/[workspaceId]
+├ ƒ /api/notes/[workspaceId]/cover-upload
+├ ƒ /api/notes/[workspaceId]/documents
+├ ƒ /api/notes/documents/[documentId]
+├ ƒ /api/notes/documents/[documentId]/comments
+├ ƒ /api/notes/documents/[documentId]/uploads
+├ ƒ /api/notes/files/[...objectKey]
+├ ƒ /api/plans
+├ ƒ /api/plans/copilot
+├ ƒ /api/plans/copilot/chats
+├ ƒ /api/plans/copilot/chats/[id]
+├ ƒ /api/profile
+├ ƒ /api/propfirms
+├ ƒ /api/propfirms/[id]
+├ ƒ /api/routines/completions
+├ ƒ /api/rules/compliance/[accountId]
+├ ƒ /api/rules/copy-to-account
+├ ƒ /api/rules/sets
+├ ƒ /api/rules/sets/[ruleSetId]
+├ ƒ /api/rules/sets/[ruleSetId]/rules
+├ ƒ /api/rules/sets/[ruleSetId]/rules/[ruleId]
+├ ƒ /api/rules/simulate
+├ ƒ /api/rules/status/[accountId]
+├ ƒ /api/sanctuary/serenity
+├ ƒ /api/strategies
+├ ƒ /api/strategies/[id]
+├ ƒ /api/trades
+├ ƒ /api/trades/[id]
+├ ƒ /api/trades/[id]/close
+├ ○ /apple-icon.png
+├ ◐ /dashboard
+├ ◐ /edge
+├ ○ /icon.png
+├ ◐ /journal
+├   /legal/[slug]
+│ ├ ◐ /legal/[slug]
+│ ├ ○ /legal/cookie-policy
+│ ├ ○ /legal/privacy-policy
+│ └ ◐ [+2 more paths]
+├   /notes/shared/[shareToken]
+│ └ ◐ /notes/shared/[shareToken]
+├ ƒ /onboarding
+├ ◐ /plan
+├ ◐ /portfolio-hub
+├ ◐ /propfirm-tracker
+├ ◐ /rule-engine
+├ ◐ /sanctuary
+├ ○ /sign-in
+├ ○ /sign-up
+├ ◐ /trade-log
+├ ◐ /trade-review
+├ ◐ /trader-notes
+├   /trader-notes/workspace/[workspaceId]
+│ └ ◐ /trader-notes/workspace/[workspaceId]
+└   /trader-notes/workspace/[workspaceId]/[documentId]
+  └ ◐ /trader-notes/workspace/[workspaceId]/[documentId]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+

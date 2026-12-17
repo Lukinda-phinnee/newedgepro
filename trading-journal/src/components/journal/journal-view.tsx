@@ -21,6 +21,7 @@ import { LogTradeDialog } from "@/components/trade-log/log-trade-dialog";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
 import type { Trade } from "@/types/trade";
 import { cn } from "@/lib/utils";
+import { fetchAllTradePages } from "@/lib/trade-list-client";
 
 interface JournalViewProps {
   initialTrades: Trade[];
@@ -61,15 +62,11 @@ export function JournalView({ initialTrades }: JournalViewProps) {
     const controller = new AbortController();
     const fetchTrades = async () => {
       try {
-        const res = await fetch(`/api/trades?accountId=${encodeURIComponent(activeAccount.id)}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.trades)) {
-          setTrades(data.trades);
-        }
+        const nextTrades = await fetchAllTradePages(
+          { accountId: activeAccount.id },
+          { signal: controller.signal },
+        );
+        setTrades(nextTrades);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
       }

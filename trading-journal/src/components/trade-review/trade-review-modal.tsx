@@ -258,7 +258,7 @@ export function TradeReviewModal({
         trade.followedRules ||
           (trade.ruleVerdict === "BLOCK"
             ? "no"
-            : trade.ruleVerdict === "WARN"
+            : trade.ruleVerdict === "WARN" || trade.ruleVerdict === "UNVERIFIED"
             ? "partial"
             : "yes"),
       );
@@ -857,7 +857,7 @@ export function TradeReviewModal({
                       "rounded-xl border p-3 text-[13px] space-y-2 transition",
                       trade.ruleVerdict === "BLOCK"
                         ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300"
-                        : trade.ruleVerdict === "WARN"
+                        : trade.ruleVerdict === "WARN" || trade.ruleVerdict === "UNVERIFIED"
                         ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300"
                         : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
                     )}
@@ -866,7 +866,7 @@ export function TradeReviewModal({
                       <div className="flex items-center gap-1.5 font-semibold">
                         {trade.ruleVerdict === "BLOCK" ? (
                           <AlertTriangle size={15} className="text-rose-500 shrink-0" />
-                        ) : trade.ruleVerdict === "WARN" ? (
+                        ) : trade.ruleVerdict === "WARN" || trade.ruleVerdict === "UNVERIFIED" ? (
                           <ShieldAlert size={15} className="text-amber-500 shrink-0" />
                         ) : (
                           <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
@@ -875,6 +875,8 @@ export function TradeReviewModal({
                           Rule Engine Audit:{" "}
                           {trade.ruleVerdict === "BLOCK"
                             ? "Violation Detected"
+                            : trade.ruleVerdict === "UNVERIFIED"
+                            ? "Risk Unverified"
                             : trade.ruleVerdict === "WARN"
                             ? "Warning Flagged"
                             : "100% Compliant"}
@@ -884,7 +886,7 @@ export function TradeReviewModal({
                         type="button"
                         onClick={() => {
                           if (trade.ruleVerdict === "BLOCK") setFollowedRules("no");
-                          else if (trade.ruleVerdict === "WARN") setFollowedRules("partial");
+                          else if (trade.ruleVerdict === "WARN" || trade.ruleVerdict === "UNVERIFIED") setFollowedRules("partial");
                           else setFollowedRules("yes");
                         }}
                         className="text-[12px] font-semibold underline opacity-85 hover:opacity-100 transition"

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { getUserTradingAccounts } from "@/lib/db/accounts";
-import { getUserTrades } from "@/lib/db/trades";
+import { getUserTradesForView } from "@/lib/db/trades";
 import { getUserStrategies } from "@/lib/db/strategies";
 import { getRuleEngineStatus, getComplianceStats } from "@/lib/db/rules";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   const activeAccount = accounts.find((a) => a.isDefault) || accounts[0] || null;
   const accountId = activeAccount?.id;
 
-  const accountTrades = accountId ? await getUserTrades(session.user.id, accountId) : [];
+  const accountTrades = accountId ? await getUserTradesForView(session.user.id, accountId) : [];
   const [strategies, ruleStatus, ruleCompliance, refreshedAccounts] = await Promise.all([
     getUserStrategies(session.user.id, accountId),
     getRuleEngineStatus(session.user.id, accountId),
