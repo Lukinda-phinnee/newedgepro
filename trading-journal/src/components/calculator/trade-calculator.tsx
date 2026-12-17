@@ -90,17 +90,17 @@ export function TradeCalculator({ className }: { className?: string }) {
           }
         }}
         className={cn(
-          "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background/70 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:h-9",
-          open && "border-primary/50 bg-accent",
+          "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background/70 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:h-9",
+          open && "border-primary/40 bg-primary/10 text-primary",
         )}
       >
-        <Calculator size={15} aria-hidden="true" />
+        <Calculator size={16} aria-hidden="true" />
         <span className="hidden sm:inline">Calculator</span>
         <span className="sr-only sm:hidden">Calculator</span>
         <ChevronDown
-          size={12}
+          size={13}
           aria-hidden="true"
-          className={cn("text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")}
+          className={cn("text-muted-foreground transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")}
         />
       </button>
       {open && <TradeCalculatorPanel id="trade-calculator-panel" onClose={() => close(true)} />}

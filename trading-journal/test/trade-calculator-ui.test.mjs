@@ -368,9 +368,50 @@ test("calculator trigger and panel use responsive visibility and sizing classes"
     assert.match(trigger.textContent, /Calculator/);
     await view.open();
     const dialog = view.dialog();
-    assert.match(dialog.className, /w-\[min\(calc\(100vw-1rem\),430px\)\]/);
-    assert.match(dialog.className, /max-h-\[min\(82vh,760px\)\]/);
-    assert.match(dialog.className, /right-0/);
+    assert.match(dialog.className, /fixed inset-x-2 top-\[4\.5rem\]/);
+    assert.match(dialog.className, /max-h-\[calc\(100dvh-5\.5rem\)\]/);
+    assert.match(dialog.className, /sm:absolute sm:inset-auto sm:right-0/);
+    assert.match(dialog.className, /sm:w-\[min\(calc\(100vw-2rem\),560px\)\]/);
+    assert.match(dialog.className, /sm:max-h-\[min\(86vh,820px\)\]/);
+  } finally {
+    await view.cleanup();
+  }
+});
+
+test("calculator panel uses readable typography and collapsible secondary sections", async () => {
+  const accounts = [makeAccount()];
+  createFetchMock(accounts);
+  const view = await renderCalculator(accounts);
+  try {
+    await view.open();
+    await flush(5);
+    const dialog = view.dialog();
+    const heading = dialog.querySelector("h2");
+    assert.ok(heading);
+    assert.match(heading.className, /text-\[19px\]/);
+    assert.match(heading.textContent, /Trade Calculator/);
+
+    const accountSelect = dialog.querySelector("#calculator-account");
+    const entryInput = dialog.querySelector("#calculator-entry");
+    assert.match(accountSelect.className, /h-11/);
+    assert.match(entryInput.className, /h-11/);
+    assert.match(entryInput.className, /text-\[15px\]/);
+
+    const costDetails = Array.from(dialog.querySelectorAll("details")).find((node) =>
+      node.querySelector("summary")?.textContent?.includes("Cost assumptions"),
+    );
+    assert.ok(costDetails, "Expected a Cost assumptions disclosure");
+    assert.equal(costDetails.hasAttribute("open"), false);
+
+    const tinyText = Array.from(dialog.querySelectorAll('[class*="text-["]')).filter((node) => {
+      const match = node.className.match(/text-\[(\d+)px\]/);
+      return Boolean(match && Number(match[1]) < 12);
+    });
+    assert.deepEqual(
+      tinyText.map((node) => node.textContent),
+      [],
+      "Calculator text should not drop below 12px",
+    );
   } finally {
     await view.cleanup();
   }

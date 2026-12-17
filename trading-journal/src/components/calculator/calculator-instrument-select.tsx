@@ -120,7 +120,11 @@ export function CalculatorInstrumentSelect({
 
   return (
     <div ref={containerRef} className="relative">
-      <div className="mb-1.5 flex flex-wrap items-center gap-1" role="group" aria-label="Instrument category">
+      <div
+        className="mb-3 inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5"
+        role="group"
+        aria-label="Instrument category"
+      >
         {CATEGORIES.map((entry) => (
           <button
             key={entry.value}
@@ -128,21 +132,21 @@ export function CalculatorInstrumentSelect({
             aria-pressed={category === entry.value}
             onClick={() => onCategoryChange(entry.value)}
             className={cn(
-              "rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "min-h-8 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               category === entry.value
-                ? "border-primary/50 bg-primary/10 text-foreground"
-                : "border-border/60 bg-background/40 text-muted-foreground hover:bg-accent hover:text-foreground",
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {entry.label}
           </button>
         ))}
       </div>
-      <label htmlFor={inputId} className="mb-1 block text-[11px] font-medium text-muted-foreground">
+      <label htmlFor={inputId} className="mb-1.5 block text-[13px] font-medium text-foreground/80">
         Instrument
       </label>
       <div className="relative">
-        <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           ref={inputRef}
           id={inputId}
@@ -152,10 +156,10 @@ export function CalculatorInstrumentSelect({
           aria-controls={listId}
           aria-activedescendant={open && active ? `${listId}-option-${activeIndex}` : undefined}
           value={open ? query : value}
-          placeholder="Search Forex, stocks, futures, crypto…"
+          placeholder="Search symbol, e.g. EURUSD or AAPL"
           autoComplete="off"
           spellCheck={false}
-          className="flex h-9 w-full rounded-lg border border-border/80 bg-background/50 pl-8 pr-3 text-[13px] text-foreground shadow-xs transition-colors placeholder:text-muted-foreground/60 hover:border-border focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+          className="flex h-11 w-full rounded-lg border border-border/80 bg-background/50 pl-9 pr-9 text-[15px] text-foreground shadow-xs transition-colors placeholder:text-muted-foreground/60 hover:border-border focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
@@ -194,7 +198,7 @@ export function CalculatorInstrumentSelect({
           }}
         />
         {loading && (
-          <Loader2 size={13} aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
+          <Loader2 size={15} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
         )}
       </div>
       {open && (
@@ -202,16 +206,16 @@ export function CalculatorInstrumentSelect({
           id={listId}
           role="listbox"
           aria-label="Instrument suggestions"
-          className="absolute left-0 right-0 z-50 mt-1 max-h-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl"
+          className="absolute left-0 right-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-xl shadow-black/15"
         >
           {loading && results.length === 0 && (
-            <li className="px-2 py-2 text-[11px] text-muted-foreground">Searching instruments…</li>
+            <li className="px-3 py-2.5 text-[13px] text-muted-foreground">Searching instruments…</li>
           )}
           {!loading && error && (
-            <li className="px-2 py-2 text-[11px] text-amber-600 dark:text-amber-400">{error}</li>
+            <li className="px-3 py-2.5 text-[13px] leading-relaxed text-amber-600 dark:text-amber-400">{error}</li>
           )}
           {!loading && !error && results.length === 0 && (
-            <li className="px-2 py-2 text-[11px] text-muted-foreground">
+            <li className="px-3 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
               No listed instruments match. Press Enter to use “{query.trim().toUpperCase() || "—"}”.
             </li>
           )}
@@ -225,18 +229,18 @@ export function CalculatorInstrumentSelect({
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => select(item)}
               className={cn(
-                "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left",
+                "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left",
                 index === activeIndex ? "bg-accent text-foreground" : "text-foreground/90 hover:bg-accent/70",
               )}
             >
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
                   {item.symbol}
-                  <span className="rounded border border-border/60 px-1 py-px text-[9px] font-normal text-muted-foreground">{item.type}</span>
+                  <span className="text-[13px] font-normal text-muted-foreground">{item.type}</span>
                 </span>
-                <span className="block truncate text-[10px] text-muted-foreground">{item.name}</span>
+                <span className="block truncate text-[13px] text-muted-foreground">{item.name}</span>
               </span>
-              {index === activeIndex && <Check size={12} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
+              {index === activeIndex && <Check size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
             </li>
           ))}
         </ul>

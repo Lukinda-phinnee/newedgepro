@@ -221,7 +221,7 @@ function formatRr(value: number | null | undefined): string {
 function QualityTag({ quality }: { quality: string }) {
   const meta = QUALITY_META[quality] ?? QUALITY_META.unavailable;
   return (
-    <span className={cn("shrink-0 text-[12px] font-medium leading-none", meta.className)}>
+    <span className={cn("shrink-0 text-[13px] font-medium leading-none", meta.className)}>
       {meta.label}
     </span>
   );
@@ -391,7 +391,7 @@ function RiskBudgetSection({ result, currency }: { result: CalculatorTradeResult
       <li key={cap.key} className={cn("flex items-baseline justify-between gap-3 rounded-lg px-2.5 py-2", isActive && "bg-primary/5")}>
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate">{cap.label}</span>
-          {isActive && <span className="shrink-0 text-[12px] font-medium text-primary">active limit</span>}
+          {isActive && <span className="shrink-0 text-[13px] font-medium text-primary">active limit</span>}
         </span>
         <span className="shrink-0 tabular-nums">
           {formatMoney(cap.amount, currency)} · {formatPercent(cap.percent)}
@@ -945,45 +945,52 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
       role="dialog"
       aria-modal="false"
       aria-label="Trade calculator"
-      className="absolute right-0 top-[calc(100%+7px)] z-50 flex max-h-[min(82vh,760px)] w-[min(calc(100vw-1rem),430px)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl"
+      className="fixed inset-x-2 top-[4.5rem] z-50 flex max-h-[calc(100dvh-5.5rem)] w-auto flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl shadow-black/15 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none sm:absolute sm:inset-auto sm:right-0 sm:top-[calc(100%+8px)] sm:max-h-[min(86vh,820px)] sm:w-[min(calc(100vw-2rem),560px)]"
     >
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-3.5 py-3">
-        <div className="min-w-0">
-          <h2 className="text-[13px] font-semibold leading-tight text-foreground">Trade Calculator</h2>
-          <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
-            Decision support · sizes against account rules · trade creation still re-validates on the server
-          </p>
+      <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Calculator size={18} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[19px] font-semibold leading-tight tracking-tight text-foreground">
+              Trade Calculator
+            </h2>
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+              Plan size and risk · preview only
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close calculator"
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <X size={14} aria-hidden="true" />
+          <X size={17} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3.5" data-calculator-panel>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5 pt-1 sm:px-6 sm:pb-6" data-calculator-panel>
         {context.status === "loading" && (
-          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/40 p-3 text-[12px] text-muted-foreground">
-            <Loader2 size={14} aria-hidden="true" className="animate-spin" />
+          <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+            <Loader2 size={15} aria-hidden="true" className="animate-spin" />
             Loading account currency, rules and remaining capacity…
           </div>
         )}
         {context.status === "error" && (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-[12px] text-destructive">
-            <div className="flex items-start gap-2">
-              <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div className="rounded-xl bg-destructive/[0.07] p-4 text-destructive">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
               <div>
-                <p className="font-medium">Account context unavailable</p>
-                <p className="mt-0.5 text-[11px] leading-snug">{context.message}</p>
+                <p className="text-[14px] font-medium">Account context unavailable</p>
+                <p className="mt-1 text-[13px] leading-relaxed">{context.message}</p>
                 <button
                   type="button"
                   onClick={() => setContextReload((value) => value + 1)}
-                  className="mt-2 inline-flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-[10px] text-foreground hover:bg-accent"
+                  className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <RefreshCw size={10} aria-hidden="true" /> Retry
+                  <RefreshCw size={13} aria-hidden="true" /> Retry
                 </button>
               </div>
             </div>
@@ -993,34 +1000,44 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
         {context.status === "ready" && context.data.accountId === accountId && (
           <>
             <div>
-              <label htmlFor="calculator-account" className="mb-1 block text-[11px] font-medium text-muted-foreground">
+              <label htmlFor="calculator-account" className="mb-1.5 block text-[13px] font-medium text-foreground/80">
                 Trading account
               </label>
-              <select
-                id="calculator-account"
-                data-calculator-initial-focus
-                value={accountId}
-                onChange={(event) => handleAccountChange(event.target.value)}
-                className="flex h-9 w-full rounded-lg border border-border/80 bg-background/50 px-2.5 text-[13px] text-foreground shadow-xs focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
-              >
-                {accounts.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name} · {entry.currency}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="calculator-account"
+                  data-calculator-initial-focus
+                  value={accountId}
+                  onChange={(event) => handleAccountChange(event.target.value)}
+                  className="flex h-11 w-full appearance-none rounded-lg border border-border/80 bg-background/50 px-3 pr-10 text-[15px] text-foreground shadow-xs focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+                >
+                  {accounts.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name} · {entry.currency}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+              </div>
               {account && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-                  <span className="rounded border border-border/60 px-1 py-px">{account.currency}</span>
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                  <span>{account.currency}</span>
+                  <span aria-hidden="true">·</span>
                   <span>Balance {formatMoney(account.currentBalance, currency)}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>Per-trade cap {formatPercent(account.riskPerTradePercent)}</span>
-                  {ruleStatus?.isLocked && <span className="rounded border border-destructive/40 px-1 py-px text-destructive">Trading lock active</span>}
-                  {ruleStatus?.isCooldown && <span className="rounded border border-amber-500/40 px-1 py-px text-amber-700 dark:text-amber-300">Cooling-off active</span>}
+                  {ruleStatus?.isLocked && <span className="font-medium text-destructive">Trading lock active</span>}
+                  {ruleStatus?.isCooldown && <span className="font-medium text-amber-700 dark:text-amber-300">Cooling-off active</span>}
                 </div>
               )}
             </div>
 
+            <section className="space-y-5" aria-label="Trade setup">
+              <h3 className="text-[14px] font-semibold tracking-tight text-foreground">Trade setup</h3>
             <div>
               <CalculatorInstrumentSelect
                 id="calculator-instrument"
@@ -1033,25 +1050,27 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                 onCategoryChange={setCategoryFilter}
               />
               {result?.instrument && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-                  <span className="rounded border border-border/60 bg-background/40 px-1 py-px font-medium text-foreground">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                  <span className="font-medium text-foreground">
                     {CATEGORY_LABELS[result.category as CalculatorCategory] ?? result.category}
                   </span>
-                  <span className="font-mono">{result.instrument.symbol}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{result.instrument.symbol}</span>
+                  <span aria-hidden="true">·</span>
                   <span>quote {result.instrument.quoteCurrency}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>multiplier {formatNumber(result.instrument.multiplier, 8)}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>tick {formatNumber(result.instrument.tickSize, 8)}</span>
                 </div>
               )}
               {result?.issues.some((item) => item.code === "UNSUPPORTED_INSTRUMENT") && (
-                <p className="mt-1.5 text-[10px] leading-snug text-destructive">
+                <p className="mt-2 text-[13px] leading-relaxed text-destructive">
                   This symbol has no supported specification in the existing engine; the calculator will not invent contract details.
                 </p>
               )}
               {conversionRequirement.required && (
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
                   <span>
                     FX conversion {conversionRequirement.from}→{conversionRequirement.to}:{" "}
                     {conversion.loading
@@ -1060,21 +1079,21 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                         ? `1 = ${formatNumber(conversion.rate, 6)} via ${conversion.source ?? "unknown source"}${conversion.timestamp ? ` (${new Date(conversion.timestamp).toLocaleTimeString()})` : ""}`
                         : conversion.key === conversionKey
                           ? conversion.reason ?? conversion.status
-                          : "waiting for verified rate…"}
+                      : "waiting for verified rate…"}
                   </span>
                   <button
                     type="button"
                     onClick={() => setConversionRefresh((value) => value + 1)}
                     disabled={conversion.loading}
-                    className="inline-flex items-center gap-1 rounded border border-border/60 px-1.5 py-0.5 text-[9px] hover:bg-accent disabled:opacity-50"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
-                    <RefreshCw size={9} aria-hidden="true" /> Refresh rate
+                    <RefreshCw size={13} aria-hidden="true" /> Refresh rate
                   </button>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
               <button
                 type="button"
                 aria-pressed={side === "long"}
@@ -1083,10 +1102,10 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                   setTouched(true);
                 }}
                 className={cn(
-                  "h-9 rounded-lg border text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "h-10 rounded-lg text-[14px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   side === "long"
-                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                    : "border-border/60 bg-background/40 text-muted-foreground hover:bg-accent",
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 Buy / Long
@@ -1099,19 +1118,19 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                   setTouched(true);
                 }}
                 className={cn(
-                  "h-9 rounded-lg border text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "h-10 rounded-lg text-[14px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   side === "short"
-                    ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                    : "border-border/60 bg-background/40 text-muted-foreground hover:bg-accent",
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 Sell / Short
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-4">
               <div>
-                <label htmlFor="calculator-entry" className="mb-1 block text-[11px] font-medium text-muted-foreground">Entry</label>
+                <label htmlFor="calculator-entry" className="mb-1.5 block text-[13px] font-medium text-foreground/80">Entry price</label>
                 <Input
                   id="calculator-entry"
                   inputMode="decimal"
@@ -1122,45 +1141,47 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                     setTouched(true);
                   }}
                   placeholder="0.00"
-                  className="h-9 px-2 font-mono text-[12px] tabular-nums"
+                  className="h-11 px-3 text-[15px] tabular-nums"
                 />
               </div>
-              <div>
-                <label htmlFor="calculator-stop" className="mb-1 block text-[11px] font-medium text-muted-foreground">Stop loss</label>
-                <Input
-                  id="calculator-stop"
-                  inputMode="decimal"
-                  value={stopLoss}
-                  aria-invalid={fieldHasError("stopLoss")}
-                  onChange={(event) => {
-                    setStopLoss(event.target.value);
-                    setTouched(true);
-                  }}
-                  placeholder="0.00"
-                  className="h-9 px-2 font-mono text-[12px] tabular-nums"
-                />
-              </div>
-              <div>
-                <label htmlFor="calculator-target" className="mb-1 block text-[11px] font-medium text-muted-foreground">Take profit</label>
-                <Input
-                  id="calculator-target"
-                  inputMode="decimal"
-                  value={takeProfit}
-                  aria-invalid={fieldHasError("takeProfit")}
-                  onChange={(event) => {
-                    setTakeProfit(event.target.value);
-                    setTouched(true);
-                  }}
-                  placeholder="0.00"
-                  className="h-9 px-2 font-mono text-[12px] tabular-nums"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="calculator-stop" className="mb-1.5 block text-[13px] font-medium text-foreground/80">Stop loss</label>
+                  <Input
+                    id="calculator-stop"
+                    inputMode="decimal"
+                    value={stopLoss}
+                    aria-invalid={fieldHasError("stopLoss")}
+                    onChange={(event) => {
+                      setStopLoss(event.target.value);
+                      setTouched(true);
+                    }}
+                    placeholder="0.00"
+                    className="h-11 px-3 text-[15px] tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="calculator-target" className="mb-1.5 block text-[13px] font-medium text-foreground/80">Take profit</label>
+                  <Input
+                    id="calculator-target"
+                    inputMode="decimal"
+                    value={takeProfit}
+                    aria-invalid={fieldHasError("takeProfit")}
+                    onChange={(event) => {
+                      setTakeProfit(event.target.value);
+                      setTouched(true);
+                    }}
+                    placeholder="0.00"
+                    className="h-11 px-3 text-[15px] tabular-nums"
+                  />
+                </div>
               </div>
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-muted-foreground">Risk budget</span>
-                <div className="flex items-center gap-1" role="group" aria-label="Risk input mode">
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <span className="text-[13px] font-medium text-foreground/80">Risk</span>
+                <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5" role="group" aria-label="Risk input mode">
                   <button
                     type="button"
                     aria-pressed={riskMode === "percent"}
@@ -1169,8 +1190,8 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
-                      riskMode === "percent" ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:bg-accent",
+                      "h-8 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      riskMode === "percent" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     % of balance
@@ -1183,8 +1204,8 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
-                      riskMode === "amount" ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:bg-accent",
+                      "h-8 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      riskMode === "amount" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     Account currency
@@ -1204,9 +1225,9 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     placeholder="1"
-                    className="h-9 px-2 pr-7 font-mono text-[12px] tabular-nums"
+                    className="h-11 px-3 pr-8 text-[15px] tabular-nums"
                   />
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] text-muted-foreground">%</span>
                 </div>
               ) : (
                 <Input
@@ -1220,23 +1241,30 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                     setTouched(true);
                   }}
                   placeholder="100.00"
-                  className="h-9 px-2 font-mono text-[12px] tabular-nums"
+                  className="h-11 px-3 text-[15px] tabular-nums"
                 />
               )}
-              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                 {riskMode === "percent"
                   ? `Account per-trade limit: ${formatPercent(account?.riskPerTradePercent ?? null)}. A higher manual risk percentage is shown as not permitted and is capped by account governance.`
                   : "A manual risk amount is still capped by account rules, remaining daily loss, remaining drawdown and open exposure."}
               </p>
+              {result?.riskBudget && !result.riskBudget.requested.permitted && (
+                <p className="mt-2 rounded-lg bg-amber-500/[0.08] px-3 py-2.5 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+                  Requested risk is not permitted by the account rules. Permitted:{" "}
+                  {formatMoney(result.riskBudget.permittedAmount, currency)} ({formatPercent(result.riskBudget.permittedPercent)}).
+                </p>
+              )}
             </div>
 
-            <details className="rounded-lg border border-border/60 bg-background/30 px-2.5 py-2" open>
-              <summary className="cursor-pointer text-[11px] font-medium text-muted-foreground">
-                Cost assumptions (optional)
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-[13px] font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                Cost assumptions
+                <ChevronDown size={15} aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="calculator-commission" className="mb-1 block text-[10px] text-muted-foreground">Fixed fees ({currency})</label>
+                  <label htmlFor="calculator-commission" className="mb-1 block text-[13px] text-muted-foreground">Fixed fees ({currency})</label>
                   <Input
                     id="calculator-commission"
                     inputMode="decimal"
@@ -1247,11 +1275,11 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     placeholder="0"
-                    className="h-8 px-2 font-mono text-[11px] tabular-nums"
+                    className="h-10 px-3 text-[14px] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label htmlFor="calculator-spread" className="mb-1 block text-[10px] text-muted-foreground">Spread (price)</label>
+                  <label htmlFor="calculator-spread" className="mb-1 block text-[13px] text-muted-foreground">Spread (price)</label>
                   <Input
                     id="calculator-spread"
                     inputMode="decimal"
@@ -1262,11 +1290,11 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     placeholder="0"
-                    className="h-8 px-2 font-mono text-[11px] tabular-nums"
+                    className="h-10 px-3 text-[14px] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label htmlFor="calculator-slippage" className="mb-1 block text-[10px] text-muted-foreground">Slippage (price)</label>
+                  <label htmlFor="calculator-slippage" className="mb-1 block text-[13px] text-muted-foreground">Slippage (price)</label>
                   <Input
                     id="calculator-slippage"
                     inputMode="decimal"
@@ -1277,85 +1305,130 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                       setTouched(true);
                     }}
                     placeholder="0"
-                    className="h-8 px-2 font-mono text-[11px] tabular-nums"
+                    className="h-10 px-3 text-[14px] tabular-nums"
                   />
                 </div>
               </div>
-              <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-                Entered costs are treated as assumptions, converted into account currency by the shared engine and labelled Estimated.
+              <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+                Entered costs are treated as assumptions, converted into account currency by the shared engine and labelled estimated.
               </p>
             </details>
+            </section>
 
             {result && visibleIssues.length > 0 && (
-              <div>
-                <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Validation</h3>
+              <section className="space-y-3" aria-label="Validation">
+                <h3 className="text-[14px] font-semibold tracking-tight text-foreground">Validation</h3>
                 <IssuesList issues={visibleIssues} />
-              </div>
+              </section>
             )}
 
             {result && result.status !== "OK" && result.rawQuantity !== null && result.rawQuantity > 0 && (
-              <p className="rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2 text-[11px] leading-snug text-muted-foreground">
+              <p className="rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
                 Raw risk-budget quantity before permission, increment and governance checks:{" "}
-                <span className="font-mono font-medium text-foreground">{formatQuantity(result.rawQuantity, 8)}</span> {result.category ? UNIT_LABELS[result.category] : "units"}.
+                <span className="font-medium tabular-nums text-foreground">{formatQuantity(result.rawQuantity, 8)}</span> {result.category ? UNIT_LABELS[result.category] : "units"}.
               </p>
             )}
 
             {result && result.status === "OK" && (
               <>
-                <section aria-label="Position sizing results" className="space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Position sizing</h3>
-                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Allowed position size</span>
+                <section aria-label="Position sizing results" className="space-y-5">
+                  <h3 className="text-[14px] font-semibold tracking-tight text-foreground">Position sizing</h3>
+                  <div className="rounded-xl bg-muted/40 p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[13px] font-medium text-muted-foreground">Allowed position size</span>
                       <QualityTag quality="engine" />
                     </div>
-                    <div className="mt-1 flex items-baseline gap-1.5">
-                      <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-[30px]">
                         {formatQuantity(result.allowedQuantity, result.quantityDecimals)}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">{unitLabel}</span>
+                      <span className="text-[14px] text-muted-foreground">{unitLabel}</span>
                     </div>
-                    <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-                      Raw calculated: <span className="font-mono">{formatQuantity(result.rawQuantity, 8)}</span> {unitLabel}
-                      {" "}· rounded DOWN to increment <span className="font-mono">{formatNumber(result.quantityStep, 8)}</span>
-                      {result.quantityPolicy?.incrementSource === "unspecified_floor" ? " (no configured increment — floored at 8 decimal places)" : ""}
+                    <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
+                      Rounded down to the permitted increment. Actual risk is checked after rounding.
                     </p>
-                    {result.quantityPolicy?.minimum !== null && result.quantityPolicy?.minimum !== undefined && (
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">
-                        Minimum {formatQuantity(result.quantityPolicy.minimum, result.quantityPolicy.stepDecimals)}
-                        {result.quantityPolicy.maximum !== null ? ` · maximum ${formatQuantity(result.quantityPolicy.maximum, result.quantityPolicy.stepDecimals)}` : ""}
-                      </p>
-                    )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Stat label="Actual risk" value={formatMoney(result.actualRisk, currency)} quality={String(result.values.actualRisk)} />
-                    <Stat label="Actual risk %" value={formatPercent(result.actualRiskPercent)} quality={String(result.values.actualRiskPercent)} />
-                    <Stat label="Potential gross reward" value={formatMoney(result.grossReward, currency)} quality={String(result.values.grossReward)} />
-                    <Stat label="Estimated fees" value={formatMoney(result.estimatedFees, currency)} quality={String(result.values.estimatedFees)} hint="From entered commission, spread and slippage assumptions" />
-                    <Stat label="Net reward after costs" value={formatMoney(result.netReward, currency)} quality={String(result.values.netReward)} hint="Gross reward minus estimated fees" />
-                    <Stat label="Risk-to-reward (gross)" value={formatRr(result.grossRr)} quality={String(result.values.grossRr)} />
-                    <Stat label="Risk-to-reward (net)" value={formatRr(result.netRr)} quality={String(result.values.netRr)} />
-                    <Stat
-                      label="Estimated margin"
-                      value={result.margin.status === "estimated" ? formatMoney(result.margin.value, currency) : "—"}
-                      quality={result.margin.status}
-                      hint={result.margin.reason}
-                    />
-                    <Stat
-                      label="Break-even price"
-                      value={result.breakEven.value === null ? "—" : formatPrice(result.breakEven.value, result.instrument?.priceDecimals)}
-                      quality={result.breakEven.status}
-                      hint={result.breakEven.reason}
-                    />
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+                    {(() => {
+                      const directional = getDirectionalDistances(result);
+                      if (!directional) return null;
+                      return (
+                        <>
+                          <Stat label="Stop distance" value={directional.stop} size="primary" />
+                          <Stat label="Take-profit distance" value={directional.target} size="primary" />
+                        </>
+                      );
+                    })()}
+                    <Stat label="Actual risk" value={formatMoney(result.actualRisk, currency)} quality={String(result.values.actualRisk)} size="primary" />
+                    <Stat label="Potential reward" value={formatMoney(result.grossReward, currency)} quality={String(result.values.grossReward)} size="primary" />
+                    <Stat label="Risk-to-reward" value={formatRr(result.grossRr)} quality={String(result.values.grossRr)} size="primary" />
+                    <Stat label="Net reward after costs" value={formatMoney(result.netReward, currency)} quality={String(result.values.netReward)} hint="Gross reward minus estimated fees" size="primary" />
                   </div>
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-[13px] font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                      More details
+                      <ChevronDown size={15} aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="mt-3 space-y-5 rounded-xl bg-muted/30 px-4 py-4 sm:px-5">
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                        <Stat label="Actual risk %" value={formatPercent(result.actualRiskPercent)} quality={String(result.values.actualRiskPercent)} />
+                        <Stat label="Estimated fees" value={formatMoney(result.estimatedFees, currency)} quality={String(result.values.estimatedFees)} hint="From entered commission, spread and slippage assumptions" />
+                        <Stat label="Risk-to-reward (net)" value={formatRr(result.netRr)} quality={String(result.values.netRr)} />
+                        <Stat
+                          label="Estimated margin"
+                          value={result.margin.status === "estimated" ? formatMoney(result.margin.value, currency) : "—"}
+                          quality={result.margin.status}
+                          hint={result.margin.reason}
+                        />
+                        <Stat
+                          label="Break-even price"
+                          value={result.breakEven.value === null ? "—" : formatPrice(result.breakEven.value, result.instrument?.priceDecimals)}
+                          quality={result.breakEven.status}
+                          hint={result.breakEven.reason}
+                        />
+                        <Stat
+                          label="Raw calculated size"
+                          value={`${formatQuantity(result.rawQuantity, 8)} ${unitLabel}`}
+                        />
+                        <Stat label="Quantity increment" value={formatNumber(result.quantityStep, 8)} />
+                        {result.quantityPolicy?.minimum !== null && result.quantityPolicy?.minimum !== undefined && (
+                          <Stat
+                            label="Minimum quantity"
+                            value={formatQuantity(result.quantityPolicy.minimum, result.quantityPolicy.stepDecimals)}
+                          />
+                        )}
+                        {result.quantityPolicy?.maximum !== null && result.quantityPolicy?.maximum !== undefined && (
+                          <Stat
+                            label="Maximum quantity"
+                            value={formatQuantity(result.quantityPolicy.maximum, result.quantityPolicy.stepDecimals)}
+                          />
+                        )}
+                      </div>
+                      {result.quantityPolicy?.incrementSource === "unspecified_floor" && (
+                        <p className="text-[13px] leading-relaxed text-muted-foreground">
+                          No configured increment — quantity floored at 8 decimal places.
+                        </p>
+                      )}
+                      {result.instrument && (
+                        <p className="text-[13px] leading-relaxed text-muted-foreground">
+                          Specification: {result.instrument.symbol} · quote {result.instrument.quoteCurrency} · multiplier{" "}
+                          {formatNumber(result.instrument.multiplier, 8)} · tick {formatNumber(result.instrument.tickSize, 8)}
+                        </p>
+                      )}
+                      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-x-8">
+                        <MovementSection result={result} currency={currency} />
+                        <RiskBudgetSection result={result} currency={currency} />
+                      </div>
+                    </div>
+                  </details>
                 </section>
-                <MovementSection result={result} currency={currency} />
-                <RiskBudgetSection result={result} currency={currency} />
               </>
             )}
 
             {result && result.status !== "OK" && result.distances && (
-              <MovementSection result={result} currency={currency} />
+              <div className="rounded-xl bg-muted/30 px-4 py-4 sm:px-5">
+                <MovementSection result={result} currency={currency} />
+              </div>
             )}
 
             <GovernanceSection
@@ -1367,17 +1440,11 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
               }}
             />
 
-            <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-[10px] leading-snug text-muted-foreground">
+            <div className="rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
               <span className="font-medium text-foreground">Decision support only.</span>{" "}
               A calculator preview is not authorization to create a trade. Trade creation re-validates financials and governance independently on the server.
               FX rates come from the server provider with timestamps and freshness checks; prices, fees and slippage remain user assumptions.
             </div>
-
-            {result && result.status === "OK" && (
-              <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 size={11} aria-hidden="true" /> Sized within the permitted risk budget; actual risk is checked after rounding.
-              </div>
-            )}
           </>
         )}
       </div>
