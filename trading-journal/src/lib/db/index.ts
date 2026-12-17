@@ -4,8 +4,19 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 // Use DATABASE_URL_UNPOOLED for migrations only
 
 let cachedClient: NeonQueryFunction<false, false> | null = null;
+let dnsConfigured = false;
+
+function ensureIpv4First() {
+  if (dnsConfigured) return;
+  dnsConfigured = true;
+  if (typeof process !== "undefined" && typeof process.getBuiltinModule === "function") {
+    const dns = process.getBuiltinModule("dns") as typeof import("node:dns") | undefined;
+    dns?.setDefaultResultOrder("ipv4first");
+  }
+}
 
 function getClient(): NeonQueryFunction<false, false> {
+  ensureIpv4First();
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL environment variable is not set");

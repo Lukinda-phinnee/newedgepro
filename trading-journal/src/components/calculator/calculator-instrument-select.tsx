@@ -5,8 +5,6 @@ import { Check, Loader2, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nextActiveIndex } from "@/lib/calculator-ui-state.mjs";
 
-export type CalculatorCategoryFilter = "all" | "forex" | "stocks" | "futures" | "crypto";
-
 interface InstrumentResult {
   symbol: string;
   rawSymbol?: string;
@@ -15,38 +13,16 @@ interface InstrumentResult {
   exchange: string;
 }
 
-const CATEGORIES: Array<{ value: CalculatorCategoryFilter; label: string; sample: string }> = [
-  { value: "all", label: "All", sample: "NQ" },
-  { value: "forex", label: "Forex", sample: "EURUSD" },
-  { value: "stocks", label: "Stocks", sample: "AAPL" },
-  { value: "futures", label: "Futures", sample: "NQ" },
-  { value: "crypto", label: "Crypto", sample: "BTCUSD" },
-];
-
-const TYPE_FILTERS: Record<Exclude<CalculatorCategoryFilter, "all">, string[]> = {
-  forex: ["forex"],
-  stocks: ["equity", "etf"],
-  futures: ["futures"],
-  crypto: ["crypto"],
-};
-
-function matchesCategory(item: InstrumentResult, category: CalculatorCategoryFilter) {
-  if (category === "all") return true;
-  return TYPE_FILTERS[category].includes(String(item.type ?? "").trim().toLowerCase());
-}
-
 export function CalculatorInstrumentSelect({
   id,
   value,
   onChange,
-  category,
-  onCategoryChange,
+  initialFocus,
 }: {
   id?: string;
   value: string;
   onChange: (symbol: string) => void;
-  category: CalculatorCategoryFilter;
-  onCategoryChange: (category: CalculatorCategoryFilter) => void;
+  initialFocus?: boolean;
 }) {
   const generatedId = useId();
   const inputId = id ?? `calculator-instrument-${generatedId}`;
@@ -73,8 +49,7 @@ export function CalculatorInstrumentSelect({
 
   useEffect(() => {
     if (!open) return;
-    const sample = CATEGORIES.find((entry) => entry.value === category)?.sample ?? "NQ";
-    const term = query.trim() || sample;
+    const term = query.trim() || "NQ";
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setLoading(true);
@@ -86,7 +61,7 @@ export function CalculatorInstrumentSelect({
           return data as { instruments?: InstrumentResult[] };
         })
         .then((data) => {
-          setResults((data.instruments ?? []).filter((item) => matchesCategory(item, category)));
+          setResults(data.instruments ?? []);
           setActiveIndex(0);
         })
         .catch((requestError: unknown) => {
@@ -102,7 +77,7 @@ export function CalculatorInstrumentSelect({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, open, category]);
+  }, [query, open]);
 
   const commitTyped = () => {
     const cleaned = query.trim().toUpperCase();
@@ -120,28 +95,6 @@ export function CalculatorInstrumentSelect({
 
   return (
     <div ref={containerRef} className="relative">
-      <div
-        className="mb-3 inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5"
-        role="group"
-        aria-label="Instrument category"
-      >
-        {CATEGORIES.map((entry) => (
-          <button
-            key={entry.value}
-            type="button"
-            aria-pressed={category === entry.value}
-            onClick={() => onCategoryChange(entry.value)}
-            className={cn(
-              "min-h-8 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              category === entry.value
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {entry.label}
-          </button>
-        ))}
-      </div>
       <label htmlFor={inputId} className="mb-1.5 block text-[13px] font-medium text-foreground/80">
         Instrument
       </label>
@@ -150,6 +103,7 @@ export function CalculatorInstrumentSelect({
         <input
           ref={inputRef}
           id={inputId}
+          data-calculator-initial-focus={initialFocus ? "" : undefined}
           role="combobox"
           aria-expanded={open}
           aria-autocomplete="list"

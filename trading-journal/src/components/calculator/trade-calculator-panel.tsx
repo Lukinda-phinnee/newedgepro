@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useActiveAccount } from "@/components/active-account-context";
-import { CalculatorInstrumentSelect, type CalculatorCategoryFilter } from "@/components/calculator/calculator-instrument-select";
+import { CalculatorInstrumentSelect } from "@/components/calculator/calculator-instrument-select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
@@ -603,12 +603,11 @@ function GovernanceSection({
 
 export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { accounts, activeAccount } = useActiveAccount();
-  const [accountId, setAccountId] = useState(() => activeAccount?.id ?? accounts[0]?.id ?? "");
+  const accountId = activeAccount?.id ?? accounts[0]?.id ?? "";
   const [context, setContext] = useState<ContextState>({ status: "loading" });
   const [contextReload, setContextReload] = useState(0);
 
   const [symbol, setSymbol] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<CalculatorCategoryFilter>("all");
   const [side, setSide] = useState<"long" | "short">("long");
   const [entryPrice, setEntryPrice] = useState("");
   const [stopLoss, setStopLoss] = useState("");
@@ -743,15 +742,17 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
     };
   }, [conversionKey, conversionRefresh]);
 
-  const handleAccountChange = (nextAccountId: string) => {
-    setAccountId(nextAccountId);
-    const next = accounts.find((account) => account.id === nextAccountId);
+  const prevAccountIdRef = useRef(accountId);
+  useEffect(() => {
+    if (prevAccountIdRef.current === accountId) return;
+    prevAccountIdRef.current = accountId;
+    const next = accounts.find((entry) => entry.id === accountId);
     setRiskMode("percent");
     setRiskPercent(next && next.riskPerTradePercent !== undefined && next.riskPerTradePercent !== null ? String(next.riskPerTradePercent) : "");
     setRiskAmount("");
     setPreview(null);
     setGovernanceCapState({ key: "", caps: [] });
-  };
+  }, [accountId, accounts]);
 
   const baseKey = useMemo(
     () => JSON.stringify([
@@ -999,55 +1000,30 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
 
         {context.status === "ready" && context.data.accountId === accountId && (
           <>
-            <div>
-              <label htmlFor="calculator-account" className="mb-1.5 block text-[13px] font-medium text-foreground/80">
-                Trading account
-              </label>
-              <div className="relative">
-                <select
-                  id="calculator-account"
-                  data-calculator-initial-focus
-                  value={accountId}
-                  onChange={(event) => handleAccountChange(event.target.value)}
-                  className="flex h-11 w-full appearance-none rounded-lg border border-border/80 bg-background/50 px-3 pr-10 text-[15px] text-foreground shadow-xs focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
-                >
-                  {accounts.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name} · {entry.currency}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
+            {account && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">
+                {account.name && <span className="font-medium text-foreground">{account.name}</span>}
+                {account.name && <span aria-hidden="true">·</span>}
+                <span>{account.currency}</span>
+                <span aria-hidden="true">·</span>
+                <span>Balance {formatMoney(account.currentBalance, currency)}</span>
+                <span aria-hidden="true">·</span>
+                <span>Per-trade cap {formatPercent(account.riskPerTradePercent)}</span>
+                {ruleStatus?.isLocked && <span className="font-medium text-destructive">Trading lock active</span>}
+                {ruleStatus?.isCooldown && <span className="font-medium text-amber-700 dark:text-amber-300">Cooling-off active</span>}
               </div>
-              {account && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-                  <span>{account.currency}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Balance {formatMoney(account.currentBalance, currency)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Per-trade cap {formatPercent(account.riskPerTradePercent)}</span>
-                  {ruleStatus?.isLocked && <span className="font-medium text-destructive">Trading lock active</span>}
-                  {ruleStatus?.isCooldown && <span className="font-medium text-amber-700 dark:text-amber-300">Cooling-off active</span>}
-                </div>
-              )}
-            </div>
+            )}
 
-            <section className="space-y-5" aria-label="Trade setup">
-              <h3 className="text-[14px] font-semibold tracking-tight text-foreground">Trade setup</h3>
+            <section className="space-y-5" aria-label="Order parameters">
             <div>
               <CalculatorInstrumentSelect
                 id="calculator-instrument"
+                initialFocus
                 value={symbol}
                 onChange={(nextSymbol) => {
                   setSymbol(nextSymbol);
                   setTouched(true);
                 }}
-                category={categoryFilter}
-                onCategoryChange={setCategoryFilter}
               />
               {result?.instrument && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
@@ -1102,10 +1078,10 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                   setTouched(true);
                 }}
                 className={cn(
-                  "h-10 rounded-lg text-[14px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "h-10 rounded-lg text-[14px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   side === "long"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                    : "text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300",
                 )}
               >
                 Buy / Long
@@ -1118,10 +1094,10 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                   setTouched(true);
                 }}
                 className={cn(
-                  "h-10 rounded-lg text-[14px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "h-10 rounded-lg text-[14px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   side === "short"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-rose-600 text-white shadow-sm dark:bg-rose-500 dark:text-white"
+                    : "text-muted-foreground hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300",
                 )}
               >
                 Sell / Short
@@ -1191,7 +1167,9 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                     }}
                     className={cn(
                       "h-8 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      riskMode === "percent" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                      riskMode === "percent"
+                        ? "bg-violet-600 text-white shadow-sm dark:bg-violet-500 dark:text-white"
+                        : "text-muted-foreground hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300",
                     )}
                   >
                     % of balance
@@ -1205,7 +1183,9 @@ export function TradeCalculatorPanel({ id, onClose }: { id: string; onClose: () 
                     }}
                     className={cn(
                       "h-8 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      riskMode === "amount" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                      riskMode === "amount"
+                        ? "bg-sky-600 text-white shadow-sm dark:bg-sky-500 dark:text-white"
+                        : "text-muted-foreground hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300",
                     )}
                   >
                     Account currency
