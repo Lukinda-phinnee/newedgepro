@@ -80,7 +80,7 @@ export function PortfolioSummaryBanner({
             <Shield size={16} className="text-amber-700 dark:text-amber-400" />
           </div>
           <div className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
-            {summary.primaryCurrency} {totalDailyLossAllowance.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+            {summary.primaryCurrency} {totalDailyLossAllowance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <p className="mt-1 text-[12px] text-muted-foreground">
             Aggregated max daily loss limits

@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useActiveAccount } from "@/components/active-account-context";
 import { buildMonthCalendar } from "@/lib/trade-calendar";
+import { PnlHeatmap } from "@/components/trade-log/pnl-heatmap";
 import { TradeCalendarView } from "@/components/trade-log/trade-calendar-view";
 import { TradeTableView } from "@/components/trade-log/trade-table-view";
 import { useOperationFeedback } from "@/components/ui/operation-feedback";
@@ -164,6 +165,14 @@ export function TradeLogView({ initialTrades }: TradeLogViewProps) {
       {activeView === "calendar" ? (
         <TradeCalendarView
           monthSummary={monthSummary}
+          monthlyPnlBar={
+            <PnlHeatmap
+              trades={trades}
+              month={monthSummary}
+              currency={activeAccount?.currency || "USD"}
+              accountBalance={activeAccount?.currentBalance ?? 0}
+            />
+          }
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
           onToday={handleToday}

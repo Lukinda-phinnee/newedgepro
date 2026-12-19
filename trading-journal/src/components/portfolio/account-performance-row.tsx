@@ -108,7 +108,7 @@ export function AccountPerformanceRow({
     const periodPnl = hasTradeHistory
       ? periodTrades.reduce((total, { trade }) => total + trade.pnl, 0)
       : selectedAccount.currentBalance - startingBalance;
-    const formatTick = (value: number) => `${selectedAccount.currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    const formatTick = (value: number) => `${selectedAccount.currency} ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     return {
       label: `${periodTrades.length} closed trades in selected period`,
       change: `${periodPnl >= 0 ? "+" : ""}${periodPnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
@@ -205,7 +205,7 @@ export function AccountPerformanceRow({
                 Max Drawdown Cushion
               </span>
               <span className="text-[13px] font-semibold text-primary sm:text-sm">
-                ${drawdownRemaining.toLocaleString("en-US", { maximumFractionDigits: 0 })} buffer
+                ${drawdownRemaining.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} buffer
               </span>
             </div>
           </div>
@@ -350,10 +350,10 @@ export function AccountPerformanceRow({
               </div>
               <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>
-                  -${dailyLossUsedAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} used
+                  -${dailyLossUsedAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} used
                 </span>
                 <span className="font-semibold text-foreground/80">
-                  -${dailyLossLimitAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} max (
+                  -${dailyLossLimitAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} max (
                   {selectedAccount.maxDailyLossPercent}%)
                 </span>
               </div>
@@ -396,10 +396,10 @@ export function AccountPerformanceRow({
               </div>
               <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>
-                  ${drawdownRemaining.toLocaleString("en-US", { maximumFractionDigits: 0 })} buffer left
+                  ${drawdownRemaining.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} buffer left
                 </span>
                 <span className="font-semibold text-foreground/80">
-                  ${drawdownLimitAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} max (
+                  ${drawdownLimitAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} max (
                   {selectedAccount.maxDrawdownPercent}%)
                 </span>
               </div>
@@ -433,7 +433,7 @@ export function AccountPerformanceRow({
               <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>{profitProgress.toFixed(1)}% completed</span>
                 <span className="font-semibold text-foreground/80">
-                  +${profitTargetAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} target (
+                  +${profitTargetAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} target (
                   {selectedAccount.profitTargetPercent}%)
                 </span>
               </div>
@@ -447,7 +447,7 @@ export function AccountPerformanceRow({
                   Risk Per Trade
                 </span>
                 <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  ${riskPerTradeAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} maximum per setup
+                  ${riskPerTradeAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} maximum per setup
                 </span>
               </div>
               <span

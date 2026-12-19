@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,6 +17,7 @@ import type { MonthTradeSummary, DayTradeSummary, Trade } from "@/types/trade";
 
 interface TradeCalendarViewProps {
   monthSummary: MonthTradeSummary;
+  monthlyPnlBar?: ReactNode;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onToday: () => void;
@@ -26,6 +27,7 @@ interface TradeCalendarViewProps {
 
 export function TradeCalendarView({
   monthSummary,
+  monthlyPnlBar,
   onPrevMonth,
   onNextMonth,
   onToday,
@@ -233,6 +235,8 @@ export function TradeCalendarView({
           )}
         </div>
       </div>
+
+      {monthlyPnlBar}
 
       {monthSummary.totalTrades === 0 && (
         <div role="status" className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">

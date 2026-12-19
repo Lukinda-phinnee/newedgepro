@@ -765,16 +765,11 @@ export function DashboardView({
   }, [trades, disciplineMetrics, riskMetrics.isLocked]);
 
   // ─── Formatters ───
-  const fmtCurrency = (val: number) => {
-    const abs = Math.abs(val);
-    const formatted =
-      abs >= 1_000_000
-        ? `$${(abs / 1_000_000).toFixed(2)}M`
-        : abs >= 1_000
-          ? `$${(abs / 1_000).toFixed(abs >= 10_000 ? 1 : 2)}K`
-          : `$${abs.toFixed(2)}`;
-    return val < 0 ? `-${formatted}` : formatted;
-  };
+  const fmtCurrency = (val: number) =>
+    `${val < 0 ? "-" : ""}$${Math.abs(val).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
 
   const fmtPercent = (val: number) => `${val >= 0 ? "+" : ""}${val.toFixed(1)}%`;
 
